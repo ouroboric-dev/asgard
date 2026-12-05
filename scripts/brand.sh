@@ -20,13 +20,14 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB="$HERE/brand"
 die() { echo "brand.sh: $*" >&2; exit 2; }
 
-# VTracer 0.6.15 installs on Python 3.14 but crashes when it traces, so the tools use the newest of 3.13 to 3.10.
+# The pinned pyee needs Python 3.12 or later, and VTracer 0.6.15 installs on 3.14 but crashes when it traces, so the
+# tools use 3.13 or 3.12, the newest first.
 PY=""
-for v in 3.13 3.12 3.11 3.10; do
+for v in 3.13 3.12; do
   if command -v "python$v" >/dev/null; then PY="python$v"; break; fi
 done
 if [ -z "$PY" ] && command -v python3 >/dev/null &&
-  python3 -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 13) else 1)'; then PY=python3; fi
+  python3 -c 'import sys; sys.exit(0 if (3, 12) <= sys.version_info[:2] <= (3, 13) else 1)'; then PY=python3; fi
 
 key="$({ cat "$LIB/requirements.txt" "$LIB/resvg.lock"; [ -z "$PY" ] || "$PY" -V; } | sha256sum | cut -c1-16)"
 ENV="${XDG_CACHE_HOME:-$HOME/.cache}/asgard/brand/$key"
@@ -43,7 +44,7 @@ platform() {
 setup() {
   if [ -f "$ENV/.complete" ]; then echo "brand.sh: the tools are up to date ($ENV)"; return 0; fi
   [ ! -e "$ENV" ] || die "an incomplete environment is in $ENV: remove that folder, then run setup again"
-  [ -n "$PY" ] || die "the brand tools need Python 3.10 to 3.13 (VTracer crashes on 3.14); install one of them"
+  [ -n "$PY" ] || die "the brand tools need Python 3.12 or 3.13 (pyee needs 3.12 or later; VTracer crashes on 3.14); install one of them"
   local work p url sum
   mkdir -p "$(dirname "$ENV")"
   work="$(mktemp -d "$(dirname "$ENV")/.setup.XXXXXX")"
