@@ -14,6 +14,9 @@
     brand_fixtures.py round PATH KIND     write a palette round of three presets (KIND: ok, light-fail, dark-fail, ...)
     brand_fixtures.py arcs PATH [flat]    a mark of three long arcs and a dot (anti-aliased on white, or flat)
     brand_fixtures.py trace-shades TRACE  write a trace.json with three shades of one token (a soft-edged logo)
+    brand_fixtures.py states PAGE SELECTOR MOTION EXPR   hover and press the first match in the headless browser
+                                          (MOTION: full, or reduce for a device that asks for reduced motion); exit 0
+                                          when EXPR is true of d: base, hover and active, each as the browser draws it
 """
 import json
 import sys
@@ -291,6 +294,42 @@ def optionpage(path, kind, font_uri=""):
     open(path, "w", encoding="utf-8").write(html)
 
 
+def states(path, selector, reduce):
+    """The first match of selector at rest, under the pointer and pressed: its computed style, the boxes it is drawn in
+    (a transform that takes effect changes them; one on a run of text inside a line does not) and its pixels."""
+    from playwright.sync_api import sync_playwright
+    read = """el => { const s = getComputedStyle(el); return {
+        filter: s.filter, transform: s.transform, line: s.textDecorationLine,
+        property: s.transitionProperty, duration: s.transitionDuration, easing: s.transitionTimingFunction,
+        motion: s.getPropertyValue("--motion-duration").trim(), curve: s.getPropertyValue("--motion-easing").trim(),
+        width: el.getBoundingClientRect().width,
+        boxes: [...el.getClientRects()].map(b => [b.x, b.y, b.width, b.height].map(v => Math.round(v * 10) / 10)) }; }"""
+    settle = ("el => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => "
+              "Promise.all(el.getAnimations().map(a => a.finished)).then(() => done()))))")
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce" if reduce else "no-preference")
+        page.goto("file://" + path)
+        page.wait_for_load_state("load")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        el = page.locator(selector).first
+        el.scroll_into_view_if_needed()
+
+        def now():
+            el.evaluate(settle)
+            return {**el.evaluate(read), "pixels": el.screenshot()}
+
+        d = {"base": now()}
+        x, y = el.evaluate("""el => { const b = [...el.getClientRects()].sort((a, b) => b.width - a.width)[0];
+            return [b.x + b.width / 2, b.y + b.height / 2]; }""")
+        page.mouse.move(x, y)
+        d["hover"] = now()
+        page.mouse.down()
+        d["active"] = now()
+        browser.close()
+    return d
+
+
 def main(args):
     cmd = args[0]
     if cmd == "draw":
@@ -396,6 +435,12 @@ def main(args):
             page.wait_for_load_state("load")
             ok = page.evaluate("async () => { return !!(" + args[2] + "); }")
             browser.close()
+        return 0 if ok else 1
+    elif cmd == "states":  # states PAGE SELECTOR MOTION(full|reduce) PYTHON-EXPRESSION
+        d = states(args[1], args[2], args[3] == "reduce")
+        ok = eval(args[4], {"d": d})
+        if not ok:
+            print({k: {n: v for n, v in s.items() if n != "pixels"} for k, s in d.items()})
         return 0 if ok else 1
     elif cmd == "arcs":  # arcs PATH [flat]
         arcs(args[1], len(args) > 2 and args[2] == "flat")

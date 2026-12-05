@@ -1010,6 +1010,31 @@ for v in 'data-variant="filled"' 'data-variant="outlined"' 'data-variant="soft"'
 done
 check "and each component's states: hover, active, focus-visible, disabled" says_all "$REFD/components.css" ":hover" ":active" ":focus-visible" '\[aria-disabled="true"\]'
 check "the stylesheet says it is generated and must not be edited" says "$REFD/components.css" "Generated from tokens.json"
+# Hover and press (spec §5.5, "States for every pressable part"), as a real pointer finds them in the browser.
+# shellcheck disable=SC2329 # these run through check
+st() { fx states "$@"; }
+HOVERS='d["hover"]["filter"] == "brightness(0.93)" and d["hover"]["pixels"] != d["base"]["pixels"]'
+SCALES='abs(d["active"]["width"] / d["base"]["width"] - 0.97) < 0.002'
+ANIMATES='d["base"]["property"] == "filter, transform" and float(d["base"]["motion"].removesuffix("ms")) > 0 and all(abs(float(x.removesuffix("s")) * 1000 - float(d["base"]["motion"].removesuffix("ms"))) < 0.01 for x in d["base"]["duration"].split(", ")) and d["base"]["easing"].replace(" ", "").replace("0.", ".").startswith(d["base"]["curve"].replace(" ", "").replace("0.", "."))'
+STILL='set(d["base"]["duration"].split(", ")) == {"0s"} and d["active"]["transform"] == "none" and d["active"]["boxes"] == d["base"]["boxes"]'
+# shellcheck disable=SC2329 # these run through check
+pressable() {   # PAGE SELECTOR: hover and press take effect, animated, and neither moves for reduced motion
+  st "$1" "$2" full "$HOVERS" && st "$1" "$2" full "$SCALES" && st "$1" "$2" full "$ANIMATES" &&
+    st "$1" "$2" reduce "$HOVERS" && st "$1" "$2" reduce "$STILL"
+}
+RP="$REFD/playground.html"
+check "a button answers hover and press" pressable "$RP" '.row .ds-btn[data-variant="filled"]'
+check "an underlined link answers hover and press" pressable "$RP" '.row .ds-link[data-variant="underlined"]'
+check "a colour-only link answers hover and press" pressable "$RP" '.row .ds-link[data-variant="colour"]'
+check "and still gains its underline on hover" st "$RP" '.row .ds-link[data-variant="colour"]' full 'd["base"]["line"] == "none" and d["hover"]["line"] == "underline"'
+check "a navigation link answers hover and press" pressable "$RP" 'nav.ds-nav[data-variant="left"] a:not([aria-current])'
+check "and so does the current page's link" pressable "$RP" 'nav.ds-nav[data-variant="centre"] a[aria-current="page"]'
+# A link that runs inside a sentence is not a box of its own: CSS gives it no transform, so it stays as it wraps.
+SENT="$T/sentence.html"
+printf '<!doctype html><link rel="stylesheet" href="file://%s"><link rel="stylesheet" href="file://%s"><p style="width:260px;font:20px sans-serif">Some words before <a class="ds-link" data-variant="underlined" href="#a">a rather long link that has to wrap over several lines</a> and after.</p>\n' "$C/$ID_REL/tokens.css" "$REFD/components.css" >"$SENT"
+check "a link inside a sentence wraps with it" st "$SENT" '.ds-link' full 'len(d["base"]["boxes"]) > 1'
+check "answers hover there too" st "$SENT" '.ds-link' full "$HOVERS"
+check "and keeps its lines when pressed" st "$SENT" '.ds-link' full 'd["hover"]["boxes"] == d["base"]["boxes"] and d["active"]["boxes"] == d["base"]["boxes"]'
 check "it loads nothing from the network" lacks_text "$REFD/playground.html" 'src="http'
 check "it has no way to save: the choice is made, the page is for looking" lacks_text "$REFD/playground.html" "Save my choice"
 check "it shows every variant of every component" fx browse "$REFD/playground.html" 'document.querySelectorAll("[data-variant]").length >= 20'
@@ -1085,6 +1110,9 @@ check "the weights saved on the roles page are the playground's: a body strong o
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.strong === 600 && window.__choiceResult().tokens.type.fonts.body.weight === 400'
 check "the sample site's button takes the ui role's strong weight" \
   fx browse "$PGP" 'getComputedStyle(document.querySelector("#site .ds-btn")).fontWeight === "600"'
+check "the sample site's button answers hover and press" pressable "$PGP" '#site #site-hero .ds-btn'
+check "and its navigation links" pressable "$PGP" '#site .ds-nav a'
+check "and its link" pressable "$PGP" '#site footer .ds-link'
 check "and the foundations of the tokens" fx browse "$PGP" 'window.__choiceResult().tokens.target === 44 && window.__choiceResult().tokens.space.length === 7'
 check "the page's rules give brand.py's ratio and result for every contrast pair of the palette" \
   fx browse "$PGP" 'window.__rules && window.__data().expected.every(r => { const x = window.__rules.rows(window.__data().palette.light, window.__data().palette.dark).find(y => y.mode === r.mode && y.fg === r.fg && y.bg === r.bg); return x && x.result === r.result && Math.abs(x.ratio - r.ratio) < 0.001; })'
