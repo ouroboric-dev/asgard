@@ -985,6 +985,13 @@ PY
 }
 refp
 check "reference writes the component stylesheet, the page and the screenshots" refcode 0
+# The page's own text is set in its role's weight, not the browser's (700 for a heading or bold, 400 for the rest).
+PG="$REFD/playground.html"
+check "the page sets body text and its strong text in the body weights" says "$PG" "^body {.*font-weight: var(--weight-body);"
+check "and strong text" says "$PG" "^strong {.*font-weight: var(--weight-body-strong);"
+check "the page sets its section headings in the heading weight" says "$PG" "^h2 {.*font-weight: var(--weight-heading);"
+check "the page sets the display sample in the display weight" says "$PG" "font-family: var(--font-display);[^\"]*font-weight: var(--weight-display)\">Display"
+check "the page sets the interface sample in the interface weight" says "$PG" "font-family: var(--font-ui);[^\"]*font-weight: var(--weight-ui)\">Interface text"
 # One source for the component recipes: a rule added to recipes.css reaches the reference and the playground.
 RC="$T/rcopy"; mkdir -p "$RC/brand"; cp "$BRAND" "$RC/"; cp "$HERE/../brand/"* "$RC/brand/" 2>/dev/null
 printf '.ds-btn { --one-source: marker; }\n' >>"$RC/brand/recipes.css"
