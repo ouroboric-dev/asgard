@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for brand.sh: setup, logo processing and the brand board.   scripts/tests/brand.test.sh
-# (needs python3 3.10 or later, curl, the network for the first setup; mkdocs with the Material theme)
+# (needs Python 3.12 or 3.13 for the brand tools, curl, the network for the first setup; mkdocs with the Material theme)
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NEW="$HERE/../new-company.sh"
@@ -190,6 +190,24 @@ proposals() { ASGARD_FONTS_DIR="$PDL" "$BRAND" logo-proposals "$@" >"$C.prop.out
 ppcode() { [ "$(cat "$C.prop.code")" = "$1" ]; }
 
 if shard tools; then
+# Setup takes Python 3.12 or 3.13 only: a pinned package needs 3.12 or later, VTracer crashes on 3.14. On a PATH that
+# holds only older interpreters, it refuses before it downloads anything. The fake python3 reports 3.11.15 and runs
+# the script's own version test against that number.
+OLD="$T/oldpy"; mkdir -p "$OLD"
+for t in bash env cat sha256sum cut dirname uname awk mkdir; do ln -s "$(command -v "$t")" "$OLD/$t"; done
+REALPY="$(python3 -c 'import sys; print(sys.executable)')"
+for v in 3.11 3.10; do printf '#!/bin/sh\necho "Python %s.0"\n' "$v" >"$OLD/python$v"; done
+cat >"$OLD/python3" <<SH
+#!/bin/sh
+[ "\$1" = -V ] && { echo "Python 3.11.15"; exit 0; }
+exec "$REALPY" -I -c 'import sys; sys.version_info = (3, 11, 15); exec(sys.argv[1])' "\$2"
+SH
+chmod +x "$OLD/python3.11" "$OLD/python3.10" "$OLD/python3"
+PATH="$OLD" XDG_CACHE_HOME="$T/oldcache" "$BRAND" setup >"$T/oldpy.out" 2>&1
+check "setup refuses a machine with only Python older than 3.12, with code 2" [ $? -eq 2 ]
+check "and names the versions it takes" says "$T/oldpy.out" "Python 3.12 or 3.13"
+check "and downloads nothing" [ ! -e "$T/oldcache" ]
+
 use none; logo
 check "logo refuses a company with no logo PNG, with code 2" lcode 2
 check "and says where to put it" says "$C.out" "logo/source/logo.png"
