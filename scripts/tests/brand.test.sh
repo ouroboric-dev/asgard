@@ -207,6 +207,9 @@ PATH="$OLD" XDG_CACHE_HOME="$T/oldcache" "$BRAND" setup >"$T/oldpy.out" 2>&1
 check "setup refuses a machine with only Python older than 3.12, with code 2" [ $? -eq 2 ]
 check "and names the versions it takes" says "$T/oldpy.out" "Python 3.12 or 3.13"
 check "and downloads nothing" [ ! -e "$T/oldcache" ]
+# CI asks for one of those versions, so its tools never rest on whatever else the runner happens to have.
+CIPY="$(sed -n 's/^ *python-version: "\(.*\)"$/\1/p' "$HERE/../../.github/workflows/ci.yml")"
+check "CI asks for a Python that setup takes" grep -qxE '3\.1[23]' <<<"$CIPY"
 
 use none; logo
 check "logo refuses a company with no logo PNG, with code 2" lcode 2
