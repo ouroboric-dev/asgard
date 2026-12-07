@@ -1017,6 +1017,96 @@ for v in 'data-variant="filled"' 'data-variant="outlined"' 'data-variant="soft"'
 done
 check "and each component's states: hover, active, focus-visible, disabled" says_all "$REFD/components.css" ":hover" ":active" ":focus-visible" '\[aria-disabled="true"\]'
 check "the stylesheet says it is generated and must not be edited" says "$REFD/components.css" "Generated from tokens.json"
+# Layout (change 2026-12-07-ui-design-quality, UI-Q02): a page, a stack, a row and a grid, made of the spacing scale only.
+# A product reads the classes from the stylesheet (every name after a dot) and the steps from its data-gap selectors.
+# shellcheck disable=SC2329 # these run through check
+layout() { python3 - "$REFD/components.css" "$C/$ID_REL/tokens.css" "$1" <<'PY'
+import re, sys
+css, tokens, what = open(sys.argv[1], encoding="utf-8").read(), open(sys.argv[2], encoding="utf-8").read(), sys.argv[3]
+css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+names = ("ds-page", "ds-stack", "ds-row", "ds-grid")
+if what == "classes":
+    bad = [c for c in names if c not in re.findall(r"\.([A-Za-z_][A-Za-z0-9_-]*)", css)]
+elif what == "spacing-only":
+    rules = [(s.strip(), b) for s, b in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if re.search(r"\.ds-(page|stack|row|grid)\b", s)]
+    bad = [f"no rule for {c}" for c in names if not any(re.search(rf"\.{c}\b", s) for s, _ in rules)]
+    for selector, block in rules:
+        bad += [f"{selector}: {v}" for v in re.findall(r"var\((--[a-z0-9-]+)", block) if not re.fullmatch(r"--space-[0-9]+|--target", v)]
+        bad += [f"{selector}: {p}" for p in re.findall(r"(?:^|;)\s*([a-z-]+)\s*:", block) if re.search(r"color|background|font", p)]
+elif what == "gaps":
+    steps = sorted(set(re.findall(r"--space-([0-9]+)\s*:", tokens)), key=int)
+    listed = re.findall(r'\[data-gap="([^"]*)"\]\s*\{\s*gap:\s*var\(--space-([0-9]+)\)', css)
+    bad = [] if steps and [a for a, _ in listed] == steps and all(a == b for a, b in listed) else [f"the scale has the steps {steps}; data-gap takes {listed}"]
+print("\n".join(bad)) if bad else None
+sys.exit(1 if bad else 0)
+PY
+}
+check "components.css holds the four layout classes: ds-page, ds-stack, ds-row and ds-grid" layout classes
+check "their rules name the spacing scale and the target only: no colour, face, weight or text size" layout spacing-only
+check "data-gap takes each step of the spacing scale, and no other" layout gaps
+LAY="$T/layout.html"
+cat >"$LAY" <<HTML
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Example Studio</title>
+<link rel="stylesheet" href="file://$C/$ID_REL/tokens.css"><link rel="stylesheet" href="file://$REFD/components.css">
+<style>body { margin: 0; font: var(--text-body)/var(--leading-body) sans-serif; }</style></head><body>
+<main class="ds-page" id="page">
+<section id="plain"><h2>Example Studio</h2><p id="para">Example Studio makes pictures of people at work, and this sentence is long enough to need more than one line on a wide screen, so that its width can be measured there.</p><ul><li>One</li><li>Two</li></ul><figure><span class="ds-image" data-variant="borderless">A picture</span><figcaption>A caption</figcaption></figure><div><p>First</p><p>Second</p></div></section>
+<section id="next"><h2>Prices</h2><p>From the first hour.</p></section>
+<div class="ds-stack" id="stack"><p>First</p><p>Second</p><p>Third</p></div>
+<div class="ds-row" id="row"><a class="ds-btn" data-variant="filled" href="#a">Start</a><a class="ds-link" data-variant="underlined" href="#a" id="alone">Log in</a></div>
+<div class="ds-row" id="tight" style="width: 200px"><a class="ds-btn" data-variant="outlined" href="#a">One button</a><a class="ds-btn" data-variant="outlined" href="#a">Two buttons</a><a class="ds-btn" data-variant="outlined" href="#a">Three buttons</a></div>
+<div class="ds-grid" id="grid"><div class="ds-card" data-variant="bordered"><h3>One</h3><p>A card.</p></div><div class="ds-card" data-variant="bordered"><h3>Two</h3><p>A card.</p></div><div class="ds-card" data-variant="bordered"><h3>Three</h3><p>A card.</p></div></div>
+<div id="place" style="width: 200px"><label class="ds-field" id="field">Your name<input type="text" size="60"></label></div>
+<label class="ds-field" id="check"><input type="checkbox">Remember me</label>
+<label class="ds-field" id="radio"><input type="radio" name="by">By email</label>
+<section id="loose"><a class="ds-btn" data-variant="filled" href="#a">Sign up</a><a class="ds-link" data-variant="underlined" href="#a">Log in</a></section>
+<div id="loose-check"><input type="checkbox" id="keep"><label for="keep">Keep me signed in</label></div>
+<div class="ds-grid" id="fields"><label class="ds-field">Your name<input type="text"></label><label class="ds-field">Your email<input type="email" aria-invalid="true"><span class="ds-error">Check the address.</span></label></div>
+</main>
+<div class="ds-page" data-width="narrow" id="narrow"><p>A page of fields.</p></div>
+<p><input type="checkbox" id="bare-checkbox"><input type="radio" id="bare-radio"></p>
+<script>
+const q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect(), root = getComputedStyle(document.documentElement);
+const steps = [], target = parseFloat(root.getPropertyValue("--target"));
+for (let i = 1; root.getPropertyValue("--space-" + i); i++) { steps.push(parseFloat(root.getPropertyValue("--space-" + i))); }
+const isStep = d => steps.includes(Math.round(d * 10) / 10);
+const apart = s => { const k = Array.from(q(s).children).map(c => c.getBoundingClientRect()); return k.slice(1).map((r, i) => r.top - k[i].bottom); };
+const beside = s => { const c = box(s + " input"), r = document.createRange(); r.selectNode(q(s).lastChild); const w = r.getBoundingClientRect(); return w.left >= c.right && w.top < c.bottom && w.bottom > c.top; };
+const sameSize = (a, b) => box(a).width === box(b).width && box(a).height === box(b).height;
+</script></body></html>
+HTML
+PADDED='box("#page").left === 0 && box("#page").right === innerWidth && isStep(box("#plain").left - box("#page").left) && isStep(box("#page").right - box("#plain").right)'
+check "a page gives its content side padding from the spacing scale, at a phone's width" fx browse "$LAY" "$PADDED" 390
+check "and at a wide window, where it has a largest width and sits in the middle" fx browse "$LAY" \
+  'box("#page").width < innerWidth && Math.abs(box("#page").left - (innerWidth - box("#page").right)) < 1 && isStep(box("#plain").left - box("#page").left)'
+check "a narrow page, for fields, has a smaller largest width" fx browse "$LAY" 'box("#narrow").width < box("#page").width && isStep(box("#narrow p").left - box("#narrow").left)'
+check "a paragraph in a page is 65 characters wide at most" fx browse "$LAY" \
+  '(() => { const probe = document.createElement("span"); probe.style.cssText = "display: inline-block; width: 65ch"; q("#para").appendChild(probe); const w = probe.getBoundingClientRect().width; probe.remove(); return Math.abs(box("#para").width - w) < 1 && box("#para").width < box("#plain").width; })()'
+check "plain content in a page does not touch: a heading, a paragraph, a list, a figure and a block are a step of the scale apart" \
+  fx browse "$LAY" 'apart("#plain").length === 4 && apart("#plain").every(isStep) && apart("#plain > div").every(isStep) && apart("#plain figure").every(isStep)'
+check "and so are two sections" fx browse "$LAY" 'isStep(box("#next").top - box("#plain").bottom)'
+check "a link that follows a button, in a block with no class, is a step of the scale after it" fx browse "$LAY" 'isStep(box("#loose .ds-link").left - box("#loose .ds-btn").right)'
+check "a checkbox and its label, in a block with no class, stay side by side" \
+  fx browse "$LAY" 'box("#loose-check label").left >= box("#loose-check input").right && box("#loose-check label").top < box("#loose-check input").bottom'
+check "a stack sets its children one below the other, a step of the scale apart by default" \
+  fx browse "$LAY" 'apart("#stack").length === 2 && apart("#stack").every(d => isStep(d) && d === parseFloat(getComputedStyle(q("#stack")).rowGap))'
+check "data-gap gives a stack, a row and a grid each step of the scale" fx browse "$LAY" \
+  '["ds-stack", "ds-row", "ds-grid"].every(c => steps.every((v, i) => { const d = document.createElement("div"); d.className = c; d.dataset.gap = i + 1; document.body.appendChild(d); const g = getComputedStyle(d); return parseFloat(g.rowGap) === v && parseFloat(g.columnGap) === v; }))'
+check "a row sets its children side by side, a step of the scale apart" fx browse "$LAY" \
+  'isStep(box("#alone").left - box("#row .ds-btn").right) && box("#alone").top < box("#row .ds-btn").bottom && box("#alone").bottom > box("#row .ds-btn").top'
+check "and wraps when they do not fit" fx browse "$LAY" 'box("#tight a:last-child").top >= box("#tight a:first-child").bottom && box("#tight a:last-child").right <= box("#tight").right'
+check "a link that stands alone in a row has the target height" fx browse "$LAY" 'box("#alone").height >= target'
+check "a grid sets equal columns side by side at a wide window" fx browse "$LAY" \
+  '(() => { const k = Array.from(q("#grid").children).map(c => c.getBoundingClientRect()); return k.every(r => r.top === k[0].top && Math.abs(r.width - k[0].width) < 0.5) && isStep(k[1].left - k[0].right); })()'
+check "and wraps them at a phone's width" fx browse "$LAY" \
+  '(() => { const k = Array.from(q("#grid").children).map(c => c.getBoundingClientRect()); return k.every((r, i) => r.left === k[0].left && r.right <= innerWidth && (i === 0 || isStep(r.top - k[i - 1].bottom))); })()' 390
+check "a field in a page is never wider than its place" fx browse "$LAY" 'box("#field").width <= 200 && box("#field input").right <= box("#place").right'
+check "and its control is still as high as the target" fx browse "$LAY" 'box("#field input").height >= target'
+check "a field beside a higher one in a grid keeps the height of its control" \
+  fx browse "$LAY" 'box("#fields label:first-child input").height === box("#fields label:last-child input").height'
+check "a checkbox in a field keeps its own size, beside its label" fx browse "$LAY" 'sameSize("#check input", "#bare-checkbox") && beside("#check")'
+check "and so does a radio button" fx browse "$LAY" 'sameSize("#radio input", "#bare-radio") && beside("#radio")'
+check "the row of a checkbox or a radio button and its label is as high as the target" fx browse "$LAY" 'box("#check").height >= target && box("#radio").height >= target'
 # Hover and press (spec §5.5, "States for every pressable part"), as a real pointer finds them in the browser.
 # shellcheck disable=SC2329 # these run through check
 st() { fx states "$@"; }
@@ -1030,10 +1120,10 @@ pressable() {   # PAGE SELECTOR: hover and press take effect, animated, and neit
     st "$1" "$2" reduce "$HOVERS" && st "$1" "$2" reduce "$STILL"
 }
 RP="$REFD/playground.html"
-check "a button answers hover and press" pressable "$RP" '.row .ds-btn[data-variant="filled"]'
-check "an underlined link answers hover and press" pressable "$RP" '.row .ds-link[data-variant="underlined"]'
-check "a colour-only link answers hover and press" pressable "$RP" '.row .ds-link[data-variant="colour"]'
-check "and still gains its underline on hover" st "$RP" '.row .ds-link[data-variant="colour"]' full 'd["base"]["line"] == "none" and d["hover"]["line"] == "underline"'
+check "a button answers hover and press" pressable "$RP" '.ds-row .ds-btn[data-variant="filled"]'
+check "an underlined link answers hover and press" pressable "$RP" '.ds-row .ds-link[data-variant="underlined"]'
+check "a colour-only link answers hover and press" pressable "$RP" '.ds-row .ds-link[data-variant="colour"]'
+check "and still gains its underline on hover" st "$RP" '.ds-row .ds-link[data-variant="colour"]' full 'd["base"]["line"] == "none" and d["hover"]["line"] == "underline"'
 check "a navigation link answers hover and press" pressable "$RP" 'nav.ds-nav[data-variant="left"] a:not([aria-current])'
 check "and so does the current page's link" pressable "$RP" 'nav.ds-nav[data-variant="centre"] a[aria-current="page"]'
 # A link that runs inside a sentence is not a box of its own: CSS gives it no transform, so it stays as it wraps.
@@ -1042,6 +1132,13 @@ printf '<!doctype html><link rel="stylesheet" href="file://%s"><link rel="styles
 check "a link inside a sentence wraps with it" st "$SENT" '.ds-link' full 'len(d["base"]["boxes"]) > 1'
 check "answers hover there too" st "$SENT" '.ds-link' full "$HOVERS"
 check "and keeps its lines when pressed" st "$SENT" '.ds-link' full 'd["hover"]["boxes"] == d["base"]["boxes"] and d["active"]["boxes"] == d["base"]["boxes"]'
+# The reference page is laid out with the layout classes, not with rules of its own.
+check "the reference page sits in a page, with stacks, rows and grids" says_all "$RP" '<main class="ds-page"' 'class="ds-stack"' 'class="ds-row"' 'class="ds-grid"'
+check "and keeps no rule of its own for a section, a row or a grid" lacks_text "$RP" '^\(main\|section\|\.row\|\.grid\) {'
+check "it passes the page check: its faces load and its images decode" check_page "$RP"
+check "nothing on it is wider than a phone's window" fx browse "$RP" 'document.documentElement.scrollWidth <= innerWidth' 390
+check "and its content keeps a step of the spacing scale from the window's side" fx browse "$RP" \
+  'Array.from(document.querySelectorAll("main > section > *")).every(el => el.getBoundingClientRect().left >= parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-1")))' 390
 check "it loads nothing from the network" lacks_text "$REFD/playground.html" 'src="http'
 check "it has no way to save: the choice is made, the page is for looking" lacks_text "$REFD/playground.html" "Save my choice"
 check "it shows every variant of every component" fx browse "$REFD/playground.html" 'document.querySelectorAll("[data-variant]").length >= 20'
@@ -1061,17 +1158,29 @@ sums="$(cd "$REFD" && sha256sum components.css playground.html)"; refp
 check "a second run writes byte-identical stylesheet and page" [ "$(cd "$REFD" && sha256sum components.css playground.html)" = "$sums" ]
 python3 - "$TK" <<'PY'
 import json, sys
-t = json.load(open(sys.argv[1])); t["radius"]["lg"] = 12; json.dump(t, open(sys.argv[1], "w"), indent=2)
+t = json.load(open(sys.argv[1])); t["radius"]["lg"] = 12; t["space"].append(96); json.dump(t, open(sys.argv[1], "w"), indent=2)
 PY
 (cd "$C" && "$PY" -I .ouroboric/checks/brand.py tokens --write >/dev/null); brand_ref
 check "when a token changes, brand.py reports the reference stale" rfcode 1
 check "and says to make it again" says "$C.rf.out" "reference: out of date with its inputs"
 refp; brand_ref
 check "making it again makes it fresh" rfcode 0
+check "data-gap follows the company's scale: with an eighth step, it takes eight" layout gaps
+check "and the eighth is listed" says "$REFD/components.css" '\[data-gap="8"\] { gap: var(--space-8); }'
 check "the company's own check runs the reference freshness too" says "$C.rf.out" "reference"
 use refnone; (cd "$C" && python3 .ouroboric/checks/brand.py reference-fresh >"$C.rf.out" 2>&1); echo $? >"$C.rf.code"
 check "a company with no reference yet passes: there is nothing to compare" rfcode 0
 check "reference refuses a company with no palette, with code 2" [ "$("$BRAND" reference "$C" >/dev/null 2>&1; echo $?)" -eq 2 ]
+# A stylesheet never names a step the company's scale does not have.
+use refshort; fx palette "$C/$ID_REL/tokens.json"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["space"] = t["space"][:3]; json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+(cd "$C" && "$PY" -I .ouroboric/checks/brand.py tokens --write >/dev/null); refp
+check "reference refuses a spacing scale with fewer steps than the stylesheet names, with code 2" refcode 2
+check "and says how many steps it has" says "$C.ref.out" "the spacing scale has 3 steps"
+check "and writes no stylesheet" [ ! -e "$C/$ID_REL/reference/components.css" ]
 
 # The playground (design system tasks DS-T11): the last look at everything together, then the export that brand.py validates.
 play() { ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" "$BRAND" playground "$@" >"$C.pl.out" 2>&1; echo $? >"$C.pl.code"; }

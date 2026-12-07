@@ -426,11 +426,11 @@ def main(args):
         print(sock.getsockname()[1])
     elif cmd == "optionpage":  # optionpage PATH KIND: a choice page fixture for check-page (KIND: good, dead, dark-only, ...)
         optionpage(args[1], args[2], args[3] if len(args) > 3 else "")
-    elif cmd == "browse":  # browse PAGE EXPRESSION: open the page in the headless browser; exit 0 when the async expression is true
+    elif cmd == "browse":  # browse PAGE EXPRESSION [WIDTH]: open the page in the headless browser, 1280 pixels wide or WIDTH; exit 0 when the async expression is true
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page = browser.new_page(viewport={"width": int(args[3]) if len(args) > 3 else 1280, "height": 900})
             page.goto("file://" + args[1])
             page.wait_for_load_state("load")
             ok = page.evaluate("async () => { return !!(" + args[2] + "); }")

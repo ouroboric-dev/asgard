@@ -226,7 +226,8 @@ fonts and their licences, and makes `tokens.css`, `fonts.css` and the web fonts 
 signature) are generated only from the saved settings.
 
 **Run** `brand.sh board DIR`, then `brand.sh reference DIR`, which writes the design system as products will build it: a
-component stylesheet, the final playground as one page without saving, and screenshots in light and dark at three widths.
+stylesheet of the components and the layout classes, the final playground as one page without saving, and screenshots in
+light and dark at three widths.
 Then the company's checks (`brand.py check` runs the contrast, font, foundation, type and component checks, the accepted
 exceptions, and whether the generated files, the board and the reference are fresh).
 
