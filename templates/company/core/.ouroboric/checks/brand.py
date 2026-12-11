@@ -56,6 +56,21 @@ KNOWN = {
     "UFL-1.0": (("ubuntu font licence version 1.0",), ("ubuntu font licence",), ("ubuntu.com/legal/terms-and-policies/font-licence",)),
 }
 LIMITS = ("personal use", "non-commercial", "noncommercial", "demo", "trial", "evaluation")
+# The icon set (step 6f): the icons every product of the company may name, the licences the icon check knows by their
+# text, and the words that, in a prohibition, limit where the icons may be used.
+ICON_MINIMUM = ("check", "lock", "sun", "moon", "heart", "trash", "pencil", "upload", "download", "eye", "eye-off", "search",
+                "menu", "close", "plus", "chevron-left", "chevron-right", "chevron-down", "user", "settings", "image", "link",
+                "share", "calendar", "star", "alert", "info")
+ICON_KNOWN = {
+    "MIT": ("permission is hereby granted, free of charge, to any person obtaining a copy",
+            "the above copyright notice and this permission notice shall be included"),
+    "ISC": ("permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted",),
+    "Apache-2.0": KNOWN["Apache-2.0"][0],
+    "CC-BY-4.0": ("creative commons attribution 4.0 international",),
+}
+ICON_LIMITS = ("logo", "brand identity", "artificial intelligence", "machine learning")
+PROHIBITION = re.compile(r"\b(may not|must not|shall not|cannot|can not|do not|does not permit|is not permitted|are not permitted|"
+                         r"not allowed|prohibited|prohibits|forbidden|forbids|no right)\b")
 
 
 class CannotRun(Exception):
@@ -243,6 +258,25 @@ def known_licence(text):
         if all(m in low for m in markers):
             return spdx
     return None
+
+
+def icon_licences(text):
+    """The licences of ICON_KNOWN whose text is in a licence file: a file may hold more than one (Lucide's holds ISC and,
+    for the icons it took from Feather, MIT)."""
+    low = " ".join(text.lower().split())
+    return [spdx for spdx, markers in ICON_KNOWN.items() if all(m in low for m in markers)
+            and not (spdx == "CC-BY-4.0" and re.search(r"attribution[ -](noncommercial|sharealike|noderivatives)", low))]
+
+
+def icon_limits(text):
+    """What in a licence's text limits where its icons may be used: the font check's words anywhere, and the icon words
+    in a sentence that prohibits something."""
+    low = " ".join(text.lower().replace("-", " ").split())
+    found = [w for w in LIMITS if re.search(r"\b" + re.escape(w.replace("-", " ")) + r"\b", low)]
+    for sentence in re.split(r"[.;!?]\s|\n\s*\n", low):
+        if PROHIBITION.search(sentence):
+            found += [w for w in ICON_LIMITS if re.search(r"\b" + w + r"\b", sentence) and w not in found]
+    return found
 
 
 def open_font(path):
