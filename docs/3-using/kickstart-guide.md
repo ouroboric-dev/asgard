@@ -114,14 +114,14 @@ languages side by side. These words feed step 6: the sample site of the playgrou
 
 ## Step 6: Brand, look
 
-Seven sub-steps, in this order, because the logo's design is settled first and the rest is built around it. Each sub-step
+Eight sub-steps, in this order, because the logo's design is settled first and the rest is built around it. Each sub-step
 proposes valid candidates by a stated method, checks them before showing them, and shows them in light and dark with her own
 name and words. Each page saves her confirmed choice and her reason in `docs/7-branding/identity/choices/<step>.json`.
 
 **How a page reaches her.** The agent runs `brand.sh serve DIR`, which serves the pages on the machine's own address only and
 writes her choice into the repository when she presses Save. If she looks on another device, she downloads her choice and
 gives the file to her helper. Before sharing any page, run `brand.sh check-page DIR PAGE`: it opens the page in a headless
-browser and proves that every face loads, every image decodes, every option visibly changes the page (in light and dark at
+browser and proves that every face loads, every image decodes, every icon draws, every option visibly changes the page (in light and dark at
 phone, tablet and desktop widths) and the saved choice is restored. A page that fails is not shown.
 
 **Ask** her to bring her logo concept first (any format, any quality, a sketch or a generated image).
@@ -204,7 +204,27 @@ breakpoints are a ruler with a width slider. The minimums are checked as she cho
 
 **Approve** each foundation, and any minimum she keeps with her reason.
 
-### 6f Playground
+### 6f Icons
+
+**Ask** which path: an open set from Asgard's catalogue, a paid collection she buys, or a set she draws (or has drawn) herself.
+
+**Write** nothing by hand for an open set. For a paid or own set, the files go into `docs/7-branding/identity/icons/` as she
+hands them over: one SVG per icon of the minimum list, named as the list names it, taking the text colour, with the licence
+file (none for her own set). Then fill in `tokens.json`'s `icons`: the set, its path (`paid` or `own`), version, style,
+`files` (`icons`), its licence (`LicenseRef-paid`, `LicenseRef-own` or an SPDX id) and where it came from.
+
+**Run** `brand.sh icons-page DIR`, twice, each page after she saved the one before. Taste: one style group at a time (line,
+rounded, solid), two or three sets each, every set drawing the same twelve icons in her colours, corners and sizes; she says
+which she likes. Depth: only the groups she liked, every icon of the minimum list in each of a set's styles, then her set and
+its style on the parts of a page that carry icons. For an open set, `brand.sh icons-fetch DIR SET` copies the minimum list
+from the set's pinned release, with its licence, and writes the set into `tokens.json`. A product that needs one more icon
+asks for it: `brand.sh icons-add DIR NAME` adds it from the same release. Then the company's checks: `brand.py icons` reads
+the list, the colours and the licence.
+
+**Approve** the set and its style. For a licence the check flags (a paid one, or one it does not know), a person reads it and
+records the reading in `icons.licence_review`, with their name and the date.
+
+### 6g Playground
 
 **Ask** her to look at everything together once more.
 
@@ -218,7 +238,7 @@ fonts and their licences, and makes `tokens.css`, `fonts.css` and the web fonts 
 
 **Approve** the playground's final settings.
 
-### 6g Board and applications
+### 6h Board and applications
 
 **Ask** for nothing.
 
@@ -228,7 +248,7 @@ signature) are generated only from the saved settings.
 **Run** `brand.sh board DIR`, then `brand.sh reference DIR`, which writes the design system as products will build it: a
 stylesheet of the components and the layout classes, the final playground as one page without saving, and screenshots in
 light and dark at three widths.
-Then the company's checks (`brand.py check` runs the contrast, font, foundation, type and component checks, the accepted
+Then the company's checks (`brand.py check` runs the contrast, font, foundation, type, component and icon checks, the accepted
 exceptions, and whether the generated files, the board and the reference are fresh).
 
 **Approve** the board at the **`brand`** stop. The kept exceptions are on it, with her reasons.

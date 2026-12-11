@@ -729,6 +729,133 @@ check "each with the styles it has in full: outline or filled" \
   fx json "$CAT" 'all(s["styles"] and set(s["styles"]) <= {"outline", "filled"} for s in d["sets"])'
 check "the catalogue's minimum list is the company check's" \
   "$PY" -I -B -c 'import json, sys; sys.path.insert(0, sys.argv[2]); import brand; sys.exit(0 if json.load(open(sys.argv[1]))["minimum"] == list(brand.ICON_MINIMUM) else 1)' "$CAT" "$T/a/.ouroboric/checks"
+
+# The icons pages (icon set tasks IS-T03): taste first (a style group at a time, the same twelve icons in every set), then
+# depth in the groups she liked, with every icon of the minimum list and each set's styles. Built from the fixture catalogue.
+use iconpage; CH="$C/$ID_REL/choices"; mkdir -p "$CH"; fx palette "$C/$ID_REL/tokens.json"
+icpage() { ASGARD_ICON_SETS="$T/icon-sets.json" ASGARD_ICONS_DIR="$T/icondl" "$BRAND" icons-page "$@" >"$C.ip.out" 2>&1; echo $? >"$C.ip.code"; }
+# shellcheck disable=SC2329
+ipcode() { [ "$(cat "$C.ip.code")" = "$1" ]; }
+icpage "$C"
+ITASTE="$CH/icons-taste.html"
+check "with nothing saved, icons-page builds the first page: the taste page" ipcode 0
+check "which is written in the choices folder, ignored by git" test -f "$ITASTE"
+check "and says which page it is" says "$C.ip.out" "taste"
+check "the taste page passes the page check: every icon loads, every option changes it" check_page "$ITASTE"
+check "the page check counts the icons it saw drawn" says "$C.cp.out" "icons: [0-9]* drawn"
+check "one card for each style group, with its name and what it feels like" \
+  fx page "$ITASTE" '[g["id"] for g in d["groups"]] == ["line", "round", "solid"] and all(x in html for x in ("Line icons", "Soft shapes, friendly.", "Solid icons"))'
+check "only the sets that start a group are on it: width before depth" \
+  fx page "$ITASTE" 'sorted(s["id"] for s in d["sets"]) == ["lineone", "linetwo", "roundone", "solidone"]'
+check "every set draws the same twelve icons, in one style" \
+  fx page "$ITASTE" 'len(d["taste"]) == 12 and all(len(s["icons"]) == 1 and sorted(list(s["icons"].values())[0]) == sorted(d["taste"]) for s in d["sets"])'
+check "in the company's palette, corners and sizes" \
+  fx page "$ITASTE" 'd["look"]["light"]["text"] == "#1A1A1A" and d["look"]["dark"]["bg"] == "#121212" and d["look"]["radius"] == 4 and d["look"]["sizes"] == [16, 20, 24]'
+check "every icon takes the text colour: no colour of a set is left in the page" fx page "$ITASTE" '"#141B34" not in html and "#141b34" not in html'
+check "a set's facts are read from the catalogue's pins: licence and version" \
+  fx page "$ITASTE" '[(s["id"], s["licence"], s["version"]) for s in d["sets"]][:2] == [("lineone", "MIT", "1.0.0"), ("linetwo", "ISC", "2.0.0")]'
+check "one card is shown at a time" fx browse "$ITASTE" 'Array.from(document.querySelectorAll("[data-card]")).filter(c => getComputedStyle(c).display !== "none").length === 1'
+check "what she likes is gathered as she chooses" \
+  fx browse "$ITASTE" '(() => { document.querySelector("input[name=like-line][value=lineone]").click(); document.querySelector("input[name=like-round][value=roundone]").click(); const r = window.__choiceResult(); return r.likes.join() === "lineone,roundone" && r.groups.join() === "line,round"; })()'
+check "and shown in a strip that is always on the page" \
+  fx browse "$ITASTE" '(() => { document.querySelector("input[name=like-solid][value=solidone]").click(); return document.getElementById("favs").textContent.includes("Solid One"); })()'
+check "so the page fetches nothing" fx page "$ITASTE" '"src=\"http" not in html and "url(http" not in html'
+check "a paid collection and the company's own set are a card that says what to bring" \
+  fx page "$ITASTE" 'all(x in html for x in ("A paid collection", "Your own set", "the licence", "24 by 24"))'
+icpage "$C" --stage depth
+check "the depth page needs the taste saved first" ipcode 2
+check "and says what to do" says "$C.ip.out" "taste"
+printf '{"step": "icons-taste", "choice": {"like-line": "lineone", "like-round": "roundone", "like-solid": "none"}, "reason": "Light and soft", "result": {"likes": ["lineone", "roundone"], "groups": ["line", "round"]}}' >"$CH/icons-taste.json"
+icpage "$C"
+IDEPTH="$CH/icons.html"
+check "with the taste saved, icons-page builds the depth page" ipcode 0
+check "which says so" says "$C.ip.out" "depth"
+check "the depth page passes the page check" check_page "$IDEPTH"
+check "it opens only the groups she liked, with the sets held back there" \
+  fx page "$IDEPTH" 'sorted(s["id"] for s in d["sets"]) == ["lineone", "linetwo", "roundone", "roundtwo"]'
+check "every set shows every icon of the minimum list, in each of its styles" \
+  fx page "$IDEPTH" 'all(sorted(s["icons"]) == sorted(s["styles"]) and all(len(v) == 27 for v in s["icons"].values()) for s in d["sets"])'
+check "the sets she liked come first" fx page "$IDEPTH" '[s["id"] for s in d["sets"]][:2] == ["lineone", "roundone"]'
+check "a style the set lacks cannot be chosen: it is offered but disabled" \
+  fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=linetwo]").click(); return document.querySelector("input[name=icon-style][value=filled]").disabled && document.querySelector("input[name=icon-style][value=outline]").checked; })()'
+check "the preview draws the chosen set in the chosen style" \
+  fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=roundone]").click(); document.querySelector("input[name=icon-style][value=filled]").click(); const d = JSON.parse(document.getElementById("data").textContent); const t = document.createElement("span"); t.innerHTML = d.sets.filter(s => s.id === "roundone")[0].icons.filled.check; return document.querySelector("#preview [data-icon=check]").innerHTML === t.innerHTML; })()'
+check "the final choice names the set, its style, version, licence and source" \
+  fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=roundone]").click(); document.querySelector("input[name=icon-style][value=filled]").click(); const r = window.__choiceResult(); return r.set === "roundone" && r.style === "filled" && r.version === "3.0.0" && r.licence === "Apache-2.0" && r.source.endsWith("/roundone/releases/3.0.0"); })()'
+printf '{"step": "icons", "choice": {"icon-set": "roundone", "icon-style": "filled"}, "reason": "Soft and solid", "result": {"set": "roundone", "style": "filled"}}' >"$CH/icons.json"
+icpage "$C" --stage depth
+check "a saved final choice is restored on the depth page" check_page "$IDEPTH"
+check "and says so" says "$C.cp.out" "reopens on the saved choice"
+check "the pages build strictly with the docs and the names check passes" builds "$C"
+check "and the names check" names_pass "$C"
+ASGARD_ICON_SETS="$T/icon-sets.json" ASGARD_ICONS_DIR="$T/icondl" "$BRAND" icons-page "$C" --stage nonsense >/dev/null 2>&1
+check "a stage that is not taste or depth is refused" [ $? -eq 2 ]
+
+# icons-fetch and icons-add (icon set tasks IS-T03): the minimum list of a catalogue set, from its pinned release, with
+# its licence, into the company's identity; one more icon from the same release.
+use iconfetch; ICD="$C/$ID_REL/icons"; TK="$C/$ID_REL/tokens.json"
+icfetch() { ASGARD_ICON_SETS="${ICAT:-$T/icon-sets.json}" ASGARD_ICONS_DIR="${ICDL:-$T/icondl2}" "$BRAND" icons-fetch "$@" >"$C.if.out" 2>&1; echo $? >"$C.if.code"; }
+icadd() { ASGARD_ICON_SETS="${ICAT:-$T/icon-sets.json}" ASGARD_ICONS_DIR="${ICDL:-$T/icondl2}" "$BRAND" icons-add "$@" >"$C.ia.out" 2>&1; echo $? >"$C.ia.code"; }
+# shellcheck disable=SC2329
+ifcode() { [ "$(cat "$C.if.code")" = "$1" ]; }
+# shellcheck disable=SC2329
+iacode() { [ "$(cat "$C.ia.code")" = "$1" ]; }
+# shellcheck disable=SC2329
+svgs_in() { find "$1" -maxdepth 1 -name '*.svg' | wc -l; }
+# shellcheck disable=SC2329
+icon_check_passes() { (cd "$1" && python3 .ouroboric/checks/brand.py icons >"$1.ic.out" 2>&1) || { cat "$1.ic.out"; return 1; }; }
+icfetch "$C" linetwo
+check "icons-fetch copies a catalogue set into the company's identity" ifcode 0
+check "only the minimum list: 27 icons, not the whole set" [ "$(svgs_in "$ICD")" -eq 27 ]
+check "with the set's licence file" says "$ICD/LICENSE" "Permission to use, copy, modify"
+check "each icon cleaned to take the text colour: the set's fixed colour is gone" lacks_text "$ICD/heart.svg" "#141B34"
+check "tokens.json records the set, its release, style, licence and source" \
+  fx json "$TK" 'd["icons"] == {"set": "linetwo", "path": "open", "version": "2.0.0", "style": "outline", "files": "icons", "licence": "ISC", "source": "https://example.com/linetwo/releases/2.0.0"} and d["components"]["icons"] == "outline"'
+check "and the company's icon check passes" icon_check_passes "$C"
+# shellcheck disable=SC2329
+only_icons_changed() { ! git -C "$1" status --porcelain | grep -v 'identity/icons/\|identity/tokens.json' | grep -q .; }
+check "nothing outside the identity's icons and tokens.json changed" only_icons_changed "$C"
+CH="$C/$ID_REL/choices"; mkdir -p "$CH"
+printf '{"step": "icons", "choice": {"icon-set": "lineone", "icon-style": "filled"}, "reason": "Solid", "result": {"set": "lineone", "style": "filled"}}' >"$CH/icons.json"
+icfetch "$C" lineone
+check "a second fetch replaces the set, in the style she saved" ifcode 0
+check "the icons are named by the minimum list, not by the set's own names" test -f "$ICD/close.svg"
+check "still only the minimum list" [ "$(svgs_in "$ICD")" -eq 27 ]
+check "tokens.json follows" fx json "$TK" 'd["icons"]["set"] == "lineone" and d["icons"]["style"] == "filled" and d["components"]["icons"] == "filled" and d["icons"]["licence"] == "MIT"'
+check "and the icon check passes" icon_check_passes "$C"
+icadd "$C" camera
+check "icons-add adds one icon from the same pinned release" iacode 0
+check "beside the others, cleaned" test -f "$ICD/camera.svg"
+check "and the icon check still passes" icon_check_passes "$C"
+icadd "$C" ghost
+check "an icon the set does not have is refused" iacode 2
+check "and says so" says "$C.ia.out" "ghost"
+icadd "$C" "../escape"
+check "a name that is not a plain icon name is refused" iacode 2
+icfetch "$C" lineone
+check "a fetch of the same set keeps the icons added to it" test -f "$ICD/camera.svg"
+icfetch "$C" nosuchset
+check "a set that is not in the catalogue is refused" ifcode 2
+python3 - "$T/icon-sets.json" "$T/icon-sets-badpin.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["sets"][2]["archive"]["sha256"] = "0" * 64; json.dump(d, open(sys.argv[2], "w"))
+PY
+sumbefore="$(sha256sum "$TK")"
+ICAT="$T/icon-sets-badpin.json" ICDL="$T/icondl3" icfetch "$C" roundone
+check "an archive whose SHA-256 differs from its pin is refused" ifcode 2
+check "and says why" says "$C.if.out" "SHA-256"
+check "and nothing is written: tokens.json is as it was" [ "$(sha256sum "$TK")" = "$sumbefore" ]
+check "and no download is kept" [ -z "$(find "$T/icondl3" -type f 2>/dev/null)" ]
+tweak_tokens() { python3 - "$TK" "$1" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); exec(sys.argv[2]); json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+}
+tweak_tokens "t['icons']['version'] = '0.9.0'"; icadd "$C" camera
+check "icons-add takes only the release the company has: another version is refused" iacode 2
+check "and says to fetch the set again" says "$C.ia.out" "icons-fetch"
+tweak_tokens "t['icons']['path'] = 'own'; t['icons']['version'] = '1.0.0'"; icadd "$C" camera
+check "and the tools add nothing to a paid or own set" iacode 2
 fi
 if shard pages; then
 use pages; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
