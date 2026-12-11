@@ -553,4 +553,103 @@ fresh; palette "${GOOD[@]}"; brand check
 check "check runs the component rules too" says "$T/out" "components"
 fresh
 
+# The icon check (icon set tasks IS-T02; spec §5.10): the icons the company keeps in identity/, and their licence.
+# iconcase FOLDER [KEY=VALUE ...]: the template's tokens with an open MIT set in identity/FOLDER/ (a new folder for each
+# case): the minimum list as clean SVGs and the MIT licence. Then: licence=SPDX path=P style=S components=S review=1,
+# text=mit|isc|cc|limits|paid|none (the licence file), notice=1, drop=NAME, colour=NAME (a fixed colour),
+# noviewbox=NAME, black=NAME (no currentColor: it draws black whatever the text colour).
+iconcase() {
+  python3 - "$T/tokens.template.json" "$TOKENS" "$ID" "$@" <<'PY'
+import json, os, sys
+src, dst, ident, folder, *pairs = sys.argv[1:]
+o = dict(p.split("=", 1) for p in pairs)
+MIN = ["check", "lock", "sun", "moon", "heart", "trash", "pencil", "upload", "download", "eye", "eye-off", "search", "menu",
+       "close", "plus", "chevron-left", "chevron-right", "chevron-down", "user", "settings", "image", "link", "share",
+       "calendar", "star", "alert", "info"]
+TEXT = {
+  "mit": "MIT License\n\nCopyright (c) 2026 Example Icons\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software, to deal in the Software without restriction.\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n",
+  "isc": "ISC License\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.\n",
+  "cc": "Attribution 4.0 International\n\nBy exercising the Licensed Rights, You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution 4.0 International Public License.\n",
+  "limits": "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software.\n\nThe above copyright notice and this permission notice shall be included in all copies.\n\nYou may not use the Icons as a logo or as the brand identity of a company.\n",
+  "paid": "Example Icons Pro licence. The customer may use the icons in its products. Seats: one.\n",
+}
+t = json.load(open(src))
+d = os.path.join(ident, folder)
+os.makedirs(d)
+for n in MIN:
+    if n == o.get("drop"):
+        continue
+    fill = 'fill="#141B34"' if n == o.get("colour") else ('' if n == o.get("black") else 'fill="currentColor"')
+    vb = '' if n == o.get("noviewbox") else ' viewBox="0 0 24 24"'
+    open(os.path.join(d, n + ".svg"), "w").write(f'<svg xmlns="http://www.w3.org/2000/svg"{vb} width="24" height="24" {fill}><path d="M4 4h16v16H4z"/></svg>\n')
+text = o.get("text", "mit")
+if text != "none":
+    open(os.path.join(d, "LICENSE"), "w").write(TEXT[text])
+if o.get("notice"):
+    open(os.path.join(d, "NOTICE"), "w").write("Icons by Example Icons, https://example.com/icons, CC BY 4.0. Changed: recoloured.\n")
+icons = {"set": "example", "path": o.get("path", "open"), "version": "1.0.0", "style": o.get("style", "outline"),
+         "files": folder, "licence": o.get("licence", "MIT"), "source": "https://example.com/icons/1.0.0"}
+if o.get("review"):
+    icons["licence_review"] = {"by": "Alex", "date": "2026-12-11"}
+t["icons"] = icons
+t["components"]["icons"] = o.get("components", icons["style"])
+json.dump(t, open(dst, "w"), indent=2)
+PY
+}
+fresh; brand icons
+check "icons: before step 6f no set is chosen, and the check passes" code 0
+check "and says readiness RB-26 is open" says "$T/out" "RB-26 is open"
+iconcase icons-ok; brand icons
+check "an open set under MIT with every icon of the minimum list passes" code 0
+check "and is reported as a known open licence" says "$T/out" "known open licence MIT"
+iconcase icons-drop drop=eye-off; brand icons
+check "a set missing an icon of the minimum list fails" code 1
+check "and names the icon" says "$T/out" "tokens.json: icons: the minimum list lacks eye-off"
+iconcase icons-colour colour=heart; brand icons
+check "an icon with a fixed colour fails" code 1
+check "and names the file and the colour" says "$T/out" "icons-colour/heart.svg: a fixed colour (#141B34)"
+iconcase icons-black black=star; brand icons
+check "an icon that never uses currentColor draws black whatever the text, and fails" code 1
+check "and says so" says "$T/out" "icons-black/star.svg: does not take the text colour"
+iconcase icons-vb noviewbox=menu; brand icons
+check "an icon without a viewBox fails" code 1
+check "and is named" says "$T/out" "icons-vb/menu.svg: no viewBox"
+iconcase icons-nolicence text=none; brand icons
+check "an open set without its licence file fails" code 1
+check "and says the file is missing" says "$T/out" "icons: no licence file in icons-nolicence"
+iconcase icons-claim text=isc; brand icons
+check "a licence file that is not the licence tokens.json names fails" code 1
+check "and names both" says "$T/out" "tokens.json says MIT, the licence file is ISC"
+iconcase icons-isc text=isc licence=ISC; brand icons
+check "an ISC set passes" code 0
+iconcase icons-limits text=limits; brand icons
+check "a licence whose text limits use fails, even under a known licence" code 1
+check "and quotes what limits it" says "$T/out" "its licence limits use: 'logo', 'brand identity'"
+iconcase icons-limits2 text=limits review=1; brand icons
+check "a reading does not lift a limit: the limit is the licence's own words" code 1
+iconcase icons-cc text=cc licence=CC-BY-4.0; brand icons
+check "a CC-BY-4.0 set without NOTICE fails" code 1
+check "and says the credit is missing" says "$T/out" "CC-BY-4.0 needs NOTICE"
+iconcase icons-cc2 text=cc licence=CC-BY-4.0 notice=1; brand icons
+check "with NOTICE, the credit, it passes" code 0
+iconcase icons-paid text=paid licence=LicenseRef-paid path=paid; brand icons
+check "a paid collection is flagged until a person reads its licence" code 1
+check "and says it needs a person" says "$T/out" "icons (example): needs a person: the licence file is not one the check knows"
+iconcase icons-paid2 text=paid licence=LicenseRef-paid path=paid review=1; brand icons
+check "with the reading recorded, it passes" code 0
+check "and is reported as that person's reading, with the date" says "$T/out" "read by Alex on 2026-12-11"
+iconcase icons-own text=none licence=LicenseRef-own path=own; brand icons
+check "the company's own set needs no licence file" code 0
+check "and is reported as its own" says "$T/out" "the company's own set"
+iconcase icons-style components=filled; brand icons
+check "components.icons that names a style the set lacks fails" code 1
+check "and names both styles" says "$T/out" "components.icons is filled, but the icons are outline"
+iconcase icons-kept components=filled; tweak "t['accepted'] = [{'check': 'icons:style', 'value': 'filled', 'reason': 'Filled by hand later.', 'by': 'Alex', 'date': '2026-12-11'}]"; brand icons
+check "a failing icon rule can be kept as an accepted exception" code 0
+check "and is reported as accepted" says "$T/out" "accepted: Filled by hand later."
+iconcase icons-check drop=eye-off; brand check
+check "check runs the icon check too" code 1
+check "and names its finding" says "$T/out" "the minimum list lacks eye-off"
+fresh
+
 exit "$fail"

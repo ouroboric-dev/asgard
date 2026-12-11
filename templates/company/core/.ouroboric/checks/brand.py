@@ -6,6 +6,7 @@
     python3 .ouroboric/checks/brand.py foundations         the foundations are set and reach their minimums
     python3 .ouroboric/checks/brand.py type                the shipped fonts: glyphs, weights and the body face's italic
     python3 .ouroboric/checks/brand.py components          what the chosen component variants need from the palette
+    python3 .ouroboric/checks/brand.py icons               the icon set: the minimum list, no fixed colour, the licence
     python3 .ouroboric/checks/brand.py accepted            the accepted exceptions are complete
     python3 .ouroboric/checks/brand.py tokens [--write]    tokens.css and fonts.css from tokens.json; fail when stale
     python3 .ouroboric/checks/brand.py board-fresh         the brand board matches its inputs
@@ -18,7 +19,8 @@ A failure the founder keeps is an accepted exception: an entry of `accepted` in 
 value that fails, her reason, who and when. A failure whose id and value match is reported as accepted and does not
 fail the check. An entry whose value no longer matches is stale: the check fails again. The ids are
 `contrast:<mode>:<fg>/<bg>`, `type:<role>:glyphs`, `type:<role>:weights`, `type:<role>:weight`, `type:<role>:strong`, `type:body:italic`, `type:body:size`,
-`type:scale:minimum`, `type:body:leading`, `focus:width`, `focus:<mode>:<bg>` and `target`.
+`type:scale:minimum`, `type:body:leading`, `focus:width`, `focus:<mode>:<bg>`, `target`, `icons:missing`, `icons:svg`,
+`icons:licence` and `icons:style`.
 
 Each finding prints as `path: what is wrong`. Exit codes: 0 when every check passes, 1 when a check has a finding,
 2 when a check cannot run (tokens.json is not valid JSON).
@@ -546,6 +548,100 @@ def components():
     return 1 if findings else 0
 
 
+ICON_PAINT = re.compile(r'(?:^|[\s;"{])(fill|stroke|color|stop-color)\s*[:=]\s*"?\s*([^";}\s]+)', re.I)
+ICON_FREE = ("none", "currentcolor", "inherit", "transparent")
+
+
+def icon_svg_problems(path):
+    """What keeps one icon from taking the colour of the text around it: no viewBox, a fixed colour, or no currentColor."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError as e:
+        return [f"cannot be read ({e})"]
+    out = []
+    if not re.search(r"<svg\b", text):
+        return ["is not an SVG"]
+    if not re.search(r"<svg\b[^>]*\bviewBox\s*=", text):
+        out.append("no viewBox")
+    fixed = sorted({v for _, v in ICON_PAINT.findall(text) if v.lower() not in ICON_FREE})
+    if fixed:
+        out.append(f"a fixed colour ({', '.join(fixed)})")
+    elif "currentcolor" not in text.lower():
+        out.append("does not take the text colour: nothing in it is currentColor, so it draws black")
+    return out
+
+
+def icon_check():
+    """The icon set (step 6f; readiness RB-26): every icon of the minimum list, each taking the text colour, under a
+    licence that allows the company's products, and `components.icons` the style of the icons the company keeps."""
+    tokens = load_tokens()
+    spec = tokens.get("icons")
+    if spec is None:
+        print("No icon set is chosen yet (step 6f): readiness RB-26 is open. Nothing to check.")
+        return 0
+    findings, report = [], []
+    if not isinstance(spec, dict) or not isinstance(spec.get("files"), str) or not spec.get("files"):
+        print(f"{TOKENS}: icons must name the set, its path, style, files and licence")
+        return 1
+    label = f"icons ({spec.get('set')})"
+    folder = os.path.join(IDENTITY, spec["files"])
+    if not os.path.isdir(folder):
+        print(f"{TOKENS}: {label}: the icon folder {spec['files']} does not exist")
+        return 1
+    missing = [n for n in ICON_MINIMUM if not os.path.isfile(os.path.join(folder, f"{n}.svg"))]
+    if missing:
+        judge(tokens, "icons:missing", ", ".join(missing), f"icons: the minimum list lacks {', '.join(missing)}", findings, report)
+    bad = []
+    for name in sorted(n for n in os.listdir(folder) if n.endswith(".svg")):
+        for problem in icon_svg_problems(os.path.join(folder, name)):
+            bad.append(f"{folder}/{name}: {problem}")
+    if bad:
+        if judge(tokens, "icons:svg", str(len(bad)), f"icons: {len(bad)} icon(s) do not take the text colour", findings, report):
+            findings += bad
+    licence = spec.get("licence")
+    review = spec.get("licence_review") or {}
+    lic = [n for n in sorted(os.listdir(folder)) if n.upper().startswith(("LICENSE", "LICENCE"))]
+    if licence == "LicenseRef-own":
+        report.append(f"{label}: the company's own set; no licence file is needed")
+    elif len(lic) != 1:
+        what = f"no licence file in {spec['files']}" if not lic else f"more than one licence file in {spec['files']} ({', '.join(lic)})"
+        findings.append(f"{TOKENS}: icons: {what}")
+    else:
+        with open(os.path.join(folder, lic[0]), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        found = icon_licences(text)
+        limits = icon_limits(text)
+        if limits:
+            judge(tokens, "icons:licence", ", ".join(limits), f"{label}: its licence limits use: "
+                  f"{', '.join(repr(w) for w in limits)}. A qualified person should read it before the company uses the set",
+                  findings, report)
+        elif licence in found and licence == "CC-BY-4.0" and not any(
+                n.upper().startswith("NOTICE") and os.path.getsize(os.path.join(folder, n)) > 0 for n in os.listdir(folder)):
+            findings.append(f"{TOKENS}: {label}: CC-BY-4.0 needs NOTICE beside the icons, with the credit the licence asks for")
+        elif licence in found:
+            report.append(f"{label}: known open licence {licence}")
+        elif found and licence in ICON_KNOWN:
+            findings.append(f"{TOKENS}: {label}: tokens.json says {licence}, the licence file is {' and '.join(found)}")
+        elif review.get("by") and review.get("date"):
+            report.append(f"{label}: read by {review['by']} on {review['date']}: this is their reading")
+        else:
+            findings.append(f"{TOKENS}: {label}: needs a person: the licence file is not one the check knows. "
+                            "A person reads it and records the reading in icons.licence_review")
+    chosen = (tokens.get("components") or {}).get("icons") if isinstance(tokens.get("components"), dict) else None
+    if chosen != spec.get("style"):
+        judge(tokens, "icons:style", chosen, f"icons: components.icons is {chosen}, but the icons are {spec.get('style')}",
+              findings, report)
+    for line in report:
+        print(line)
+    for line in findings:
+        print(line)
+    if not findings:
+        print(f"The icon set {spec.get('set')} has every icon of the minimum list: readiness RB-26 can be answered.")
+    print(CLOSING.replace("font data", "icon files"))
+    return 1 if findings else 0
+
+
 TYPOGRAPHY = "\u2019\u201c\u201d\u2013\u2014\u2026\u20ac"  # ’ “ ” – — … €
 LANGUAGE_LETTERS = {
     "en": "",
@@ -984,6 +1080,8 @@ def main(argv):
             return type_checks()
         if command == "components":
             return components()
+        if command == "icons":
+            return icon_check()
         if command == "accepted":
             return accepted()
         if command == "tokens":
@@ -993,13 +1091,14 @@ def main(argv):
         if command == "board-fresh":
             return board_fresh()
         if command == "check":
-            code = max(contrast(), fonts(), foundations(), type_checks(), components(), generated(), board_fresh(), reference_fresh(), accepted())
+            code = max(contrast(), fonts(), foundations(), type_checks(), components(), icon_check(), generated(), board_fresh(),
+                       reference_fresh(), accepted())
             unused_exceptions()
             return code
     except CannotRun as e:
         print(e)
         return 2
-    print("usage: brand.py contrast [--json] | fonts [--json] | foundations | type | components | accepted | tokens [--write] | "
+    print("usage: brand.py contrast [--json] | fonts [--json] | foundations | type | components | icons | accepted | tokens [--write] | "
           "board-fresh | reference-fresh | check", file=sys.stderr)
     return 2
 
