@@ -79,7 +79,23 @@ def font_faces(brand, tokens):
     return out
 
 
-def body(has_logo):
+REFERENCE_ICONS = ("check", "close", "plus", "search", "menu", "user", "heart", "star", "sun", "moon", "share", "alert")
+
+
+def company_icons(tokens):
+    """The company's icons, as a product draws them: each file inside a span, in the text colour. None before step 6f."""
+    spec = tokens.get("icons")
+    if not isinstance(spec, dict) or not isinstance(spec.get("files"), str):
+        return None
+    out = []
+    for name in REFERENCE_ICONS:
+        path = os.path.join(IDENTITY, spec["files"], f"{name}.svg")
+        if os.path.isfile(path):
+            out.append(f'<span class="ds-icon" data-icon="{name}" aria-hidden="true">{read(path).strip()}</span>')
+    return "".join(out) or None
+
+
+def body(has_logo, icons=None):
     e = lambda s: s.replace("&", "&amp;").replace("<", "&lt;")  # noqa: E731
     logo = ('<span class="logo"><span class="logo-light">LOGO_LIGHT</span><span class="logo-dark">LOGO_DARK</span></span>'
             if has_logo else '<span class="wordmark">Your company</span>')
@@ -110,7 +126,7 @@ def body(has_logo):
              '<section class="ds-stack"><h2>Navigation</h2><nav class="ds-nav" data-variant="centre">' + logo + '<span class="ds-row"><a href="#a" aria-current="page">Home</a><a href="#a">Work</a><a href="#a">Contact</a></span></nav></section>',
              '<section class="ds-stack"><h2>Images</h2><div class="ds-grid">' + "".join(
                  f'<div class="ds-image ph" data-variant="{v}"></div>' for v in ("borderless", "rounded", "framed")) + '</div></section>',
-             '<section class="ds-stack"><h2>Icons</h2><div class="ds-row">' + star.replace("VARIANT", "outline") + star.replace("VARIANT", "filled") + '</div></section>',
+             '<section class="ds-stack"><h2>Icons</h2><div class="ds-row">' + (icons or star.replace("VARIANT", "outline") + star.replace("VARIANT", "filled")) + '</div></section>',
              '</main>']
     return "\n".join(parts)
 
@@ -140,7 +156,7 @@ def build(company):
     css = css.replace("INPUTS_HASH", digest)
     logos = {m: f"{IDENTITY}/logo/{n}" for m, n in (("light", "logo.svg"), ("dark", "logo-dark.svg"))}
     has_logo = all(os.path.isfile(p) for p in logos.values())
-    html = body(has_logo)
+    html = body(has_logo, company_icons(tokens))
     if has_logo:
         html = html.replace("LOGO_LIGHT", inline_svg(logos["light"])).replace("LOGO_DARK", inline_svg(logos["dark"]))
     page = ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"

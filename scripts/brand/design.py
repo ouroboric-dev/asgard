@@ -213,6 +213,34 @@ KEYS = {"button": "button", "link": "link", "field": None, "card": "card", "mess
         "navigation": "nav", "image": "image", "icon": "icons"}
 
 
+BOARD_ICONS = ("check", "heart", "star", "search", "menu", "user", "calendar", "settings", "share", "alert")
+
+
+def company_icons(tokens):
+    """The company's icon set once it is chosen (step 6f): (its tokens entry, {name: SVG text}), or None."""
+    spec = tokens.get("icons")
+    if not isinstance(spec, dict) or not isinstance(spec.get("files"), str):
+        return None
+    folder = os.path.join("docs/7-branding/identity", spec["files"])
+    drawn = {}
+    for name in BOARD_ICONS:
+        path = os.path.join(folder, f"{name}.svg")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                drawn[name] = fh.read()
+    return (spec, drawn) if drawn else None
+
+
+def placed_icon(svg_text, x, y, size, colour):
+    """One icon file placed on the sheet: its own SVG, sized and moved, drawn in `colour` through currentColor."""
+    svg_text = re.sub(r"<\?xml[^>]*\?>|<!--.*?-->", "", svg_text, flags=re.S).strip()
+    m = re.match(r"<svg\b([^>]*)>", svg_text)
+    if not m:
+        return ""
+    attrs = re.sub(r'\s(?:width|height|x|y|color)="[^"]*"', "", m.group(1))
+    return f'<svg x="{n(x)}" y="{n(y)}" width="{n(size)}" height="{n(size)}" color="{colour}"{attrs}>' + svg_text[m.end():]
+
+
 def chosen(tokens, component):
     key = KEYS[component]
     if key is None:
@@ -345,6 +373,17 @@ def component_sheet(tokens, pal, mode, resvg, work, args):
     y += 110 + 36
 
     variant = chosen(tokens, "icon")
+    mine = company_icons(tokens)
+    if mine:
+        spec, drawn = mine
+        label(y, "icon", f"{spec.get('set')}, {spec.get('style')}")
+        y += 14
+        for i, name in enumerate(drawn):
+            parts.append(placed_icon(drawn[name], 24 + i * 50, y, 22, c["accent-text"]))
+        y += 22 + 30
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 948 {y}" width="948" height="{y}">'
+               f'<defs>{"".join(defs)}</defs><rect x="0" y="0" width="948" height="{y}" fill="{c["bg"]}"/>{"".join(parts)}</svg>')
+        return render(resvg, svg, work, f"components-{mode}", *args)
     label(y, "icon", variant)
     y += 14
     star = "M11 1 L14 8 L21 8.5 L15.5 13 L17.5 20.5 L11 16.5 L4.5 20.5 L6.5 13 L1 8.5 L8 8 Z"
@@ -372,6 +411,13 @@ def components_md(tokens, pals, out, resvg, work):
         recipe = RECIPES[comp].get(variant, "a variant the token contract does not list") if variant else "not chosen yet"
         md.append(f"| {comp} | {variant or 'not chosen'} | {md_cell(recipe)}; {COMMON[comp]} |")
     md.append("")
+    mine = company_icons(tokens)
+    if mine:
+        spec = mine[0]
+        md += [f"The icons are {md_cell(str(spec.get('set')))}, {md_cell(str(spec.get('style')))}, from [icons/](icons/README.md): every "
+               "product names one of them and draws it in the text colour.", ""]
+    else:
+        md += ["The icon set is not chosen yet (step 6f): the icon row shows the style on a drawn star.", ""]
     return md
 
 

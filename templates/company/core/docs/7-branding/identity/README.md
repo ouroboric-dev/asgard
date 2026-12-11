@@ -2,7 +2,7 @@
 title: Identity
 status: draft
 date: {{DATE}}
-related: [tokens.json, board.md, logo/README.md, ../imagery.md]
+related: [tokens.json, board.md, logo/README.md, icons/README.md, ../imagery.md]
 style: guide
 ---
 
@@ -13,7 +13,7 @@ The design language of {{COMPANY}}: every product's design is built from it, so 
 one look and feel. [tokens.json](tokens.json) is the source the products read; [tokens.css](tokens.css) is its CSS
 form. The [brand board](board.md) shows it all together.
 
-<!-- To write at step 6 (Brand: look). Answers readiness RB-21 to RB-24. The founder approves it at the brand stop, from the brand board. Delete this comment when the section is written. -->
+<!-- To write at step 6 (Brand: look). Answers readiness RB-21 to RB-24 and RB-26. The founder approves it at the brand stop, from the brand board. Delete this comment when the section is written. -->
 
 ## Palette
 
@@ -31,6 +31,10 @@ it ships, and the reason for the choice. Then the type scale, with its minimum b
 ## Logo
 
 See [logo/](logo/README.md).
+
+## Icons
+
+See [icons/](icons/README.md).
 
 ## Foundations
 

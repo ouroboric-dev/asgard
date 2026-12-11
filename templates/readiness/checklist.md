@@ -50,6 +50,7 @@ Use these status values: `met`, `partial`, `missing`, `n/a` (give a reason).
 | RB-23 | brand | company | Are the foundations set as tokens: type scale with a minimum body size, spacing, radius, elevation, motion, breakpoints? | auto |
 | RB-24 | brand | company | Are interaction states defined, with a focus indicator that reaches 3:1, and is reduced motion honoured? | auto + human |
 | RB-25 | brand | product | Does the product's theme come from the company's tokens, through the token contract, and does its styleguide match the company's reference? | auto |
+| RB-26 | brand | company | Is the icon set chosen, every icon of the minimum list present, under a licence that allows use in the company's products, with its review recorded where the check asks for one? | auto + human |
 
 ## Level 2: ready to launch (before `deploy-prod`)
 
@@ -60,7 +61,7 @@ Use these status values: `met`, `partial`, `missing`, `n/a` (give a reason).
 | RL-03 | operations | company | Has a backup been restored at least once? | human |
 | RL-04 | money | company | Are cost alerts and caps set with the hosting providers? | human |
 | RL-05 | support | company | Is there a support channel and an incident process? | human |
-| RL-06 | brand | company | Is the full visual identity done: the component baseline (buttons, links, fields, cards, messages) in both modes, an icon set with its licence, logo usage rules (clear space, minimum size, misuse) and the brand's applications? | auto + human |
+| RL-06 | brand | company | Is the full visual identity done: the component baseline (buttons, links, fields, cards, messages) in both modes, logo usage rules (clear space, minimum size, misuse) and the brand's applications? | auto + human |
 | RL-07 | security | company | Is production separated from previews (secrets, databases, storage)? | human |
 | RL-08 | legal | company | Has a formal trademark search for the company and product names been run in the official registers of the target markets (for example USPTO, and EUIPO through TMview), with any conflicts resolved? | human |
 

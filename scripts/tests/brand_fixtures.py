@@ -359,6 +359,23 @@ def icon_svg(k, i, style, colour):
             f'<rect x="{2 + k}" y="{2 + i % 9}" width="{8 + i % 10}" height="{6 + k * 2}" rx="{k}"/><circle cx="17" cy="17" r="{2 + k}"/></svg>')
 
 
+def ownicons(identity, tokens_path):
+    """The company's own icon set, drawn for it: every icon of the minimum list in the text colour, and tokens.json naming it."""
+    import os
+    folder = os.path.join(identity, "icons")
+    os.makedirs(folder, exist_ok=True)
+    for i, n in enumerate(MINIMUM):
+        with open(os.path.join(folder, n + ".svg"), "w", encoding="utf-8") as fh:
+            fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+                     f'<circle cx="12" cy="12" r="{3 + i % 8}"/><path d="M3 3 L21 {4 + i % 15}"/></svg>\n')
+    t = load(tokens_path)
+    t["icons"] = {"set": "Example Studio's own set", "path": "own", "version": "1", "style": "outline", "files": "icons",
+                  "licence": "LicenseRef-own", "source": "drawn for Example Studio"}
+    t.setdefault("components", {})["icons"] = "outline"
+    with open(tokens_path, "w", encoding="utf-8") as fh:
+        json.dump(t, fh, indent=2)
+
+
 def iconsets(out):
     import hashlib
     import io
@@ -537,6 +554,8 @@ def main(args):
         return 0 if ok else 1
     elif cmd == "iconsets":  # iconsets DIR
         iconsets(args[1])
+    elif cmd == "ownicons":  # ownicons IDENTITY TOKENS: the company's own icon set, named in tokens.json
+        ownicons(args[1], args[2])
     elif cmd == "states":  # states PAGE SELECTOR MOTION(full|reduce) PYTHON-EXPRESSION
         d = states(args[1], args[2], args[3] == "reduce")
         ok = eval(args[4], {"d": d})

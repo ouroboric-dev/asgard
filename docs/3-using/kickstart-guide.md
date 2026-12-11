@@ -231,7 +231,8 @@ records the reading in `icons.licence_review`, with their name and the date.
 **Write** the exported token file, which the agent applies.
 
 **Run** `brand.sh playground DIR`. It opens on her saved choices, on a sample site painted only from the tokens, and lets her
-change the palette, the faces, the foundations and a variant of each component. The Checks tab lists every rule; a failure
+change the palette, the faces, the foundations and a variant of each component. Her icons are on every component
+that has one, and the icons option offers only the styles her set has; a new style is fetched again when it is applied. The Checks tab lists every rule; a failure
 she keeps becomes an accepted exception. Then `brand.sh playground-apply DIR --by NAME` validates the export with the
 company's checks before it writes anything: a failure she did not keep refuses it. It writes `tokens.json`, copies the shipped
 fonts and their licences, and makes `tokens.css`, `fonts.css` and the web fonts again.
