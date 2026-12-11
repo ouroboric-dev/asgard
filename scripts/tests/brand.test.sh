@@ -728,7 +728,7 @@ check "each pinned by the SHA-256 of its archive and of its licence, under a lic
 check "each with the styles it has in full: outline or filled" \
   fx json "$CAT" 'all(s["styles"] and set(s["styles"]) <= {"outline", "filled"} for s in d["sets"])'
 check "the catalogue's minimum list is the company check's" \
-  "$PY" -I -c 'import json, sys; sys.path.insert(0, sys.argv[2]); import brand; sys.exit(0 if json.load(open(sys.argv[1]))["minimum"] == list(brand.ICON_MINIMUM) else 1)' "$CAT" "$T/a/.ouroboric/checks"
+  "$PY" -I -B -c 'import json, sys; sys.path.insert(0, sys.argv[2]); import brand; sys.exit(0 if json.load(open(sys.argv[1]))["minimum"] == list(brand.ICON_MINIMUM) else 1)' "$CAT" "$T/a/.ouroboric/checks"
 fi
 if shard pages; then
 use pages; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
