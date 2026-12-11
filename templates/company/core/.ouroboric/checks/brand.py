@@ -998,9 +998,9 @@ def generated(write=False):
 
 def board_inputs_hash():
     """One SHA-256 over the board's inputs: tokens.json, fonts.css, the font files, the logo folder, the logo's choice record,
-    the sample images and imagery.md. The board records it; the freshness check compares it."""
+    the icons, the sample images and imagery.md. The board records it; the freshness check compares it."""
     paths = [TOKENS, FONTS_CSS, "docs/7-branding/imagery.md", f"{IDENTITY}/choices/logo.json"]
-    for folder in (f"{IDENTITY}/fonts", f"{IDENTITY}/logo", "docs/7-branding/imagery"):
+    for folder in (f"{IDENTITY}/fonts", f"{IDENTITY}/logo", f"{IDENTITY}/icons", "docs/7-branding/imagery"):
         for base, _, names in os.walk(folder):
             paths += [os.path.join(base, n) for n in names]
     lines = []
@@ -1016,10 +1016,10 @@ REFERENCE_INPUTS = re.compile(r"/\* inputs: (sha256:[0-9a-f]{64}) \*/")
 
 
 def reference_inputs_hash():
-    """One SHA-256 over the reference's inputs: tokens.json, the generated CSS, the font files and the logo's SVGs. The
-    reference records it; the freshness check compares it."""
+    """One SHA-256 over the reference's inputs: tokens.json, the generated CSS, the font files, the logo's SVGs and the
+    icons. The reference records it; the freshness check compares it."""
     paths = [TOKENS, CSS, FONTS_CSS]
-    for folder in (f"{IDENTITY}/fonts", f"{IDENTITY}/logo"):
+    for folder in (f"{IDENTITY}/fonts", f"{IDENTITY}/logo", f"{IDENTITY}/icons"):
         for base, _, names in os.walk(folder):
             paths += [os.path.join(base, n) for n in names if n.lower().endswith((".svg", ".ttf", ".otf", ".woff", ".woff2"))]
     lines = []

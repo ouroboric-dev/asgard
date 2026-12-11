@@ -51,7 +51,11 @@ def licence_text(entry, arc):
     return data
 
 
-def style_for(company, entry, tokens):
+def style_for(company, entry, tokens, wanted=None):
+    if wanted:
+        if wanted not in entry["styles"]:
+            raise icons.Refused(f"{entry['name']} has no {wanted} style: it has {', '.join(sorted(entry['styles']))}")
+        return wanted
     saved = (choicepage.saved_choice(company, "icons") or {}).get("result") or {}
     if saved.get("set") == entry["id"] and saved.get("style") in entry["styles"]:
         return saved["style"]
@@ -75,11 +79,12 @@ def write_icons(folder, files, replace):
             fh.write(data)
 
 
-def fetch(company, set_id):
+def fetch(company, set_id, style=None):
+    """Copy the set; `style` (the playground's apply) overrides the saved choice."""
     cat = icons.catalogue()
     entry = icons.find(cat, set_id)
     tokens = load_tokens(company)
-    style = style_for(company, entry, tokens)
+    style = style_for(company, entry, tokens, style)
     folder = os.path.join(company, IDENTITY, FOLDER)
     current = tokens.get("icons") if isinstance(tokens.get("icons"), dict) else {}
     extra = []

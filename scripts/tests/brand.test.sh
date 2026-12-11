@@ -327,6 +327,19 @@ check "the board leaves no Python cache in the company" no_pycache "$C"
 check "the palette panels show the brand colours, not the message colours" no_message_swatch "$C/$ID_REL/board/palette-light.svg"
 check "the contrast tables leave the message colours out" no_message_pairs "$B"
 check "and the board says where the message colours are" says "$B" "message colours"
+# The icons (icon set tasks IS-T04): once the company has a set, the board draws its icons, and they are an input.
+board; before="$(sha256sum <"$C/$ID_REL/board/components-light.png")"
+fx ownicons "$C/$ID_REL" "$TK"
+check "the board is stale when the company gets its icons" board_stale
+board
+check "the board draws the company's icons on the components" [ "$(sha256sum <"$C/$ID_REL/board/components-light.png")" != "$before" ]
+check "and names the set and its style" says "$B" "Example Studio's own set, outline"
+check "and where its icons are" says "$B" "icons/README.md"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h20v20H2z"/></svg>\n' >"$C/$ID_REL/icons/star.svg"
+check "the board is stale when an icon changes" board_stale
+board
+check "the images are still of the allowed elements" board_images_clean "$C/$ID_REL/board"
+check "and the company's freshness check agrees" company_fresh
 
 use bshades; fx palette "$C/$ID_REL/tokens.json"; fx trace-shades "$L/trace.json"; board
 check "a logo whose soft edges trace as several shades of one token gets one row per mode and token" \
@@ -1337,6 +1350,16 @@ check "making it again makes it fresh" rfcode 0
 check "data-gap follows the company's scale: with an eighth step, it takes eight" layout gaps
 check "and the eighth is listed" says "$REFD/components.css" '\[data-gap="8"\] { gap: var(--space-8); }'
 check "the company's own check runs the reference freshness too" says "$C.rf.out" "reference"
+# The icons (icon set tasks IS-T04): once the company has a set, the reference shows its icons, and they are an input.
+fx ownicons "$C/$ID_REL" "$TK"; (cd "$C" && "$PY" -I .ouroboric/checks/brand.py tokens --write >/dev/null); refp; brand_ref
+check "with the company's icons, the reference is made fresh" rfcode 0
+check "and shows the company's icons, in the text colour" says "$REFD/playground.html" 'class="ds-icon" data-icon="check"'
+check "not a drawn star of its own" lacks_text "$REFD/playground.html" 'svg class="ds-icon"'
+check "and every icon it shows draws something" \
+  fx browse "$REFD/playground.html" '[...document.querySelectorAll("[data-icon] svg")].length >= 12 && [...document.querySelectorAll("[data-icon] svg")].every(x => x.getBBox().width > 0)'
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h20v20H2z"/></svg>\n' >"$C/$ID_REL/icons/check.svg"
+brand_ref
+check "when an icon changes, the reference is stale" rfcode 1
 use refnone; (cd "$C" && python3 .ouroboric/checks/brand.py reference-fresh >"$C.rf.out" 2>&1); echo $? >"$C.rf.code"
 check "a company with no reference yet passes: there is nothing to compare" rfcode 0
 check "reference refuses a company with no palette, with code 2" [ "$("$BRAND" reference "$C" >/dev/null 2>&1; echo $?)" -eq 2 ]
@@ -1417,6 +1440,45 @@ check "and the names check" names_pass "$C"
 printf '{"step": "playground", "choice": {"c-button": "soft"}, "reason": "Soft", "result": {}}' >"$CH/playground.json"; play "$C"
 check "a saved choice is restored" check_page "$PGP"
 check "and says so" says "$C.cp.out" "reopens on the saved choice"
+# The icons (icon set tasks IS-T04): the company's set on every component that has one, in its style; the icons option
+# offers only the styles the set has, and changing it changes the page.
+PILIB="$T/iconlib-pg"; fx iconsets "$PILIB"; "$PY" -I "$HERE/../brand/pin_icon_sets.py" "$PILIB/source.json" "$T/icon-sets-pg.json" >/dev/null 2>&1
+export ASGARD_ICON_SETS="$T/icon-sets-pg.json" ASGARD_ICONS_DIR="$T/icondl-pg"
+check "without an icon set, the icons option keeps the two styles" \
+  fx browse "$PGP" 'Array.from(document.querySelectorAll("input[name=c-icons]")).map(i => i.value).sort().join() === "filled,outline"'
+rm -f "$CH/playground.json"
+"$BRAND" icons-fetch "$C" roundone >/dev/null 2>&1; play "$C"
+check "with the company's set, the playground is built" plcode 0
+# shellcheck disable=SC2329
+icons_as_files() { python3 - "$PGP" "$C/$ID_REL/icons" <<'PY'
+import json, os, re, sys
+page, folder = sys.argv[1:]
+d = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', open(page, encoding="utf-8").read(), re.S).group(1))
+mine = d["icons"]["styles"][d["icons"]["style"]]
+files = {n[:-4]: open(os.path.join(folder, n), encoding="utf-8").read().strip() for n in os.listdir(folder) if n.endswith(".svg")}
+sys.exit(0 if len(files) >= 27 and all(mine.get(n) == v for n, v in files.items()) else 1)
+PY
+}
+check "the page carries the company's icons, as its files have them" icons_as_files
+check "and the sample site draws them" \
+  fx browse "$PGP" '(() => { const t = document.createElement("span"); t.innerHTML = window.__data().icons.styles.outline.check; return document.querySelector("#site [data-icon=check]").innerHTML === t.innerHTML; })()'
+check "on the components that have one: the navigation, the buttons, the field, the messages and the cards" \
+  fx browse "$PGP" '["#site .ds-nav [data-icon]", "#site .ds-btn [data-icon]", "#site .ds-field [data-icon]", "#site .ds-message [data-icon]", "#site .ds-card [data-icon]"].every(q => document.querySelector(q))'
+check "and no drawn star of its own" fx browse "$PGP" '!document.querySelector("#site svg.ds-icon")'
+check "the icons option offers the styles the set has" \
+  fx browse "$PGP" 'Array.from(document.querySelectorAll("input[name=c-icons]")).map(i => i.value).sort().join() === "filled,outline"'
+check "and opens on the style the company has" fx browse "$PGP" 'document.querySelector("input[name=c-icons]:checked").value === "outline"'
+check "the page changes with the icon style: the icons are the set's filled ones" \
+  fx browse "$PGP" '(() => { const a = document.querySelector("#site [data-icon=check]").innerHTML; document.querySelector("input[name=c-icons][value=filled]").click(); const b = document.querySelector("#site [data-icon=check]").innerHTML; const t = document.createElement("span"); t.innerHTML = window.__data().icons.styles.filled.check; return a !== b && b === t.innerHTML; })()'
+check "and the export carries the style" \
+  fx browse "$PGP" '(() => { document.querySelector("input[name=c-icons][value=filled]").click(); return window.__choiceResult().tokens.components.icons === "filled"; })()'
+check "the page passes the page check with the icons, every one drawn" check_page "$PGP"
+check "and the check counts them" says "$C.cp.out" "icons: "
+"$BRAND" icons-fetch "$C" linetwo >/dev/null 2>&1; play "$C"
+check "a set with one style offers only that style" \
+  fx browse "$PGP" 'Array.from(document.querySelectorAll("input[name=c-icons]")).map(i => i.value).join() === "outline"'
+check "and the page still passes the page check" check_page "$PGP"
+unset ASGARD_ICON_SETS ASGARD_ICONS_DIR
 # Applying: brand.py validates the export before anything is written.
 ALIB="$T/applib"; ALLT="$(python3 -c 'print(",".join("%x" % c for c in list(range(0x20, 0x7f)) + [0x2019, 0x201c, 0x201d, 0x2013, 0x2014, 0x2026, 0x20ac]))')"
 fx face "$ALIB/plainface" "Plain Face" "PlainFace-Regular.ttf" "$ALLT" 400 0 - ofl
@@ -1474,6 +1536,24 @@ check "they become accepted exceptions with who and when" \
 check "and the company's checks pass, the exceptions reported as accepted" brand_check_passes "$C"
 applyp "$C"
 check "playground-apply needs to know who accepts the exceptions" apcode 2
+# The icons (icon set tasks IS-T04): a new style for an open set is fetched again from the same pinned release.
+AILIB="$T/iconlib-ap"; fx iconsets "$AILIB"; "$PY" -I "$HERE/../brand/pin_icon_sets.py" "$AILIB/source.json" "$T/icon-sets-ap.json" >/dev/null 2>&1
+export ASGARD_ICON_SETS="$T/icon-sets-ap.json" ASGARD_ICONS_DIR="$T/icondl-ap"
+"$BRAND" icons-fetch "$C" roundone >/dev/null 2>&1; outline_check="$(sha256sum <"$C/$ID_REL/icons/check.svg")"
+python3 - "$CH" "$TK" <<'PY'
+import json, sys
+ch, tk = sys.argv[1:]
+d = json.load(open(ch + "/playground.json")); t = json.load(open(tk))
+d["result"]["tokens"]["components"]["icons"] = "filled"; d["result"]["tokens"]["icons"] = None
+json.dump(d, open(ch + "/playground.json", "w"))
+PY
+applyp "$C" --by "Alex"
+check "an export with another icon style is applied" apcode 0
+check "the set's icons are fetched again in that style" [ "$(sha256sum <"$C/$ID_REL/icons/check.svg")" != "$outline_check" ]
+check "tokens.json names the new style in the set and the components, and keeps the set" \
+  fx json "$TK" 'd["icons"]["style"] == "filled" and d["components"]["icons"] == "filled" and d["icons"]["set"] == "roundone"'
+check "and the company's checks pass, the icons with them" brand_check_passes "$C"
+unset ASGARD_ICON_SETS ASGARD_ICONS_DIR
 
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329

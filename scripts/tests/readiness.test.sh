@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the readiness checklist template: templates/readiness/checklist.md.   scripts/tests/readiness.test.sh
-# (the design system tasks DS-T02: the items RB-21 to RB-25 and RL-06, an "applies to" column, no tool names)
+# (the design system tasks DS-T02: the items RB-21 to RB-25 and RL-06, an "applies to" column, no tool names;
+# the icon set tasks IS-T04: RB-26, the icon set, leaves RL-06 for level 1)
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIST="$HERE/../../templates/readiness/checklist.md"
@@ -25,7 +26,11 @@ product_items_are() { [ "$(rows | awk -F'|' '$3 == "product" { printf "%s ", $1 
 # shellcheck disable=SC2329
 ids_are_unique() { [ -z "$(rows | cut -d'|' -f1 | sort | uniq -d)" ]; }
 # shellcheck disable=SC2329
+not_row_says() { ! row "$1" | grep -qi -- "$2"; }
+# shellcheck disable=SC2329
 row_says() { row "$1" | grep -qi -- "$2"; }
+# shellcheck disable=SC2329
+in_level_one_after() { awk -v a="$1" -v b="$2" '/^## /{ lvl++ } $0 ~ "^\\| " a " " { pa = NR; la = lvl } $0 ~ "^\\| " b " " { pb = NR; lb = lvl } END { exit (pa && pb == pa + 1 && la == lb) ? 0 : 1 }' "$LIST"; }
 # shellcheck disable=SC2329
 exceptions_follow_their_item() { awk '/^## Accepted exceptions/ { found = 1 } END { exit found ? 0 : 1 }' "$LIST"; }
 
@@ -45,7 +50,13 @@ check "RB-25 asks that a product's theme comes from the company's tokens" row_sa
 check "RB-25 is a product item and checked by the script" [ "$(row RB-25 | cut -d'|' -f3,5)" = "product|auto" ]
 check "the old RB-21, a minimal identity, is gone" quiet "minimal visual identity"
 check "RL-06 asks for the component baseline" row_says RL-06 "component baseline"
-check "an icon set with its licence" row_says RL-06 "icon set"
+check "RL-06 no longer asks for the icon set: it is RB-26 now" not_row_says RL-06 "icon set"
+check "RB-26 asks for the icon set" row_says RB-26 "icon set"
+check "with every icon of the minimum list" row_says RB-26 "every icon of the minimum list"
+check "under a licence that allows use in the company's products" row_says RB-26 "licence that allows use in the company's products"
+check "with its review recorded where the check asks for one" row_says RB-26 "review recorded"
+check "RB-26 is a level 1 company item, checked by the script and a person" [ "$(row RB-26 | cut -d'|' -f2,3,5)" = "brand|company|auto + human" ]
+check "and sits in level 1, after RB-25" in_level_one_after RB-25 RB-26
 check "logo usage rules" row_says RL-06 "logo usage"
 check "and the brand's applications" row_says RL-06 "applications"
 check "RL-06 stays a level 2 company item" [ "$(row RL-06 | cut -d'|' -f3)" = "company" ]

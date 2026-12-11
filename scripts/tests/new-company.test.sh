@@ -42,6 +42,16 @@ inner() { local f; while IFS= read -r -d '' f; do
   grep -vE '^addons: ' "$f" | grep -qiE "$internal" && echo "$f"; done < <(find "$1/.ouroboric" -type f -print0); }
 check "inside .ouroboric/, no file names a part of the factory outside its settings" [ -z "$(inner "$T/a")" ]
 check "the tokens are valid JSON" python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$T/a/docs/7-branding/identity/tokens.json"
+# The icon set (icon set tasks IS-T04): no set until step 6f, a folder that says what goes in it, and readiness RB-26 open.
+check "the tokens name no icon set until step 6f" \
+  python3 -c "import json,sys; d = json.load(open(sys.argv[1])); sys.exit(0 if 'icons' in d and d['icons'] is None else 1)" "$T/a/docs/7-branding/identity/tokens.json"
+check "the icons folder says what goes in it" has "$T/a" docs/7-branding/identity/icons/README.md
+check "and names the minimum list and the text colour" grep -q "currentColor" "$T/a/docs/7-branding/identity/icons/README.md"
+check "the identity page points to the icons" grep -q "icons/README.md" "$T/a/docs/7-branding/identity/README.md"
+cp -R "$T/a" "$T/a6f"; git -C "$T/a6f" init -q
+(cd "$T/a6f" && python3 -I -B .ouroboric/checks/brand.py icons >"$T/a6f.out" 2>&1); echo $? >"$T/a6f.code"
+check "a new company's icon check passes" [ "$(cat "$T/a6f.code")" = 0 ]
+check "and says readiness RB-26 is open until step 6f" grep -q "RB-26 is open" "$T/a6f.out"
 
 # Add-ons on and off.
 "$NEW" --name "Two Hands" --date 2026-10-26 --no-yggdrasil --open-source --founders 2 "$T/b" >/dev/null 2>&1

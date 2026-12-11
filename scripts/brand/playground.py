@@ -5,10 +5,12 @@
 
 The page opens on what the founder saved on the guided pages (palette, typefaces, foundations) and on the company's tokens.json,
 and lets her change any of it once more: the palette (a preset, a colour at a time, or her own value), the typeface of each
-role, the foundations, and a variant of each component. A sample site, painted only from tokens, shows light and dark, phone,
+role, the foundations, and a variant of each component. Once the company has its icon set (step 6f), the sample site
+draws its icons on the components that have one, and the icons option offers only the styles the set has. A sample site, painted only from tokens, shows light and dark, phone,
 tablet and desktop. The company's rules are checked live: the same pairs and minimums as brand.py (a test proves it), and a
 failure she keeps, with a reason, becomes an accepted exception. The export is a token file; `--apply` validates it with
-brand.py in a copy before anything is written, copies the shipped fonts beside the identity and makes the CSS again.
+brand.py in a copy before anything is written, copies the shipped fonts beside the identity and makes the CSS again; a
+new style for an open icon set is fetched again from the set's pinned release.
 
 CANDIDATES.json: {"languages": ["pt"], "sample": {"name", "tagline", "about"}} as for the typography pages.
 """
@@ -24,6 +26,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import choicepage  # noqa: E402
 import foundationspage  # noqa: E402
+import iconfetch  # noqa: E402
+import icons as iconsets  # noqa: E402
 import palettepage  # noqa: E402
 import recipes  # noqa: E402
 import typepage  # noqa: E402
@@ -200,6 +204,8 @@ JS = r"""
     d.roleNames.forEach(function (r) { var w = weightsOf(r); v.setProperty("--weight-" + r, w.weight); v.setProperty("--weight-" + r + "-strong", w.strong); });
     var parts = { button: ".ds-btn", link: ".ds-link", card: ".ds-card", message: ".ds-message", nav: ".ds-nav", image: ".ds-image", icons: ".ds-icon" };
     Object.keys(parts).forEach(function (k) { site.querySelectorAll(parts[k]).forEach(function (el) { el.setAttribute("data-variant", s.comps[k]); }); });
+    if (d.icons) { var drawn = d.icons.styles[s.comps.icons] || d.icons.styles[d.icons.style];
+      site.querySelectorAll("[data-icon]").forEach(function (el) { var svg = drawn[el.getAttribute("data-icon")] || ""; if (el.innerHTML !== svg) { el.innerHTML = svg; } }); }
     v.setProperty("--motion-duration", mo.duration + "ms"); v.setProperty("--motion-easing", mo.easing);
     var bps = s.found.breakpoints.v, w = { phone: 390, tablet: 820, desktop: 1200 }[site.getAttribute("data-width")];
     var cols = s.found.breakpoints.cols[bps.filter(function (b) { return w >= b; }).length];
@@ -278,6 +284,40 @@ def components_defaults():
         return json.load(fh)["components"]
 
 
+def company_icons(company, tokens):
+    """The company's icon set for the sample site: {"set", "style", "styles": {style: {name: SVG}}}, or None before step 6f.
+    The company's own files draw its style; an open set's other styles come from its pinned release (the catalogue's
+    archive, fetched once), so that the founder sees them before she chooses one. A paid or own set has its one style."""
+    spec = tokens.get("icons")
+    if not isinstance(spec, dict) or not isinstance(spec.get("files"), str):
+        return None
+    folder = os.path.join(company, IDENTITY, spec["files"])
+    if not os.path.isdir(folder):
+        return None
+    mine = {}
+    for n in sorted(os.listdir(folder)):
+        if n.endswith(".svg"):
+            with open(os.path.join(folder, n), encoding="utf-8") as fh:
+                mine[n[:-4]] = fh.read().strip()
+    style = spec.get("style") if spec.get("style") in ("outline", "filled") else "outline"
+    styles = {style: mine}
+    if spec.get("path") == "open":
+        try:
+            entry = iconsets.find(iconsets.catalogue(), spec.get("set"))
+            if entry["version"] == spec.get("version"):
+                arc = None
+                for other in entry["styles"]:
+                    if other == style:
+                        continue
+                    arc = arc or iconsets.Archive(iconsets.archive(entry["archive"]["url"], entry["archive"]["sha256"], entry["name"]))
+                    styles[other] = {n: iconsets.clean(arc.read(iconsets.member(entry, other, n)))
+                                     for n in mine if arc.has(iconsets.member(entry, other, n))}
+        except iconsets.Refused as err:   # without the release, the playground shows the style the company has
+            print(f"the other styles of {spec.get('set')} are not shown: {err}", file=sys.stderr)
+            styles = {style: mine}
+    return {"set": spec.get("set"), "style": style, "styles": styles}
+
+
 def same(a, b):
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
@@ -344,6 +384,12 @@ def build(company, candidates):
         start_found[f["id"]] = next((str(c["id"]) for c in f["cands"] if cur is not None and same(c["v"], cur)), str(f["cands"][0]["id"]))
     components = components_defaults()
     chosen = tokens.get("components") if isinstance(tokens.get("components"), dict) else {}
+    icon_set = company_icons(company, tokens)
+    if icon_set:   # the icons option offers only the styles the set has, and opens on the company's
+        for c in components:
+            if c["id"] == "icons":
+                c["cands"] = [x for x in c["cands"] if x["id"] in icon_set["styles"]] or c["cands"]
+        chosen = {**chosen, "icons": icon_set["style"]}
     start_comp = {c["id"]: chosen.get(c["id"]) if chosen.get(c["id"]) in [x["id"] for x in c["cands"]] else c["cands"][0]["id"] for c in components}
     # the faces: her favourites and the ones she chose, embedded subset to the words shown
     pool_spec = typepage.curated()
@@ -405,22 +451,32 @@ def build(company, candidates):
     found_html = "".join(group("f-" + f["id"], f["name"], f["why"], f["cands"], start_found[f["id"]]) for f in foundations)
     comp_html = "".join(group("c-" + c["id"], c["name"], c["why"], c["cands"], start_comp[c["id"]]) for c in components)
     star = "M11 1 L14 8 L21 8.5 L15.5 13 L17.5 20.5 L11 16.5 L4.5 20.5 L6.5 13 L1 8.5 L8 8 Z"
+
+    def ic(name, fallback=""):
+        """One of the company's icons as the sample site draws it, or `fallback` before the set is chosen."""
+        if not icon_set:
+            return fallback
+        return f'<span class="ds-icon" data-icon="{e(name)}" aria-hidden="true">{icon_set["styles"][icon_set["style"]].get(name, "")}</span>'
+
+    drawn_star = f'<svg class="ds-icon" viewBox="0 0 22 22"><path d="{star}"/></svg>'
+    field_label = f'<span>{ic("user")} Your name</span>' if icon_set else "Your name"
     logo = ""
     if layers:
         logo = f'<span class="mk" style="--logo-aspect: {layers["aspect"]}">' + "".join(
             f'<i style="background: var(--logo-{i}); -webkit-mask-image: url({l}); mask-image: url({l})"></i>' for i, l in enumerate(layers["layers"])) + "</span>"
-    links = '<span class="links"><a href="#a">Work</a><a href="#a">About</a><a href="#a">Contact</a></span>'
+    links = f'<span class="links"><a href="#a">Work</a><a href="#a">About</a><a href="#a">Contact</a>{ic("menu")}</span>'
     site = (f'<div id="site" data-width="desktop"><nav class="ds-nav" id="site-nav"><span class="logo">{logo}<span class="wm">{e(sample["name"])}</span></span>{links}</nav>'
             f'<section id="site-hero"><p class="display">{e(sample["tagline"])}</p><p>{e(sample["about"])}</p>'
-            '<a class="ds-btn" href="#a">Get in touch</a></section>'
+            f'<a class="ds-btn" href="#a">Get in touch{ic("chevron-right")}</a></section>'
             '<section id="site-grid"><div class="grid"><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div></div></section>'
             f'<section id="site-about"><h2>About us</h2><p>{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
             '<p class="small">A caption, a little quieter.</p></section>'
             f'<section id="site-cards"><h2>What we offer</h2><div class="cards">'
-            + "".join(f'<div class="ds-card"><svg class="ds-icon" viewBox="0 0 22 22"><path d="{star}"/></svg><h3>Service {i}</h3><p class="small">A few words about it.</p></div>' for i in (1, 2, 3)) +
+            + "".join(f'<div class="ds-card">{ic(name, drawn_star)}<h3>Service {i}</h3><p class="small">A few words about it.</p></div>'
+                      for i, name in ((1, "star"), (2, "heart"), (3, "calendar"))) +
             '</div></section>'
-            '<section id="site-contact"><h2>Say hello</h2><label class="ds-field">Your name<input class="focused" placeholder="Your name"></label><a class="ds-btn focused" href="#a">Send</a>'
-            '<p class="ds-message" data-tone="ok">Your message has been sent.</p><p class="ds-message" data-tone="crit">Something went wrong. Try again.</p>'
+            f'<section id="site-contact"><h2>Say hello</h2><label class="ds-field">{field_label}<input class="focused" placeholder="Your name"></label><a class="ds-btn focused" href="#a">{ic("share")}Send</a>'
+            f'<p class="ds-message" data-tone="ok">{ic("check")}Your message has been sent.</p><p class="ds-message" data-tone="crit">{ic("alert")}Something went wrong. Try again.</p>'
             '<div class="overlay">Something that floats above the page</div>'
             '<div class="small">Motion: <span id="motion-ball"></span> <span id="motion-words"></span></div></section>'
             f'<footer id="site-footer"><span>{e(sample["name"])}</span><a class="ds-link" href="#a">Privacy</a></footer></div>')
@@ -430,7 +486,7 @@ def build(company, candidates):
                   f'{"<span class=n id=open-count></span>" if k == "checks" else ""}</button>' for k, n, _ in tabs)
     panels = "".join(f'<div class="tabbody" data-tab="{k}"{"" if k == "palette" else " hidden"}>{h}</div>' for k, _, h in tabs)
     data = {"presets": presets, "roles": roles, "roleKeys": list(ROLE_KEYS), "foundations": foundations, "components": components, "faces": rows,
-            "roleNames": role_names, "fallback": typepage.FALLBACK, "needs": NEEDS, "weights": typepage.WEIGHTS, "savedWeights": saved_weights, "palette": yours, "tokens": tokens,
+            "icons": icon_set, "roleNames": role_names, "fallback": typepage.FALLBACK, "needs": NEEDS, "weights": typepage.WEIGHTS, "savedWeights": saved_weights, "palette": yours, "tokens": tokens,
             "accepted": [a for a in tokens.get("accepted") or [] if isinstance(a, dict)],
             "pairs": [{"fgs": list(f), "bgs": list(b), "kind": k, "minimum": m} for f, b, k, m in brand.PAIRS],
             "expected": [r for r in expected], "min": {"body": brand.MIN_BODY, "leading": brand.MIN_LEADING, "focus": brand.MIN_FOCUS,
@@ -474,6 +530,10 @@ def apply(company, by):
         accepted.append({"check": k["check"], "value": str(k["value"]), "reason": k.get("reason", ""),
                          "by": before["by"] if before else by, "date": before["date"] if before else today})
     new = {**current, **tokens, "accepted": accepted}
+    new["icons"] = current.get("icons")   # the set is chosen at step 6f (icons-fetch), not here: only its style may change
+    spec = new["icons"] if isinstance(new["icons"], dict) else None
+    style = (new.get("components") or {}).get("icons") if isinstance(new.get("components"), dict) else None
+    refetch = spec and spec.get("path") == "open" and style and style != spec.get("style")
     root = os.path.join(company, IDENTITY)
     from_downloads = typepage.library.downloads()
     with tempfile.TemporaryDirectory() as tmp:
@@ -516,6 +576,14 @@ def apply(company, by):
     print(f"tokens.json is written; the generated files are made again: {', '.join(l.split(': ')[0].split('/')[-1] for l in r.stdout.splitlines() if 'written' in l) or 'tokens.css'}"
           f"{' and the web fonts' if 'woff2' in r.stdout else ''}")
     print(f"{len(accepted)} accepted exception(s) recorded, by {by}")
+    if refetch:
+        try:
+            iconfetch.fetch(company, spec.get("set"), style)
+        except iconsets.Refused as err:
+            print(f"brand.sh playground-apply: the icons in the {style} style could not be fetched ({err}): tokens.json names "
+                  f"{style}, the icons are still {spec.get('style')}. Run brand.sh icons-fetch DIR {spec.get('set')} again.",
+                  file=sys.stderr)
+            return 1
     return 0
 
 
