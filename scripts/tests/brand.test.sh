@@ -688,6 +688,48 @@ check "and records the chosen proposal beside her reason" \
   fx json "$PD/logo.json" 'd["alternative"] == "swap" and d["face"] == "ring" and d["reason"] == "Calm and compact" and d["choice"]["face"] == "ring"'
 
 fi
+if shard choice; then
+# The icon catalogue (icon set tasks IS-T01): the curated list is made from a source list by fetching each set's
+# release archive, hashing it, and reading its licence and its icons from the archive. Nothing comes from metadata.
+ILIB="$T/iconlib"; fx iconsets "$ILIB"
+pinicons() { "$PY" -I "$HERE/../brand/pin_icon_sets.py" "$@" >"$T/pinicons.out" 2>&1; echo $? >"$T/pinicons.code"; }
+# shellcheck disable=SC2329
+picode() { [ "$(cat "$T/pinicons.code")" = "$1" ]; }
+pinicons "$ILIB/source.json" "$T/icon-sets.json"
+check "the pin script writes the icon catalogue from the source" picode 0
+check "with every set of the source, in its group and tier" \
+  fx json "$T/icon-sets.json" '[(s["id"], s["group"], s["tier"]) for s in d["sets"]] == [("lineone", "line", "start"), ("linetwo", "line", "start"), ("roundone", "round", "start"), ("roundtwo", "round", "deeper"), ("solidone", "solid", "start")]'
+check "each pinned by the SHA-256 of its archive, as the archive has it" \
+  fx json "$T/icon-sets.json" 'd["sets"][0]["archive"]["sha256"] == __import__("hashlib").sha256(open(d["sets"][0]["archive"]["url"][7:], "rb").read()).hexdigest() and d["sets"][0]["archive"]["bytes"] > 0'
+check "its licence read from the archive's licence file, with that file's hash" \
+  fx json "$T/icon-sets.json" 'd["sets"][1]["licence"]["spdx"] == "ISC" and d["sets"][1]["licence"]["file"] == "LICENSE" and len(d["sets"][1]["licence"]["sha256"]) == 64 and d["sets"][2]["licence"]["spdx"] == "Apache-2.0"'
+check "or from a licence file pinned beside the archive, for a set whose archive has none" \
+  fx json "$T/icon-sets.json" 'd["sets"][4]["licence"]["url"].endswith("solidone-LICENSE") and d["sets"][4]["licence"]["spdx"] == "MIT"'
+check "each style with the icons the archive holds and the grid its icons are drawn on" \
+  fx json "$T/icon-sets.json" 'd["sets"][0]["styles"]["outline"]["icons"] == 28 and d["sets"][0]["styles"]["outline"]["viewBox"] == "0 0 24 24" and sorted(d["sets"][0]["styles"]) == ["filled", "outline"]'
+check "the set's own name for an icon of the minimum list is kept" fx json "$T/icon-sets.json" 'd["sets"][0]["names"]["close"] == "x"'
+check "the minimum list and the twelve icons of the taste page travel with the list" \
+  fx json "$T/icon-sets.json" 'len(d["minimum"]) == 27 and "eye-off" in d["minimum"] and len(d["taste"]) == 12 and set(d["taste"]) <= set(d["minimum"])'
+check "the review table shows each set's group, tier, licence and styles" says "$T/pinicons.out" "| line | start | Line One | MIT | 1.0.0 | filled, outline |"
+pinicons "$ILIB/source-bad.json" "$T/icon-sets-bad.json"
+check "a source with a refused set exits 1" picode 1
+check "a set whose archive does not match its hash is refused" says "$T/pinicons.out" "refused: Bad Hash: .*SHA-256"
+check "a set whose licence text is not the one it claims is refused" says "$T/pinicons.out" "refused: Wrong Licence: .*not MIT"
+check "a set whose licence limits use is refused, with the words that limit it" says "$T/pinicons.out" "refused: Limited: .*logo"
+check "a set missing an icon of the minimum list is refused, naming it" says "$T/pinicons.out" "refused: Missing: .*eye-off"
+check "the sets that pass are written, the refused ones are not" fx json "$T/icon-sets-bad.json" '[s["id"] for s in d["sets"]] == ["lineone"]'
+CAT="$HERE/../brand/icon-sets.json"
+check "Asgard's catalogue holds the ten sets of the proposal" \
+  fx json "$CAT" 'sorted(s["id"] for s in d["sets"]) == sorted(["lucide", "tabler", "iconoir", "phosphor", "hugeicons", "mingcute", "ionicons", "material-symbols", "fluent", "carbon"])'
+check "in the three style groups, two or three sets to start with in each" \
+  fx json "$CAT" '[g["id"] for g in d["groups"]] == ["line", "rounded", "solid"] and all(2 <= len([s for s in d["sets"] if s["group"] == g["id"] and s["tier"] == "start"]) <= 3 for g in d["groups"])'
+check "each pinned by the SHA-256 of its archive and of its licence, under a licence the company check knows" \
+  fx json "$CAT" 'all(len(s["archive"]["sha256"]) == 64 and len(s["licence"]["sha256"]) == 64 and s["licence"]["spdx"] in ("MIT", "ISC", "Apache-2.0") for s in d["sets"])'
+check "each with the styles it has in full: outline or filled" \
+  fx json "$CAT" 'all(s["styles"] and set(s["styles"]) <= {"outline", "filled"} for s in d["sets"])'
+check "the catalogue's minimum list is the company check's" \
+  "$PY" -I -B -c 'import json, sys; sys.path.insert(0, sys.argv[2]); import brand; sys.exit(0 if json.load(open(sys.argv[1]))["minimum"] == list(brand.ICON_MINIMUM) else 1)' "$CAT" "$T/a/.ouroboric/checks"
+fi
 if shard pages; then
 use pages; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 FONTURI="$(fx fontdata)"

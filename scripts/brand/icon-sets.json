@@ -1,0 +1,508 @@
+{
+  "minimum": [
+    "check",
+    "lock",
+    "sun",
+    "moon",
+    "heart",
+    "trash",
+    "pencil",
+    "upload",
+    "download",
+    "eye",
+    "eye-off",
+    "search",
+    "menu",
+    "close",
+    "plus",
+    "chevron-left",
+    "chevron-right",
+    "chevron-down",
+    "user",
+    "settings",
+    "image",
+    "link",
+    "share",
+    "calendar",
+    "star",
+    "alert",
+    "info"
+  ],
+  "taste": [
+    "check",
+    "close",
+    "plus",
+    "search",
+    "menu",
+    "user",
+    "heart",
+    "star",
+    "sun",
+    "moon",
+    "trash",
+    "settings"
+  ],
+  "groups": [
+    {
+      "id": "line",
+      "name": "Line, thin and neutral",
+      "text": "Drawn with one even stroke. Calm and precise, they sit quietly beside text."
+    },
+    {
+      "id": "rounded",
+      "name": "Rounded and friendly",
+      "text": "Softer shapes, often in line and filled pairs. Warm and approachable."
+    },
+    {
+      "id": "solid",
+      "name": "Solid, multi-weight and system",
+      "text": "Strong shapes from large design systems, made to stay clear at small sizes in busy screens."
+    }
+  ],
+  "sets": [
+    {
+      "id": "lucide",
+      "name": "Lucide",
+      "group": "line",
+      "tier": "start",
+      "version": "1.89.0",
+      "source": "https://github.com/lucide-icons/lucide/releases/tag/1.89.0",
+      "note": "The common modern line set: a 2 px stroke with round ends on a 24 px grid, large and very active. Outline only.",
+      "names": {
+        "trash": "trash-2",
+        "close": "x",
+        "share": "share-2",
+        "alert": "triangle-alert"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.89.0.tgz",
+        "sha256": "48d3567cd108d28ce6ac71d088d68e5e9aa672eb46443d66c62d736db620b606",
+        "bytes": 8234079
+      },
+      "licence": {
+        "spdx": "ISC",
+        "file": "package/LICENSE",
+        "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+        "also": [
+          "MIT"
+        ]
+      },
+      "styles": {
+        "outline": {
+          "path": "package/icons/{name}.svg",
+          "icons": 2506,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "tabler",
+      "name": "Tabler",
+      "group": "line",
+      "tier": "start",
+      "version": "3.57.0",
+      "source": "https://github.com/tabler/tabler-icons/releases/tag/v3.57.0",
+      "note": "The largest line set, close to Lucide in look, so a growing product rarely runs out. Its filled style lacks icons of the minimum list.",
+      "names": {
+        "menu": "menu-2",
+        "close": "x",
+        "image": "photo",
+        "alert": "alert-triangle",
+        "info": "info-circle"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz",
+        "sha256": "2f8ece2bc721a92e5211f614dd1f14aed18e54627a0f285efc98ed2971b23d0f",
+        "bytes": 1401046
+      },
+      "licence": {
+        "spdx": "MIT",
+        "file": "package/LICENSE",
+        "sha256": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
+        "also": []
+      },
+      "styles": {
+        "outline": {
+          "path": "package/icons/outline/{name}.svg",
+          "icons": 5561,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "iconoir",
+      "name": "Iconoir",
+      "group": "line",
+      "tier": "start",
+      "version": "7.12.2",
+      "source": "https://github.com/iconoir-icons/iconoir/releases/tag/v7.12.2",
+      "note": "The light, airy line set: a thinner 1.5 px stroke that suits quiet, editorial brands.",
+      "names": {
+        "sun": "sun-light",
+        "moon": "half-moon",
+        "trash": "bin",
+        "pencil": "edit-pencil",
+        "eye-off": "eye-closed",
+        "close": "xmark",
+        "chevron-left": "nav-arrow-left",
+        "chevron-right": "nav-arrow-right",
+        "chevron-down": "nav-arrow-down",
+        "image": "media-image",
+        "share": "share-android",
+        "alert": "warning-triangle",
+        "info": "info-circle"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/iconoir/-/iconoir-7.12.2.tgz",
+        "sha256": "cc25e7f02b817e0b6b08b1b53d02ab3565b78246754487378cb6ac89639b1cca",
+        "bytes": 757419
+      },
+      "licence": {
+        "spdx": "MIT",
+        "file": "package/LICENSE",
+        "sha256": "869b60da1ada5b896d1f285c3c24ca193d612e308d1710a77a58f2f572eb4fa2",
+        "also": []
+      },
+      "styles": {
+        "outline": {
+          "path": "package/icons/regular/{name}.svg",
+          "icons": 1383,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor",
+      "group": "rounded",
+      "tier": "start",
+      "version": "2.1.1",
+      "source": "https://www.npmjs.com/package/@phosphor-icons/core/v/2.1.1",
+      "note": "Friendly geometry in six matched weights, from thin to bold, with a filled one. Its icons have not grown since 2024.",
+      "names": {
+        "pencil": "pencil-simple",
+        "upload": "upload-simple",
+        "download": "download-simple",
+        "eye-off": "eye-slash",
+        "search": "magnifying-glass",
+        "menu": "list",
+        "close": "x",
+        "chevron-left": "caret-left",
+        "chevron-right": "caret-right",
+        "chevron-down": "caret-down",
+        "settings": "gear",
+        "share": "share-network",
+        "calendar": "calendar-blank",
+        "alert": "warning"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@phosphor-icons/core/-/core-2.1.1.tgz",
+        "sha256": "313332be6190b724da24107addd781799b48bf76b13963f24501112ffe1baadd",
+        "bytes": 1443064
+      },
+      "licence": {
+        "spdx": "MIT",
+        "file": "package/LICENSE",
+        "sha256": "ddbe6082ec3cf979db47e5af549d2849c5d6182b3e005ef91ce1dbb9eb122f11",
+        "also": []
+      },
+      "styles": {
+        "filled": {
+          "path": "package/assets/fill/{name}-fill.svg",
+          "icons": 1512,
+          "viewBox": "0 0 256 256"
+        },
+        "outline": {
+          "path": "package/assets/regular/{name}.svg",
+          "icons": 1512,
+          "viewBox": "0 0 256 256"
+        }
+      }
+    },
+    {
+      "id": "hugeicons",
+      "name": "Hugeicons Free",
+      "group": "rounded",
+      "tier": "start",
+      "version": "2ecd7f4",
+      "source": "https://github.com/hugeicons/hugeicons/tree/2ecd7f44418c84c75d9d21b4d08a91c6f8b8bf4c",
+      "note": "A very large, soft line set with a 1.5 px rounded stroke, warmer than Lucide at the same size. The free icons only, pinned at one commit of the repository.",
+      "names": {
+        "check": "tick-02",
+        "lock": "square-lock-02",
+        "sun": "sun-03",
+        "moon": "moon-02",
+        "heart": "favourite",
+        "trash": "delete-02",
+        "pencil": "pencil-edit-01",
+        "upload": "upload-01",
+        "download": "download-01",
+        "eye": "view",
+        "eye-off": "view-off",
+        "search": "search-01",
+        "menu": "menu-01",
+        "close": "cancel-01",
+        "plus": "plus-sign",
+        "chevron-left": "arrow-left-01",
+        "chevron-right": "arrow-right-01",
+        "chevron-down": "arrow-down-01",
+        "settings": "settings-01",
+        "image": "image-01",
+        "link": "link-01",
+        "share": "share-08",
+        "calendar": "calendar-03",
+        "alert": "alert-02",
+        "info": "information-circle"
+      },
+      "archive": {
+        "url": "https://github.com/hugeicons/hugeicons/archive/2ecd7f44418c84c75d9d21b4d08a91c6f8b8bf4c.zip",
+        "sha256": "b0068329c28ea36e2f14d58969bd5ae7cc83b2867cc6a1abcc5e7aacce0a7476",
+        "bytes": 11775409
+      },
+      "licence": {
+        "spdx": "MIT",
+        "file": "hugeicons-2ecd7f44418c84c75d9d21b4d08a91c6f8b8bf4c/LICENSE.md",
+        "sha256": "1658d8213209df7b9b86dfc05d724ede48d00dbc27abc15976ec7adec9601cde",
+        "also": []
+      },
+      "styles": {
+        "outline": {
+          "path": "hugeicons-2ecd7f44418c84c75d9d21b4d08a91c6f8b8bf4c/icons/{name}.svg",
+          "icons": 6143,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "mingcute",
+      "name": "MingCute",
+      "group": "rounded",
+      "tier": "start",
+      "version": "3.1.0",
+      "source": "https://www.npmjs.com/package/@mingcute/svg/v/3.1.0",
+      "note": "The friendliest look: soft, rounded shapes in matching line and filled pairs.",
+      "names": {
+        "trash": "delete-2",
+        "plus": "add",
+        "chevron-left": "left",
+        "chevron-right": "right",
+        "chevron-down": "down",
+        "user": "user-3",
+        "settings": "settings-3",
+        "image": "pic",
+        "share": "share-2",
+        "info": "information"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@mingcute/svg/-/svg-3.1.0.tgz",
+        "sha256": "ef41030985eaeccb88a80f494182fe1d974fdc446cb6d89c58ed16f697bd5e41",
+        "bytes": 1454484
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "file": "package/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "also": []
+      },
+      "styles": {
+        "filled": {
+          "path": "package/core-filled/{name}.svg",
+          "icons": 2263,
+          "viewBox": "0 0 24 24"
+        },
+        "outline": {
+          "path": "package/core-regular/{name}.svg",
+          "icons": 2263,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "ionicons",
+      "name": "Ionicons",
+      "group": "rounded",
+      "tier": "deeper",
+      "version": "8.1.1",
+      "source": "https://github.com/ionic-team/ionicons/releases/tag/v8.1.1",
+      "note": "A smaller set with a familiar mobile feel: every icon in outline and filled. Niche icons may be missing.",
+      "names": {
+        "check": "checkmark",
+        "lock": "lock-closed",
+        "sun": "sunny",
+        "upload": "push",
+        "plus": "add",
+        "chevron-left": "chevron-back",
+        "chevron-right": "chevron-forward",
+        "user": "person",
+        "share": "share-social",
+        "alert": "warning",
+        "info": "information-circle"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/ionicons/-/ionicons-8.1.1.tgz",
+        "sha256": "24ff9502dc2ebd1596330d384a1a526360955f4fb14ad24710d571bbc423d370",
+        "bytes": 1228504
+      },
+      "licence": {
+        "spdx": "MIT",
+        "file": "package/LICENSE",
+        "sha256": "c89dabc60b2e4e1a04b33bd7010b5a56bb4725ffe8c00d793a5ae009fbbfebd8",
+        "also": []
+      },
+      "styles": {
+        "filled": {
+          "path": "package/dist/svg/{name}.svg",
+          "icons": 936,
+          "viewBox": "0 0 512 512"
+        },
+        "outline": {
+          "path": "package/dist/svg/{name}-outline.svg",
+          "icons": 421,
+          "viewBox": "0 0 512 512"
+        }
+      }
+    },
+    {
+      "id": "material-symbols",
+      "name": "Material Symbols",
+      "group": "solid",
+      "tier": "start",
+      "version": "0.50.0",
+      "source": "https://www.npmjs.com/package/@material-symbols/svg-400/v/0.50.0",
+      "note": "Google's system set, very complete and recognisable, at weight 400 in the outlined shapes, empty or filled.",
+      "names": {
+        "sun": "light_mode",
+        "moon": "dark_mode",
+        "heart": "favorite",
+        "trash": "delete",
+        "pencil": "edit",
+        "eye": "visibility",
+        "eye-off": "visibility_off",
+        "plus": "add",
+        "chevron-left": "chevron_left",
+        "chevron-right": "chevron_right",
+        "chevron-down": "keyboard_arrow_down",
+        "user": "person",
+        "calendar": "calendar_today",
+        "alert": "warning"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@material-symbols/svg-400/-/svg-400-0.50.0.tgz",
+        "sha256": "7158e53f795359023fd0830081c2341cbc653833514180474600272ba8c7e7fb",
+        "bytes": 1940345
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "file": "package/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "also": []
+      },
+      "styles": {
+        "filled": {
+          "path": "package/outlined/{name}-fill.svg",
+          "icons": 3946,
+          "viewBox": "0 -960 960 960"
+        },
+        "outline": {
+          "path": "package/outlined/{name}.svg",
+          "icons": 3946,
+          "viewBox": "0 -960 960 960"
+        }
+      }
+    },
+    {
+      "id": "fluent",
+      "name": "Fluent UI System Icons",
+      "group": "solid",
+      "tier": "start",
+      "version": "1.1.348",
+      "source": "https://www.npmjs.com/package/@fluentui/svg-icons/v/1.1.348",
+      "note": "Microsoft's system set, drawn by hand for each size, so icons stay crisp in dense screens. Its package holds no licence file: the licence is pinned from the repository.",
+      "names": {
+        "check": "checkmark",
+        "lock": "lock_closed",
+        "sun": "weather_sunny",
+        "moon": "weather_moon",
+        "trash": "delete",
+        "pencil": "edit",
+        "upload": "arrow_upload",
+        "download": "arrow_download",
+        "eye-off": "eye_off",
+        "menu": "navigation",
+        "close": "dismiss",
+        "plus": "add",
+        "chevron-left": "chevron_left",
+        "chevron-right": "chevron_right",
+        "chevron-down": "chevron_down",
+        "user": "person",
+        "alert": "warning"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@fluentui/svg-icons/-/svg-icons-1.1.348.tgz",
+        "sha256": "480f00b88a01e901091be5fe3dfa2aeece46d3ad31da68414327a7e6161b0183",
+        "bytes": 2850559
+      },
+      "licence": {
+        "spdx": "MIT",
+        "url": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/e4d15eae757a9b04c9b22186c0b1806f7a7134cc/LICENSE",
+        "sha256": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f",
+        "also": []
+      },
+      "styles": {
+        "filled": {
+          "path": "package/icons/{name}_24_filled.svg",
+          "icons": 2556,
+          "viewBox": "0 0 24 24"
+        },
+        "outline": {
+          "path": "package/icons/{name}_24_regular.svg",
+          "icons": 2520,
+          "viewBox": "0 0 24 24"
+        }
+      }
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon",
+      "group": "solid",
+      "tier": "start",
+      "version": "11.93.0",
+      "source": "https://www.npmjs.com/package/@carbon/icons/v/11.93.0",
+      "note": "IBM's sharp, engineered set on a 32 px grid, in one style. It suits technical and data-heavy products.",
+      "names": {
+        "check": "checkmark",
+        "lock": "locked",
+        "moon": "asleep",
+        "heart": "favorite",
+        "trash": "trash-can",
+        "pencil": "edit",
+        "eye": "view",
+        "eye-off": "view--off",
+        "plus": "add",
+        "chevron-left": "chevron--left",
+        "chevron-right": "chevron--right",
+        "chevron-down": "chevron--down",
+        "alert": "warning",
+        "info": "information"
+      },
+      "archive": {
+        "url": "https://registry.npmjs.org/@carbon/icons/-/icons-11.93.0.tgz",
+        "sha256": "5466bd85c22cf777b6771804f90ea84a4901c259fc01cf1925fbaa8ed50ad7c6",
+        "bytes": 6999186
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "file": "package/LICENSE",
+        "sha256": "037b3e9eaff51477b270e9082f54b99175e4dd893548654f00995045b68294b8",
+        "also": []
+      },
+      "styles": {
+        "outline": {
+          "path": "package/svg/32/{name}.svg",
+          "icons": 2644,
+          "viewBox": "0 0 32 32"
+        }
+      }
+    }
+  ]
+}

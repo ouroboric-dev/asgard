@@ -17,6 +17,8 @@
     brand_fixtures.py states PAGE SELECTOR MOTION EXPR   hover and press the first match in the headless browser
                                           (MOTION: full, or reduce for a device that asks for reduced motion); exit 0
                                           when EXPR is true of d: base, hover and active, each as the browser draws it
+    brand_fixtures.py iconsets DIR        icon set archives and a catalogue source naming them (file://), for the
+                                          icon tools: five good sets in three groups and four that pin must refuse
 """
 import json
 import sys
@@ -330,6 +332,103 @@ def states(path, selector, reduce):
     return d
 
 
+MINIMUM = ("check", "lock", "sun", "moon", "heart", "trash", "pencil", "upload", "download", "eye", "eye-off", "search", "menu",
+           "close", "plus", "chevron-left", "chevron-right", "chevron-down", "user", "settings", "image", "link", "share",
+           "calendar", "star", "alert", "info")
+TASTE = ["check", "close", "plus", "search", "menu", "user", "heart", "star", "sun", "moon", "trash", "settings"]
+MIT = ("MIT License\n\nCopyright (c) 2026 Example Icons\n\nPermission is hereby granted, free of charge, to any person obtaining a "
+       "copy of this software and associated documentation files (the \"Software\"), to deal in the Software without "
+       "restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, "
+       "and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the "
+       "following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or "
+       "substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.\n")
+ISC = ("ISC License\n\nCopyright (c) 2026 Example Icons\n\nPermission to use, copy, modify, and/or distribute this software for "
+       "any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission "
+       "notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES.\n")
+APACHE = ("\n                                 Apache License\n                           Version 2.0, January 2004\n"
+          "                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND "
+          "DISTRIBUTION\n\n   Licensed under the Apache License, Version 2.0 (the \"License\").\n")
+
+
+def icon_svg(k, i, style, colour):
+    """One fixture icon: set k, icon i, in a style; each set, icon and style draws differently."""
+    if style == "outline":
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{colour}" '
+                f'stroke-width="{1.5 + k * 0.25}"><circle cx="12" cy="12" r="{3 + (i % 8)}"/><path d="M{2 + k} 3 L21 {4 + i % 15}"/></svg>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>icon {i}</title>'
+            f'<rect x="{2 + k}" y="{2 + i % 9}" width="{8 + i % 10}" height="{6 + k * 2}" rx="{k}"/><circle cx="17" cy="17" r="{2 + k}"/></svg>')
+
+
+def iconsets(out):
+    import hashlib
+    import io
+    import os
+    import tarfile
+    import zipfile
+    os.makedirs(out, exist_ok=True)
+
+    def archive(name, files, kind):
+        path = os.path.join(out, name)
+        if kind == "zip":
+            with zipfile.ZipFile(path, "w") as z:
+                for n, data in files.items():
+                    z.writestr(n, data)
+        else:
+            with tarfile.open(path, "w:gz") as t:
+                for n, data in files.items():
+                    raw = data.encode()
+                    info = tarfile.TarInfo(n)
+                    info.size = len(raw)
+                    t.addfile(info, io.BytesIO(raw))
+        return path, hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+    def entry(k, sid, name, group, tier, licence, text, styles, kind="tgz", names=None, colour="currentColor", drop=(),
+              licence_url=False, extra=("camera",)):
+        names = names or {}
+        prefix = "package/" if kind == "tgz" else ""
+        files = {}
+        patterns = {}
+        for style, folder in styles.items():
+            patterns[style] = prefix + folder + "/{name}.svg"
+            for i, n in enumerate(list(MINIMUM) + list(extra)):
+                if n in drop:
+                    continue
+                files[patterns[style].replace("{name}", names.get(n, n))] = icon_svg(k, i, style, colour)
+        e = {"id": sid, "name": name, "group": group, "tier": tier, "version": f"{k}.0.0", "licence": licence,
+             "source": f"https://example.com/{sid}/releases/{k}.0.0", "styles": patterns, "names": names,
+             "note": f"{name}, a fixture set."}
+        if licence_url:
+            path = os.path.join(out, f"{sid}-LICENSE")
+            open(path, "w").write(text)
+            e["licence_url"] = "file://" + path
+        else:
+            files[prefix + "LICENSE"] = text
+            e["licence_file"] = prefix + "LICENSE"
+        path, sha = archive(f"{sid}.{'zip' if kind == 'zip' else 'tgz'}", files, kind)
+        e["archive"] = "file://" + path
+        e["sha256"] = sha
+        return e
+
+    groups = [{"id": "line", "name": "Line icons", "text": "Drawn with strokes, calm and precise."},
+              {"id": "round", "name": "Rounded icons", "text": "Soft shapes, friendly."},
+              {"id": "solid", "name": "Solid icons", "text": "Strong fills, many weights."}]
+    good = [entry(1, "lineone", "Line One", "line", "start", "MIT", MIT, {"outline": "icons/outline", "filled": "icons/filled"},
+                  names={"close": "x", "menu": "menu-2"}),
+            entry(2, "linetwo", "Line Two", "line", "start", "ISC", ISC, {"outline": "icons"}, kind="zip", colour="#141B34"),
+            entry(3, "roundone", "Round One", "round", "start", "Apache-2.0", APACHE, {"outline": "regular", "filled": "filled"}),
+            entry(4, "roundtwo", "Round Two", "round", "deeper", "MIT", MIT, {"outline": "svg"}),
+            entry(5, "solidone", "Solid One", "solid", "start", "MIT", MIT, {"filled": "svg/filled", "outline": "svg/regular"},
+                  licence_url=True)]
+    bad = [entry(6, "badhash", "Bad Hash", "line", "start", "MIT", MIT, {"outline": "icons"}),
+           entry(7, "wronglicence", "Wrong Licence", "line", "start", "MIT", ISC, {"outline": "icons"}),
+           entry(8, "limited", "Limited", "line", "start", "MIT",
+                 MIT + "\nYou may not use the Icons as a logo, trademark or brand identity of a company.\n", {"outline": "icons"}),
+           entry(9, "missing", "Missing", "line", "start", "MIT", MIT, {"outline": "icons"}, drop=("eye-off",))]
+    bad[0]["sha256"] = "0" * 64
+    save(os.path.join(out, "source.json"), {"taste": TASTE, "groups": groups, "sets": good})
+    save(os.path.join(out, "source-bad.json"), {"taste": TASTE, "groups": groups, "sets": good[:1] + bad})
+
+
 def main(args):
     cmd = args[0]
     if cmd == "draw":
@@ -436,6 +535,8 @@ def main(args):
             ok = page.evaluate("async () => { return !!(" + args[2] + "); }")
             browser.close()
         return 0 if ok else 1
+    elif cmd == "iconsets":  # iconsets DIR
+        iconsets(args[1])
     elif cmd == "states":  # states PAGE SELECTOR MOTION(full|reduce) PYTHON-EXPRESSION
         d = states(args[1], args[2], args[3] == "reduce")
         ok = eval(args[4], {"d": d})
