@@ -12,6 +12,7 @@
     python3 .ouroboric/checks/brand.py board-fresh         the brand board matches its inputs
     python3 .ouroboric/checks/brand.py reference-fresh     the reference (identity/reference/) matches its inputs
     python3 .ouroboric/checks/brand.py check               every brand check; run.sh runs this
+    python3 .ouroboric/checks/brand.py readiness [--json]  readiness RB-21 to RB-26: met, missing or n/a (not in run.sh)
 
 The contrast check needs only the standard library; the font checks read font files with fontTools.
 
@@ -1062,6 +1063,95 @@ def board_fresh():
     return 0
 
 
+# Readiness (the brand items of the readiness checklist). `check` passes a company whose brand is not started, so that
+# its pull requests can merge; `readiness` does not: an item not yet started is missing, never met.
+READINESS = (
+    ("RB-21", ("logo", "contrast", "board-fresh"), "the logo and the board, at the brand stop"),
+    ("RB-22", ("type roles", "fonts", "type"), "the reasons for each face, and a licence the check flags"),
+    ("RB-23", ("foundations",), "nothing"),
+    ("RB-24", ("focus and motion", "foundations", "components"), "the interaction states, on the playground"),
+    ("RB-25", (), "the product's own kickstart: a product item"),
+    ("RB-26", ("icon set", "icons"), "the review of a licence the check flags"),
+)
+
+
+def quietly(check):
+    """Run one check without printing: (passes, its finding lines)."""
+    import contextlib
+    import io
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            code = check()
+    except CannotRun as e:
+        return False, [f"cannot run: {e}"]
+    lines = [l for l in out.getvalue().splitlines() if l.startswith(("docs/", "icons:", "an icon", "light:", "dark:"))]
+    return code == 0, lines
+
+
+def readiness_items():
+    tokens = load_tokens()
+    palette_set = all(isinstance((tokens.get(m) or {}).get(k), str) and HEX.match(tokens[m][k]) for m in ("light", "dark") for k in COLOURS)
+    results = {"contrast": quietly(contrast), "fonts": quietly(fonts), "type": quietly(type_checks),
+               "foundations": quietly(foundations), "components": quietly(components), "icons": quietly(icon_check),
+               "board-fresh": quietly(board_fresh)}
+    opens = {}
+
+    def need(item, ok, why):
+        if not ok:
+            opens.setdefault(item, []).append(why)
+
+    def passes(item, name):
+        ok, lines = results[name]
+        need(item, ok, f"{name} fails" + (f": {'; '.join(lines[:3])}" + (f" (and {len(lines) - 3} more)" if len(lines) > 3 else "") if lines else ""))
+
+    logo = f"{IDENTITY}/logo"
+    need("RB-21", all(os.path.isfile(f"{logo}/{n}") for n in ("logo.svg", "logo-dark.svg")), "the logo's light and dark SVGs are not made")
+    need("RB-21", palette_set, "the palette is not set in both modes")
+    passes("RB-21", "contrast")
+    try:
+        with open(BOARD, encoding="utf-8") as fh:
+            made = bool(INPUTS.search(fh.read()))
+    except OSError:
+        made = False
+    need("RB-21", made, "the brand board is not made")
+    passes("RB-21", "board-fresh")
+    roles = (tokens.get("type") or {}).get("fonts") or {}
+    empty = [r for r in ROLES if not (roles.get(r) or {}).get("family")]
+    need("RB-22", not empty, f"no family for {', '.join(empty)}")
+    passes("RB-22", "fonts")
+    passes("RB-22", "type")
+    need("RB-23", palette_set, "the palette is not set, so the focus colour's contrast cannot be checked")
+    passes("RB-23", "foundations")
+    unset = [k for k in missing_foundations(tokens) if k.startswith(("focus", "motion", "target"))]
+    need("RB-24", not unset, f"not set: {', '.join(unset)}")
+    need("RB-24", palette_set, "the palette is not set, so the focus colour and the components cannot be checked")
+    passes("RB-24", "foundations")
+    passes("RB-24", "components")
+    need("RB-26", isinstance(tokens.get("icons"), dict), "the icon set is not chosen (step 6f)")
+    passes("RB-26", "icons")
+    out = []
+    for item, checks, human in READINESS:
+        status = "n/a" if not checks else ("missing" if opens.get(item) else "met")
+        out.append({"id": item, "status": status, "checks": list(checks), "open": opens.get(item, []), "human": human})
+    return out
+
+
+def readiness(as_json=False):
+    items = readiness_items()
+    if as_json:
+        print(json.dumps(items))
+    else:
+        for r in items:
+            line = f"{r['id']}: {r['status']}"
+            if r["checks"]:
+                line += f" (checks: {', '.join(r['checks'])})"
+            if r["open"]:
+                line += f". Open: {'; '.join(r['open'])}"
+            print(f"{line}; a person judges: {r['human']}.")
+    return 0 if all(r["status"] in ("met", "n/a") for r in items) else 1
+
+
 def main(argv):
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=False, capture_output=True, text=True)
     if root.returncode != 0:
@@ -1090,6 +1180,8 @@ def main(argv):
             return reference_fresh()
         if command == "board-fresh":
             return board_fresh()
+        if command == "readiness":
+            return readiness(as_json="--json" in args)
         if command == "check":
             code = max(contrast(), fonts(), foundations(), type_checks(), components(), icon_check(), generated(), board_fresh(),
                        reference_fresh(), accepted())
@@ -1099,7 +1191,7 @@ def main(argv):
         print(e)
         return 2
     print("usage: brand.py contrast [--json] | fonts [--json] | foundations | type | components | icons | accepted | tokens [--write] | "
-          "board-fresh | reference-fresh | check", file=sys.stderr)
+          "board-fresh | reference-fresh | check | readiness [--json]", file=sys.stderr)
     return 2
 
 

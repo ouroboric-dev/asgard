@@ -75,4 +75,9 @@ names_no_company() { [ -z "${ASGARD_PRIVATE_NAMES:-}" ] || [ ! -f "$ASGARD_PRIVA
 check "it names no company or person from the operator's private list (when there is one)" names_no_company
 check "it names no private path" quiet '/home/|~/|\.claude'
 check "it says nothing is final until the founder approves" says "approve"
+# shellcheck disable=SC2329
+step9_says() { awk '/^## Step 9/{p=1; next} /^## /{p=0} p' "$GUIDE" | grep -q -- "$1"; }
+check "step 9 runs brand.py readiness" step9_says "brand.py readiness"
+check "and copies its lines into the assessment" step9_says "copies its lines"
+check "a company assessed before the design system reruns it and adds the rows it lacks" step9_says "adds the rows it lacks"
 exit "$fail"
