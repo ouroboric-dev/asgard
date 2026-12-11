@@ -285,8 +285,11 @@ document marked as a draft for a qualified person.
 **Write** a level 1 assessment from the readiness checklist, a table with the evidence of each item or "missing", and the
 accepted exceptions under their items. Products are `n/a` until each one's own kickstart.
 
-**Run** the readiness check on the company's files. A level 1 company can build; a product needs its own charter and its
-design before its first spec.
+**Run** the readiness check on the company's files. For the brand items, the agent runs `brand.py readiness` (in
+`.ouroboric/checks/`), which says whether RB-21 to RB-26 are met, missing or `n/a`, with the checks behind each and what
+a person still judges, and copies its lines into the assessment's brand rows as their evidence. An item not yet started
+is missing. A company assessed before the design system process reruns it and adds the rows it lacks. A level 1 company can
+build; a product needs its own charter and its design before its first spec.
 
 **Approve** the **readiness** stop. Then each product has its own kickstart: a product charter that conforms to the company's.
 

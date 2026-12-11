@@ -1536,6 +1536,33 @@ check "they become accepted exceptions with who and when" \
 check "and the company's checks pass, the exceptions reported as accepted" brand_check_passes "$C"
 applyp "$C"
 check "playground-apply needs to know who accepts the exceptions" apcode 2
+# Brand readiness (icon set tasks IS-T06): brand.py readiness answers the automatic part of RB-21 to RB-26 from the
+# checks; an item not yet started is missing, never met, unlike brand.py check.
+ready() { (cd "$C" && python3 .ouroboric/checks/brand.py readiness >"$C.rd.out" 2>&1); echo $? >"$C.rd.code"; }
+# rd_json EXPRESSION: true of d, the readiness --json list
+# shellcheck disable=SC2329
+rd_json() { (cd "$C" && python3 .ouroboric/checks/brand.py readiness --json || true) | python3 -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if eval(sys.argv[1]) else 1)' "$1"; }
+# shellcheck disable=SC2329
+rdcode() { [ "$(cat "$C.rd.code")" = "$1" ]; }
+# shellcheck disable=SC2329
+rd_status() { (cd "$C" && python3 .ouroboric/checks/brand.py readiness --json || true) | python3 -c 'import json, sys; want = dict(p.split("=") for p in sys.argv[1:]); got = {r["id"]: r["status"] for r in json.load(sys.stdin)}; ok = all(got.get(k) == v for k, v in want.items()); ok or print("readiness:", got); sys.exit(0 if ok else 1)' "$@"; }
+check "a company with no icon set passes brand.py check" brand_check_passes "$C"
+ready
+check "and readiness reports RB-26 missing" says "$C.rd.out" "^RB-26: missing"
+check "so readiness exits 1" rdcode 1
+KEEPC="$C"; use rdnew; ready
+check "a new company's readiness exits 1" rdcode 1
+check "and reports RB-21 to RB-24 and RB-26 missing, and RB-25 n/a" rd_status RB-21=missing RB-22=missing RB-23=missing RB-24=missing RB-25=n/a RB-26=missing
+check "each item a line, with the checks behind it and what a person judges" \
+  says_all "$C.rd.out" "^RB-21: missing" "^RB-25: n/a" "checks: " "a person judges: "
+check "while brand.py check passes the new company" brand_check_passes "$C"
+check "--json gives id, status, checks, open and human for every item" \
+  rd_json '[r["id"] for r in d] == ["RB-21", "RB-22", "RB-23", "RB-24", "RB-25", "RB-26"] and all(sorted(r) == ["checks", "human", "id", "open", "status"] and isinstance(r["checks"], list) and isinstance(r["open"], list) for r in d)'
+check "and says what is open: the icon set is not chosen" \
+  rd_json 'any("not chosen" in o for r in d if r["id"] == "RB-26" for o in r["open"])'
+check "readiness is not part of run.sh" lacks_text "$C/.ouroboric/checks/run.sh" "readiness"
+check "run.sh's brand step names the icons" says "$C/.ouroboric/checks/run.sh" "brand: contrast, fonts, foundations, components, icons, generated files"
+C="$KEEPC"
 # The icons (icon set tasks IS-T04): a new style for an open set is fetched again from the same pinned release.
 AILIB="$T/iconlib-ap"; fx iconsets "$AILIB"; "$PY" -I "$HERE/../brand/pin_icon_sets.py" "$AILIB/source.json" "$T/icon-sets-ap.json" >/dev/null 2>&1
 export ASGARD_ICON_SETS="$T/icon-sets-ap.json" ASGARD_ICONS_DIR="$T/icondl-ap"
@@ -1554,6 +1581,25 @@ check "tokens.json names the new style in the set and the components, and keeps 
   fx json "$TK" 'd["icons"]["style"] == "filled" and d["components"]["icons"] == "filled" and d["icons"]["set"] == "roundone"'
 check "and the company's checks pass, the icons with them" brand_check_passes "$C"
 unset ASGARD_ICON_SETS ASGARD_ICONS_DIR
+# Readiness, complete: the logo traced, the board made, every role, the foundations, the components and the icons.
+logo; board; ready
+check "a complete company's readiness exits 0" rdcode 0
+check "and reports every company item met, RB-25 n/a" rd_status RB-21=met RB-22=met RB-23=met RB-24=met RB-25=n/a RB-26=met
+check "and still names what a person judges" says "$C.rd.out" "^RB-26: met.*a person judges: "
+cp "$C/$ID_REL/icons/LICENSE" "$T/icons-licence.keep"
+printf 'Example Icons Pro licence. The customer may use the icons in its products. Seats: one.\n' >"$C/$ID_REL/icons/LICENSE"
+board; ready
+check "a flagged icon licence without its review leaves RB-26 missing" rd_status RB-26=missing RB-21=met
+check "and readiness exits 1" rdcode 1
+check "and says the licence needs a person" says "$C.rd.out" "needs a person"
+python3 - "$TK" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["icons"]["licence"] = "LicenseRef-paid"; t["icons"]["licence_review"] = {"by": "Alex", "date": "2026-12-11"}
+json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+board; ready
+check "with the review recorded, RB-26 is met" rd_status RB-26=met
+cp "$T/icons-licence.keep" "$C/$ID_REL/icons/LICENSE"
 
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329
