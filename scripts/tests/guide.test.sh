@@ -44,7 +44,8 @@ every_named_py_command_exists() {
 check "the guide exists" test -f "$GUIDE"
 check "with the front matter of a guide" head -8 "$GUIDE" | grep -q "^style: guide"
 for n in 1 2 3 4 5 6 7 8 9; do check "it has a section for step $n" says "^## Step $n\b"; done
-for s in a b c d e f g; do check "step 6 has its sub-step 6$s" says "^### 6$s\b"; done
+for s in a b c d e f g h; do check "step 6 has its sub-step 6$s" says "^### 6$s\b"; done
+check "6f is the icon set" says "^### 6f Icons"
 # shellcheck disable=SC2329
 names_the_stops() { local tick; tick="$(printf '\140')"; grep -q "${tick}charter${tick}" "$GUIDE" && grep -q "${tick}brand${tick}" "$GUIDE" && grep -qi 'readiness' "$GUIDE"; }
 check "it names the three stops: charter, brand and readiness" names_the_stops

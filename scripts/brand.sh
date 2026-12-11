@@ -8,6 +8,10 @@
 #   brand.sh check-page DIR PAGE     open a choice page in the headless browser: faces load, every option changes the page
 #   brand.sh logo-prep [--mark] DIR IMAGE   cut out, flatten and enlarge the founder's concept
 #   brand.sh logo-proposals DIR CANDIDATES [--choose ALT[:FACE]]   the logo review page; the chosen design as source PNGs
+#   brand.sh icons-page DIR [--stage taste|depth]   the icons pages of step 6f, from Asgard's curated icon sets
+#   brand.sh icons-fetch DIR SET   copy a catalogue set's minimum list and licence into the company (uses the network for
+#                                  an archive not yet downloaded; refused when its SHA-256 differs from the pin)
+#   brand.sh icons-add DIR NAME    add one icon to the company's set, from the same pinned release
 #   brand.sh logo DIR              trace, recolour, derive, export and check the logo of the company in DIR
 #   brand.sh board [--check] DIR   write DIR/docs/7-branding/identity/board.md; --check fails when it is stale
 # The environment lives in ${XDG_CACHE_HOME:-$HOME/.cache}/asgard/brand/<key>, where <key> is a hash of
@@ -127,6 +131,18 @@ case "$cmd" in
     need_env
     [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: brand.sh foundations-page DIR [CANDIDATES.json]"
     exec "$ENV/venv/bin/python" -I -B "$LIB/foundationspage.py" "$@" ;;
+  icons-page)
+    need_env
+    [ $# -eq 1 ] || { [ $# -eq 3 ] && [ "$2" = "--stage" ]; } || die "usage: brand.sh icons-page DIR [--stage taste|depth]"
+    exec "$ENV/venv/bin/python" -I -B "$LIB/iconspage.py" "$@" ;;
+  icons-fetch)
+    need_env
+    [ $# -eq 2 ] || die "usage: brand.sh icons-fetch DIR SET"
+    exec "$ENV/venv/bin/python" -I -B "$LIB/iconfetch.py" fetch "$@" ;;
+  icons-add)
+    need_env
+    [ $# -eq 2 ] || die "usage: brand.sh icons-add DIR NAME"
+    exec "$ENV/venv/bin/python" -I -B "$LIB/iconfetch.py" add "$@" ;;
   playground)
     need_env
     [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: brand.sh playground DIR [CANDIDATES.json]"
@@ -155,5 +171,5 @@ case "$cmd" in
     need_env
     [ $# -eq 2 ] || die "usage: brand.sh palette DIR ROUND.json"
     exec "$ENV/venv/bin/python" -I -B "$LIB/palette.py" "$@" ;;
-  *) die "usage: brand.sh setup | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
+  *) die "usage: brand.sh setup | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
 esac

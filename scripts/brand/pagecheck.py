@@ -1,6 +1,6 @@
 """Prove a choice page in a headless browser (brand tools spec §5.7), before it is shared:
 
-- every face the page offers loads (`document.fonts`), and every image decodes (rule 3);
+- every face the page offers loads (`document.fonts`), every image decodes, and every icon shown draws (rule 3);
 - every option visibly changes the page: for each group of options the preview's computed styles are fingerprinted per
   option, in light and dark mode at 390, 820 and 1280 pixels, and two options with the same fingerprint everywhere fail
   (rule 4);
@@ -30,6 +30,16 @@ FONTS_JS = """async () => {
   return out;
 }"""
 IMAGES_JS = """() => Array.from(document.images).filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.alt || i.src.slice(0, 40))"""
+ICONS_JS = """() => {
+  const out = { drawn: 0, blank: [] };
+  document.querySelectorAll("[data-icon]").forEach(el => {
+    if (!el.getClientRects().length) { return; }
+    const svg = el.tagName.toLowerCase() === "svg" ? el : el.querySelector("svg");
+    const box = svg ? svg.getBBox() : { width: 0, height: 0 };
+    if (box.width > 0 || box.height > 0) { out.drawn += 1; } else { out.blank.push(el.getAttribute("data-icon")); }
+  });
+  return out;
+}"""
 GROUPS_JS = """() => {
   const out = {};
   document.querySelectorAll("[data-option-group]").forEach(g => {
@@ -112,6 +122,7 @@ def check(company, page_path):
     prints = {}
     families = {}
     broken_images = set()
+    drawn, blank = 0, set()
     reopen = None
     with sync_playwright() as p:
         try:
@@ -130,6 +141,9 @@ def check(company, page_path):
                 for family, status in page.evaluate(FONTS_JS):
                     families.setdefault(family, set()).add(status)
                 broken_images.update(page.evaluate(IMAGES_JS))
+                shown = page.evaluate(ICONS_JS)
+                drawn = max(drawn, shown["drawn"])
+                blank.update(shown["blank"])
                 if first:
                     state = page.evaluate(STATE_JS)
                     saved = (state["saved"] or {}).get("choice")
@@ -156,6 +170,10 @@ def check(company, page_path):
             problems.append(f"{family}: did not load")
     for image in sorted(broken_images):
         problems.append(f"an image did not decode: {image}")
+    for icon in sorted(blank):
+        problems.append(f"an icon draws nothing: {icon}")
+    if drawn:
+        report.append(f"icons: {drawn} drawn, every one shown")
     for name, options_ in prints.items():
         values = list(options_)
         if len(values) < 2:

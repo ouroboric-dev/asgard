@@ -4,7 +4,8 @@ from `skeleton`, so the four rules hold in one place:
 1. The page saves her confirmed choice and her reason where the agent reads them (docs/7-branding/identity/choices/
    <step>.json, through `brand.sh serve`, or as a download she hands over), and reopens on it.
 2. The facts shown about a candidate are read from its files when the page is built (`facts_of`), never typed.
-3. Every face the page offers loads: `brand.sh check-page` lists `document.fonts` in a headless browser.
+3. Every face the page offers loads: `brand.sh check-page` lists `document.fonts` in a headless browser; every icon it
+   shows draws something.
 4. Every option visibly changes the page: `brand.sh check-page` fingerprints the preview in both modes at three widths.
 
 A page marks its options as groups of radio buttons inside `[data-option-group="name"]`, and what the options change
@@ -15,7 +16,8 @@ import json
 import os
 
 CHOICES = "docs/7-branding/identity/choices"
-STEPS = ("logo", "palette", "fonts", "type-taste", "type-depth", "type", "foundations", "components", "playground")
+STEPS = ("logo", "palette", "fonts", "type-taste", "type-depth", "type", "foundations", "icons-taste", "icons", "components",
+         "playground")
 TOKEN_PLACEHOLDER = "__CHOICE_TOKEN__"
 
 CSS = """
