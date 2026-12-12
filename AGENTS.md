@@ -20,6 +20,12 @@ A child `AGENTS.md` may add rules; it must not loosen these.
 8. Asgard is not a lawyer. Scaffold legal material and flag what needs a qualified person; never
    present it as legal advice.
 
+## Standards
+
+This repo obeys these standards, merged from the top down. A lower one may add or tighten, never loosen.
+
+1. [Ouroboric](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/README.md)
+
 ## Map
 
 - Direction: `docs/1-product/charter.md`.
