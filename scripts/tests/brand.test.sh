@@ -1127,6 +1127,10 @@ check "the breakpoints are a ruler with the usual devices marked and a width sli
   fx browse "$FP" '(() => { document.querySelector("input[name=f-breakpoints][value=fine]").click(); return document.getElementById("ruler").textContent.includes("1440") && document.getElementById("width-slider").type === "range"; })()'
 check "a look sets every foundation at once" \
   fx browse "$FP" '(() => { document.querySelector("input[name=look][value=playful]").click(); return document.querySelector("input[name=f-radius][value=round]").checked && document.querySelector("input[name=f-motion][value=lively]").checked; })()'
+check "a look sets the answers of a tool at once: sharp, hairline, precise and 32 px" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=look][value=tool]").click(); return document.querySelector("input[name=f-radius][value=sharp]").checked && document.querySelector("input[name=f-elevation][value=hairline]").checked && document.querySelector("input[name=f-motion][value=precise]").checked && document.querySelector("input[name=f-target][value=\"32\"]").checked; })()'
+check "a tool may pick the WCAG floor for a value button: 24 px is offered" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=f-target][value=\"24\"]").click(); return window.__choiceResult().target === 24; })()'
 check "the final choice has the keys of the token contract" \
   fx browse "$FP" '(() => { const r = window.__choiceResult(); return Array.isArray(r.space) && r.radius.button !== undefined && r.elevation.card !== undefined && r.motion.duration > 0 && r.focus.width >= 2 && r.target >= 24 && Array.isArray(r.breakpoints) && r.type.scale.sizes.body >= 16 && r.type.scale.lineHeight.body >= 1.5; })()'
 check "the type scale sizes follow the base and the ratio" \
