@@ -81,6 +81,11 @@ check "and the failure names it" says "$T/fm-related" "gone.md"
 case_of fm-none
 printf '# A note\n\nNo front matter.\n' >"$T/fm-none/docs/5-research/2026-10-26-note.md"; commit "$T/fm-none"
 check "a doc with no front matter fails" fails "$T/fm-none"
+case_of fm-design
+mkdir -p "$T/fm-design/docs/7-branding"
+printf -- '---\nname: Example Studio\ndescription: The Example Studio design language\n---\n\n## Overview\n\nThe brand document, written by brand.sh design-md.\n' \
+  >"$T/fm-design/docs/7-branding/DESIGN.md"; commit "$T/fm-design"
+check "a DESIGN.md with the brand's header passes (Impeccable owns the format, EX-2026-002)" passes "$T/fm-design"
 
 # File names.
 case_of undated

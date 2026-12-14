@@ -254,6 +254,9 @@ signature) are generated only from the saved settings.
 **Run** `brand.sh board DIR`, then `brand.sh reference DIR`, which writes the design system as products will build it: a
 stylesheet of the components and the layout classes, the final playground as one page without saving, and screenshots in
 light and dark at three widths.
+Then `brand.sh design-md DIR`, which writes the brand's document, `docs/7-branding/DESIGN.md`: the token header and the
+sections skeleton, with the Named Rules left empty for the brand to write; products place the brand's part of their own
+`DESIGN.md` from this file.
 Then the company's checks (`brand.py check` runs the contrast, font, foundation, type, component and icon checks, the accepted
 exceptions, and whether the generated files, the board and the reference are fresh).
 

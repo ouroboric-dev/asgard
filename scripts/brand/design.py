@@ -607,14 +607,20 @@ SIZES = ("small", "body", "h3", "h2", "h1", "display")
 LEADINGS = ("body", "heading", "display")
 RADII = ("sm", "md", "lg", "button")
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+# Colours the brand adds of its own (brand-1, brand-2, …), as board.py and the company's tokens.css read them.
+BRAND_RE = re.compile(r"^brand-[1-9][0-9]*$")
 
 
 class Refused(Exception):
     pass
 
 
+def has_control_char(text):
+    return any(ord(c) < 32 or ord(c) == 127 for c in text)
+
+
 def is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def design_findings(tokens):
@@ -623,8 +629,13 @@ def design_findings(tokens):
     if not isinstance(tokens, dict):
         return ["the tokens are not an object"]
     out = []
-    if not isinstance(tokens.get("languages"), list) or not tokens["languages"]:
+    languages = tokens.get("languages")
+    if languages is None:
         out.append("languages: missing")
+    elif not isinstance(languages, list):
+        out.append("languages: not a list")
+    elif not languages:
+        out.append("languages: empty")
     if not isinstance(tokens.get("accepted"), list):
         out.append("accepted: missing")
     for mode in ("light", "dark"):
@@ -636,6 +647,12 @@ def design_findings(tokens):
             if key not in pal:
                 out.append(f"{mode}.{key}: missing")
             elif pal[key] is None:
+                out.append(f"{mode}.{key}: null")
+            elif not isinstance(pal[key], str) or not HEX_RE.match(pal[key]):
+                out.append(f"{mode}.{key}: not a #RRGGBB colour")
+        # A colour the brand adds of its own is held to the same bar: a chosen one is never dropped silently.
+        for key in sorted((k for k in pal if BRAND_RE.match(k)), key=lambda k: int(k[6:])):
+            if pal[key] is None:
                 out.append(f"{mode}.{key}: null")
             elif not isinstance(pal[key], str) or not HEX_RE.match(pal[key]):
                 out.append(f"{mode}.{key}: not a #RRGGBB colour")
@@ -656,9 +673,15 @@ def design_findings(tokens):
                     out.append(f"type.fonts.{role}.{key}: null")
                 elif not isinstance(rec[key], str) or not rec[key].strip():
                     out.append(f"type.fonts.{role}.{key}: not a string")
+                elif has_control_char(rec[key]):
+                    out.append(f"type.fonts.{role}.{key}: holds a control character")
             weights = rec.get("weights")
             if not isinstance(weights, list) or not weights or not all(is_number(w) for w in weights):
                 out.append(f"type.fonts.{role}.weights: not a list of numbers")
+            for key in ("weight", "strong"):
+                w = rec.get(key)
+                if w is not None and not (isinstance(w, int) and not isinstance(w, bool)):
+                    out.append(f"type.fonts.{role}.{key}: not a whole number")
     scale = typ.get("scale")
     if not isinstance(scale, dict):
         out.append("type.scale: missing")
@@ -683,21 +706,53 @@ def design_findings(tokens):
             elif not is_number(radius[key]):
                 out.append(f"radius.{key}: not a number")
     space = tokens.get("space")
-    if not isinstance(space, list) or not space or not all(is_number(s) for s in space):
+    if space is None:
         out.append("space: missing")
+    elif not isinstance(space, list):
+        out.append("space: not a list")
+    elif not space:
+        out.append("space: empty")
+    elif not all(is_number(s) for s in space):
+        out.append("space: not a list of numbers")
     elevation = tokens.get("elevation")
     if not isinstance(elevation, dict):
         out.append("elevation: missing")
     else:
         for key in ("card", "overlay"):
-            if not isinstance(elevation.get(key), str) or not elevation[key].strip():
+            value = elevation.get(key)
+            if value is None:
                 out.append(f"elevation.{key}: missing")
-    if not is_number(tokens.get("target")):
+            elif not isinstance(value, str):
+                out.append(f"elevation.{key}: not a string")
+            elif not value.strip():
+                out.append(f"elevation.{key}: empty")
+            elif has_control_char(value):
+                out.append(f"elevation.{key}: holds a control character")
+    if tokens.get("target") is None:
         out.append("target: missing")
+    elif not is_number(tokens["target"]):
+        out.append("target: not a number")
     breaks = tokens.get("breakpoints")
-    if not isinstance(breaks, list) or not breaks or not all(is_number(b) for b in breaks):
+    if breaks is None:
         out.append("breakpoints: missing")
+    elif not isinstance(breaks, list):
+        out.append("breakpoints: not a list")
+    elif not breaks:
+        out.append("breakpoints: empty")
+    elif not all(is_number(b) for b in breaks):
+        out.append("breakpoints: not a list of numbers")
     return out
+
+
+def role_weight(role, rec):
+    """The role's regular weight, as the company's tokens.css takes it (role_weights in the template's brand.py):
+    the chosen `weight`, else the nearest shipped weight to 500 (ui) or 400."""
+    w = rec.get("weight")
+    if isinstance(w, int) and not isinstance(w, bool):
+        return w
+    shipped = [x for x in rec.get("weights") or [] if isinstance(x, int) and not isinstance(x, bool)]
+    default = 500 if role == "ui" else 400
+    return min(shipped, key=lambda x: (abs(x - default), x)) if shipped else default
 
 
 def design_md(tokens, name):
@@ -705,7 +760,10 @@ def design_md(tokens, name):
     groups) and the canonical sections, their Named Rules left empty for the brand."""
     light, dark = tokens["light"], tokens["dark"]
     fonts, scale = tokens["type"]["fonts"], tokens["type"]["scale"]
-    lines = ["---", f"name: {name}", f"description: The {name} design language", "colors:"]
+    # The name and the description are quoted: Impeccable parses this header as YAML, and a name holding a colon
+    # or a quote must not break the parse. brand-copy strips the quotes from the name it reads.
+    lines = ["---", f"name: {json.dumps(name)}",
+             f"description: {json.dumps('The ' + name + ' design language')}", "colors:"]
     for mode, pal in (("light", light), ("dark", dark)):
         lines.append(f"  {mode}:")
         for key in COLOUR_KEYS:
@@ -715,9 +773,9 @@ def design_md(tokens, name):
         size_key, lead_key = SCALE_FOR[role]
         rec = fonts[role]
         lines += [f"  {role}:",
-                  f'    fontFamily: "{rec["family"]}, {rec["fallback"]}"',
+                  f"    fontFamily: {json.dumps(rec['family'] + ', ' + rec['fallback'])}",
                   f'    fontSize: "{n(scale["sizes"][size_key])}px"',
-                  f"    fontWeight: {n(rec["weights"][0])}",
+                  f"    fontWeight: {n(role_weight(role, rec))}",
                   f"    lineHeight: {n(scale["lineHeight"][lead_key])}"]
     lines.append("rounded:")
     for key in RADII:
@@ -732,10 +790,15 @@ def design_md(tokens, name):
               "source of truth.", "",
               "## Colors", "",
               "Every colour is a token, in a light and a dark mode. The message colours (ok, warn, crit) are the "
-              "brand's signals, not its palette, but products still read them from here.", "",
+              "brand's signals, not its palette, but products still read them from here. Colours the brand adds "
+              "of its own (brand-N) follow the canonical ones, in numeric order.", "",
               "| Token | Light | Dark |", "| --- | --- | --- |"]
     for key in COLOUR_KEYS:
         lines.append(f"| {key} | {light[key]} | {dark[key]} |")
+    # The header keeps the canonical eleven keys: Impeccable owns this format (EX-2026-002) and brand-copy reads
+    # only the canonical groups. A chosen brand colour rides here instead, as board.py carries it — never dropped.
+    for key in sorted({k for p in (light, dark) for k in p if BRAND_RE.match(k)}, key=lambda k: int(k[6:])):
+        lines.append(f"| {key} | {light.get(key, '—')} | {dark.get(key, '—')} |")
     lines += ["", "### Named Rules", "",
               "## Typography", "",
               "Five roles, each set at one step of the scale in one face:", "",
@@ -744,7 +807,7 @@ def design_md(tokens, name):
         size_key, lead_key = SCALE_FOR[role]
         rec = fonts[role]
         lines.append(f"| {role} | {md_cell(rec["family"])} | {n(scale["sizes"][size_key])} px | "
-                     f"{n(rec["weights"][0])} | {n(scale["lineHeight"][lead_key])} |")
+                     f"{n(role_weight(role, rec))} | {n(scale["lineHeight"][lead_key])} |")
     lines += ["", "### Named Rules", "",
               "## Layout", "",
               "The layout holds to three numbers from the tokens:", "",

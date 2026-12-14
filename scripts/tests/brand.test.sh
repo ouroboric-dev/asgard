@@ -495,8 +495,8 @@ PY
 dmd
 check "design-md writes the brand's DESIGN.md" dcode 0
 check "and says where it wrote" says "$C.dmd.out" "docs/7-branding/DESIGN.md"
-check "the header names the company, from the README's title" says "$DM" "^name: Example Studio"
-check "and describes what the file is" says "$DM" "^description: The Example Studio design language"
+check "the header names the company, from the README's title" says "$DM" '^name: "Example Studio"'
+check "and describes what the file is" says "$DM" '^description: "The Example Studio design language"'
 check "the colors are the tokens' light palette" says "$DM" '^    bg: "#FFFFFF"'
 check "in both modes" says "$DM" '^    crit: "#EF9A9A"'
 check "every type role is in the header, keyed by role" says_all "$DM" "^  wordmark:" "^  display:" "^  heading:" "^  body:" "^  ui:"
@@ -517,6 +517,113 @@ dmd
 check "design-md refuses to overwrite the brand's document" dcode 2
 check "and says why" says "$C.dmd.out" "already exists"
 check "and leaves the file byte-identical" [ "$(sha256sum "$DM")" = "$sum" ]
+check "the company's docs check passes with the document in place" docs_pass "$C"
+
+# The chosen weight is the role's own, as the company's tokens.css takes it: a `weight` beats the lightest
+# shipped weight, and `ui` takes the weight nearest its 500, not the lightest.
+use dmdweight; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+fonts = t["type"]["fonts"]
+fonts["display"]["weights"], fonts["display"]["weight"] = [400, 800], 800
+fonts["ui"]["weights"] = [400, 500, 600]
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+DM="$C/docs/7-branding/DESIGN.md"
+dmd
+check "the chosen weight beats the lightest shipped weight" says "$DM" "fontWeight: 800"
+check "the ui role takes the weight nearest its 500, not the lightest" says "$DM" "fontWeight: 500"
+check "the Typography table shows the same weights" says_all "$DM" "| display | Test Serif | 39 px | 800 |" \
+  "| ui | Test Serif | 14 px | 500 |"
+
+# Colours the brand adds of its own ride in the Colors table — a chosen brand colour is never dropped — and stay
+# out of the header, which keeps the canonical shape Impeccable owns (EX-2026-002).
+use dmdbrand; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+t["light"]["brand-1"], t["dark"]["brand-1"] = "#111111", "#999999"
+t["light"]["brand-2"], t["dark"]["brand-2"] = "#222222", "#AAAAAA"
+t["light"]["brand-10"] = "#101010"
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+DM="$C/docs/7-branding/DESIGN.md"
+dmd
+check "a chosen brand colour is carried into the Colors table" says "$DM" "| brand-1 | #111111 | #999999 |"
+check "and a colour one mode lacks is stated, not guessed" says "$DM" "| brand-10 | #101010 | — |"
+check "the brand colours follow the canonical ones, in numeric order" [ "$(grep -n '^| brand-2 ' "$DM" | cut -d: -f1)" \
+  -lt "$(grep -n '^| brand-10 ' "$DM" | cut -d: -f1)" ]
+# shellcheck disable=SC2329
+header_has_no_brand() { python3 - "$1" <<'PY'
+import sys
+front = open(sys.argv[1], encoding="utf-8").read().split("---")[1]
+sys.exit(1 if "brand-" in front else 0)
+PY
+}
+check "and stay out of the header" header_has_no_brand "$DM"
+
+use dmdbrandbad; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+t["light"]["brand-1"] = None
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "a brand colour that is not a colour is refused" [ $? -eq 2 ]
+check "and the finding names it" says "$C.dmd.out" "light.brand-1: null"
+
+# Impeccable parses the header as YAML: the name and the families are quoted, and a control character inside a
+# family or an elevation string is refused, never injected into the document.
+use dmdquote; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+sed -i '1s/^# .*/# Studio: North/' "$C/README.md"
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+t["type"]["fonts"]["body"]["family"] = 'Test"Serif'
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+DM="$C/docs/7-branding/DESIGN.md"
+dmd
+check "a name with a colon is quoted, so the header still parses as YAML" says "$DM" '^name: "Studio: North"'
+check "and a family with a quote is escaped" grep -qF 'fontFamily: "Test\"Serif, serif"' "$DM"
+
+use dmdcontrol; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+t["elevation"]["card"] = "0 1px 2px rgba(0, 0, 0, 0.08)\ninjected"
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "a newline inside an elevation string is refused" [ $? -eq 2 ]
+check "and the finding names it" says "$C.dmd.out" "elevation.card: holds a control character"
+
+# A value that is present but wrong says what is wrong; a number that is not finite is not a number.
+use dmdbad; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+t["space"] = "8, 12, 16"
+t["target"] = "44"
+t["type"]["scale"]["sizes"]["h1"] = float("nan")
+t["type"]["fonts"]["display"]["weight"] = "800"
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+DM="$C/docs/7-branding/DESIGN.md"
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "a space scale that is not a list says so, instead of missing" says "$C.dmd.out" "space: not a list"
+check "a target that is not a number says so" says "$C.dmd.out" "target: not a number"
+check "a size that is NaN is not a number either" says "$C.dmd.out" "type.scale.sizes.h1: not a number"
+check "a weight that is not a whole number says so" says "$C.dmd.out" "type.fonts.display.weight: not a whole number"
+check "and nothing is written" [ ! -e "$DM" ]
 
 use dmdbare
 DM="$C/docs/7-branding/DESIGN.md"
@@ -560,6 +667,7 @@ git -C "$C" -c user.name=t -c user.email=t@example.com commit -q -m tokens
 DM="$C/docs/7-branding/DESIGN.md"
 dmd
 check "the document is the only file it writes" [ "$(git -C "$C" status --porcelain)" = "?? docs/7-branding/DESIGN.md" ]
+
 # Adoption (B-462): a brand Asgard did not create is adopted by copying the company checks — and nothing else —
 # into the folder. The tokens stay the folder's own; adopt names what they still lack.
 use adopted; sumbefore="$(sha256sum "$C/$ID_REL/tokens.json")"; rm -rf "$C/.ouroboric"

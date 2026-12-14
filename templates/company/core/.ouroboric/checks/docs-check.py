@@ -62,6 +62,10 @@ def resolves(base_dir, target):
 
 
 def check_front_matter(path, lines):
+    # DESIGN.md is Impeccable's format (EX-2026-002): its header is the brand's tokens, written by
+    # brand.sh design-md, not the company's front matter. It is exempt by name.
+    if os.path.basename(path) == "DESIGN.md":
+        return
     keys = front_matter(path, lines)
     if keys is None:
         find(path, "no front matter (title, status, date, related, style)")
