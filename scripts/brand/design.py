@@ -58,9 +58,11 @@ def font_files(spec, work, tag):
 
 def font_args(tokens, work):
     """The resvg arguments that load the company's own fonts; system fonts stay on when it ships none."""
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    fonts = typ.get("fonts") or {}
     files = []
     for role in ROLES:
-        spec = ((tokens.get("type") or {}).get("fonts") or {}).get(role) or {}
+        spec = fonts.get(role) or {}
         files += [f for f in font_files(spec, work, f"sheet-{role}") if f not in files]
     return ["--skip-system-fonts"] + [a for f in files for a in ("--use-font-file", f)] if files else []
 
@@ -252,8 +254,9 @@ def chosen(tokens, component):
 def component_sheet(tokens, pal, mode, resvg, work, args):
     """The chosen variant of each component on the mode's palette, drawn from the recipes. The message component is
     drawn in the accent colour: the message colours stay off the board."""
-    fonts = (tokens.get("type") or {}).get("fonts") or {}
-    sizes = ((tokens.get("type") or {}).get("scale") or {}).get("sizes") or {}
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    fonts = typ.get("fonts") or {}
+    sizes = (typ.get("scale") or {}).get("sizes") or {}
     space = tokens.get("space") if isinstance(tokens.get("space"), list) and tokens.get("space") else [8, 12, 16, 24]
     radius = tokens.get("radius") if isinstance(tokens.get("radius"), dict) else {}
     focus = tokens.get("focus") if isinstance(tokens.get("focus"), dict) else {}
@@ -561,7 +564,8 @@ def applications_md(tokens, pals, resvg, work):
     centred(fit(resvg, work, logo, "preview", (760, 360)), (1200, 630), bg).save(f"{APPLICATIONS}/link-preview.png")
     sig = fit(resvg, work, logo, "signature", (320, 160))
     sig.save(f"{APPLICATIONS}/signature-logo@2x.png")
-    fonts = (tokens.get("type") or {}).get("fonts") or {}
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    fonts = typ.get("fonts") or {}
     ui = fonts.get("ui") or {}
     stack = ", ".join(x for x in (f"'{ui['family']}'" if ui.get("family") else None,
                                   ui.get("fallback") or "Helvetica, Arial, sans-serif") if x)

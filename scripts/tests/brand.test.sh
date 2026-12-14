@@ -211,6 +211,48 @@ check "and downloads nothing" [ ! -e "$T/oldcache" ]
 CIPY="$(sed -n 's/^ *python-version: "\(.*\)"$/\1/p' "$HERE/../../.github/workflows/ci.yml")"
 check "CI asks for a Python that setup takes" grep -qxE '3\.1[23]' <<<"$CIPY"
 
+# The zip branch of setup (a macOS host) must run on the Python brand.sh found, not a bare python3 that a host
+# with only python3.12 lacks (B-462). The farm fakes a macOS host — uname says so, curl serves a stand-in
+# archive, sha256sum repeats the pin — and the only interpreter is python3.12; its venv stub stops setup after
+# the extraction and the mark holds every call the branch makes.
+ZF="$T/zipfarm"; mkdir -p "$ZF"
+for t in bash env cat cut cp dirname awk mkdir mktemp chmod rm; do ln -s "$(command -v "$t")" "$ZF/$t"; done
+LOCKSUM="$(awk '$1 == "macos-aarch64" { print $3 }' "$HERE/../brand/resvg.lock")"
+cat >"$ZF/sha256sum" <<SH
+#!/bin/sh
+[ \$# -eq 0 ] && cat >/dev/null
+printf '%s  -\n' "$LOCKSUM"
+SH
+cat >"$ZF/uname" <<'SH'
+#!/bin/sh
+case "$1" in -s) echo Darwin ;; *) echo arm64 ;; esac
+SH
+cat >"$ZF/curl" <<SH
+#!/bin/sh
+out=""
+while [ \$# -gt 0 ]; do
+  case "\$1" in -o) out="\$2"; shift 2 ;; *) shift ;; esac
+done
+cp "$T/zipstandin" "\$out"
+SH
+cat >"$ZF/python3.12" <<SH
+#!/bin/sh
+printf '%s\n' "\$*" >>"$T/zipcalls"
+if [ "\$1" = "-m" ] && [ "\$2" = "venv" ]; then exit 42; fi
+exec "$REALPY" "\$@"
+SH
+chmod +x "$ZF/sha256sum" "$ZF/uname" "$ZF/curl" "$ZF/python3.12"
+"$PY" - "$T/zipstandin" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("resvg", "#!/bin/sh\nexit 0\n")
+PY
+: >"$T/zipcalls"
+PATH="$ZF" XDG_CACHE_HOME="$T/zipcache" "$BRAND" setup >"$T/zip.out" 2>&1; echo $? >"$T/zip.code"
+check "setup's zip branch runs on the Python it found, not a bare python3" says "$T/zipcalls" "zipfile"
+check "and reaches the venv, stopping at the farm's stub instead of 127" [ "$(cat "$T/zip.code")" = 42 ]
+check "with no command-not-found anywhere" lacks_text "$T/zip.out" "command not found"
+
 use none; logo
 check "logo refuses a company with no logo PNG, with code 2" lcode 2
 check "and says where to put it" says "$C.out" "logo/source/logo.png"
@@ -282,6 +324,20 @@ check "board runs on a company with nothing chosen yet" bcode 0
 check "and writes the board with its five parts in order (5.4.1)" \
   in_order "$C/$ID_REL/board.md" Palette Type Logo "Sample images" "Open items"
 check "board --check passes right after board" board_fresh
+
+# The board reads a type that is a font family, not the contract's shape, as the company's own: it writes the
+# board with no font chosen instead of crashing on the shape (the same guard as the pages, B-462).
+use btype; fx palette "$C/$ID_REL/tokens.json"; fx draw mark "$SRC/logo.png"; logo
+check "the logo is processed while the type is still the contract's shape" lcode 0
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["type"] = "Inter"
+json.dump(t, open(sys.argv[1], "w"))
+PY
+board
+check "board runs on a company whose type is a font family, not the contract's shape" bcode 0
+check "and writes the board with no font chosen" says "$C/$ID_REL/board.md" "No font is chosen yet."
+check "the applications are still made from the logo" says "$C/$ID_REL/board.md" "email-signature.html"
 
 use bfull; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
 fx draw mark "$SRC/logo.png"; fx draw square "$SRC/mark.png"

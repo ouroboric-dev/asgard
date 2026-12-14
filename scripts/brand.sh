@@ -62,7 +62,7 @@ setup() {
     die "the resvg binary's SHA-256 differs from resvg.lock: refused"
   case "$url" in
     *.tar.gz) tar -xzf "$work/download/resvg.archive" -C "$work/bin" resvg ;;
-    *.zip) python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("resvg", sys.argv[2])' \
+    *.zip) "$PY" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("resvg", sys.argv[2])' \
       "$work/download/resvg.archive" "$work/bin" ;;
   esac
   chmod +x "$work/bin/resvg"
