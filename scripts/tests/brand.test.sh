@@ -414,6 +414,97 @@ use bnone; board
 check "a board with no logo and no exceptions says so, and still writes" bcode 0
 check "no exception is stated" says "$C/$ID_REL/board.md" "No exception is kept"
 
+# The brand document (B-463, spec §3.2): design-md writes DIR/docs/7-branding/DESIGN.md from tokens.json — shape C's
+# token header and the sections skeleton; the prose and the Named Rules are the brand's. No browser, no network.
+use dmd; TK="$C/$ID_REL/tokens.json"; DM="$C/docs/7-branding/DESIGN.md"
+fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+dmd() { "$BRAND" design-md "$C" >"$C.dmd.out" 2>&1; echo $? >"$C.dmd.code"; }
+# shellcheck disable=SC2329
+dcode() { [ "$(cat "$C.dmd.code")" = "$1" ]; }
+# shellcheck disable=SC2329
+named_rules_empty() { python3 - "$1" <<'PY'
+import re, sys
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
+bad = []
+for i, line in enumerate(lines):
+    if line.strip() == "### Named Rules":
+        nxt = next((l for l in lines[i + 1:] if l.strip()), None)
+        if nxt is not None and not re.match(r"^#{2,6} ", nxt):
+            bad.append(i + 1)
+if bad:
+    print("Named Rules at lines", bad, "hold text")
+    sys.exit(1)
+PY
+}
+dmd
+check "design-md writes the brand's DESIGN.md" dcode 0
+check "and says where it wrote" says "$C.dmd.out" "docs/7-branding/DESIGN.md"
+check "the header names the company, from the README's title" says "$DM" "^name: Example Studio"
+check "and describes what the file is" says "$DM" "^description: The Example Studio design language"
+check "the colors are the tokens' light palette" says "$DM" '^    bg: "#FFFFFF"'
+check "in both modes" says "$DM" '^    crit: "#EF9A9A"'
+check "every type role is in the header, keyed by role" says_all "$DM" "^  wordmark:" "^  display:" "^  heading:" "^  body:" "^  ui:"
+check "a role's font is the tokens' family and fallback" says "$DM" 'fontFamily: "Test Serif, serif"'
+check "and its size is the scale step the role is set at" says "$DM" 'fontSize: "39px"'
+check "the ui role takes the small step" says "$DM" 'fontSize: "14px"'
+check "the heading role takes the h2 step and the heading leading" says_all "$DM" 'fontSize: "25px"' "lineHeight: 1.25"
+check "the weights are the role's own" says "$DM" "fontWeight: 400"
+check "the rounded corners are the tokens' radii" says_all "$DM" '^  sm: "2px"' '^  md: "4px"' '^  lg: "6px"' '^  button: "4px"'
+check "the spacing is the tokens' scale, step by step" says "$DM" '^  space-7: "64px"'
+check "the document has the canonical sections" says_all "$DM" "^## Overview" "^## Colors" "^## Typography" "^## Layout" "^## Elevation & Depth" "^## Shapes" "^## Do's and Don'ts"
+check "each design section offers Named Rules, left empty for the brand" [ "$(grep -c '^### Named Rules' "$DM")" = 5 ]
+check "and none of them holds text" named_rules_empty "$DM"
+check "there is no ## Brand wrapper: brand-copy adds it" lacks_text "$DM" "^## Brand"
+check "the Layout section states the tokens' values" says_all "$DM" "(scale): 8, 12, 16, 24, 32, 48, 64 px" "(floor): 44 px" "640, 960, 1280 px"
+sum="$(sha256sum "$DM")"
+dmd
+check "design-md refuses to overwrite the brand's document" dcode 2
+check "and says why" says "$C.dmd.out" "already exists"
+check "and leaves the file byte-identical" [ "$(sha256sum "$DM")" = "$sum" ]
+
+use dmdbare
+DM="$C/docs/7-branding/DESIGN.md"
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "the template's tokens are refused, each finding named" [ $? -eq 2 ]
+check "and the findings name the unset palette" says "$C.dmd.out" "light.bg: null"
+check "and the unset faces" says "$C.dmd.out" "type.fonts.wordmark.family: null"
+check "and nothing is written" [ ! -e "$DM" ]
+
+use dmdold; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+python3 - "$TK" <<'PY'
+import json, sys
+path = sys.argv[1]
+t = json.load(open(path, encoding="utf-8"))
+del t["languages"], t["accepted"]
+t["type"]["scale"] = {"wordmark": {"size": 39}, "body": {"size": 16}}  # the old per-role scale
+json.dump(t, open(path, "w", encoding="utf-8"), indent=2)
+PY
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "the old per-role scale is refused" [ $? -eq 2 ]
+check "and the finding names the missing sizes" says "$C.dmd.out" "type.scale.sizes"
+check "and the missing languages and accepted lists" says_all "$C.dmd.out" "languages" "accepted"
+
+use dmdnoname; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+sed -i '1s/^# .*/Untitled/' "$C/README.md"
+"$BRAND" design-md "$C" >"$C.dmd.out" 2>&1
+check "a company whose README has no title is refused" [ $? -eq 2 ]
+check "and the refusal says where the name comes from" says "$C.dmd.out" "README.md has no title"
+
+mkdir -p "$T/notcompany"
+"$BRAND" design-md "$T/notcompany" >"$T/nc.out" 2>&1
+check "design-md refuses a folder that is not a company" [ $? -eq 2 ]
+check "and says why" says "$T/nc.out" "not a company folder"
+
+"$BRAND" design-md "$C" "$T" >/dev/null 2>&1
+check "design-md refuses a second argument" [ $? -eq 2 ]
+
+use dmdonly; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf
+git -C "$C" add -A
+git -C "$C" -c user.name=t -c user.email=t@example.com commit -q -m tokens
+DM="$C/docs/7-branding/DESIGN.md"
+dmd
+check "the document is the only file it writes" [ "$(git -C "$C" status --porcelain)" = "?? docs/7-branding/DESIGN.md" ]
+
 fi
 if shard fonts; then
 # files. The library is a folder here, reached through file://; nothing is fetched from the network.

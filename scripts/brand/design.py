@@ -2,12 +2,18 @@
 component sheet built from the recipes of the token contract (§5.5), logo usage, the kept exceptions and the first
 applications. Imported by board.py; every function takes the parsed tokens and returns Markdown lines.
 
+Run directly (brand.sh design-md DIR, B-463) it writes the company's docs/7-branding/DESIGN.md from its tokens.json:
+the token header and the sections skeleton. The prose and the Named Rules are the brand's to write; tokens in,
+document out — no browser, no network.
+
 The message colours (ok, warn, crit) are not part of the brand: nothing here draws them.
 """
+import json
 import math
 import os
 import re
 import subprocess
+import sys
 
 from PIL import Image
 
@@ -583,3 +589,227 @@ def applications_md(tokens, pals, resvg, work):
         "![The link preview](applications/link-preview.png)",
         "- **Email signature**: [email-signature.html](applications/email-signature.html), with the logo at twice its "
         "size so it stays sharp on high-resolution screens: ![The signature logo](applications/signature-logo@2x.png)", ""]
+
+
+# --------------------------------------------------------------------------
+# The brand document (B-463): tokens.json in, docs/7-branding/DESIGN.md out. Shape C's token header and the
+# sections skeleton; the prose and the Named Rules are the brand's. design_md takes the parsed tokens and the
+# company's name and returns Markdown lines, as every function here does; main is the brand.sh design-md entry.
+# --------------------------------------------------------------------------
+DESIGN_REL = "docs/7-branding/DESIGN.md"
+TOKENS_REL = "docs/7-branding/identity/tokens.json"
+COLOUR_KEYS = COLOURS + ("ok", "warn", "crit")
+SIZES = ("small", "body", "h3", "h2", "h1", "display")
+LEADINGS = ("body", "heading", "display")
+RADII = ("sm", "md", "lg", "button")
+HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+class Refused(Exception):
+    pass
+
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def design_findings(tokens):
+    """Every reason the tokens cannot become the brand's document, each as "path: what is wrong". The writer reads
+    the canonical format only: an old shape (a per-role scale, no languages, no accepted list) is refused whole."""
+    if not isinstance(tokens, dict):
+        return ["the tokens are not an object"]
+    out = []
+    if not isinstance(tokens.get("languages"), list) or not tokens["languages"]:
+        out.append("languages: missing")
+    if not isinstance(tokens.get("accepted"), list):
+        out.append("accepted: missing")
+    for mode in ("light", "dark"):
+        pal = tokens.get(mode)
+        if not isinstance(pal, dict):
+            out.append(f"{mode}: missing")
+            continue
+        for key in COLOUR_KEYS:
+            if key not in pal:
+                out.append(f"{mode}.{key}: missing")
+            elif pal[key] is None:
+                out.append(f"{mode}.{key}: null")
+            elif not isinstance(pal[key], str) or not HEX_RE.match(pal[key]):
+                out.append(f"{mode}.{key}: not a #RRGGBB colour")
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    fonts = typ.get("fonts")
+    if not isinstance(fonts, dict):
+        out.append("type.fonts: missing")
+    else:
+        for role in ROLES:
+            rec = fonts.get(role)
+            if not isinstance(rec, dict):
+                out.append(f"type.fonts.{role}: missing")
+                continue
+            for key in ("family", "fallback"):
+                if key not in rec:
+                    out.append(f"type.fonts.{role}.{key}: missing")
+                elif rec[key] is None:
+                    out.append(f"type.fonts.{role}.{key}: null")
+                elif not isinstance(rec[key], str) or not rec[key].strip():
+                    out.append(f"type.fonts.{role}.{key}: not a string")
+            weights = rec.get("weights")
+            if not isinstance(weights, list) or not weights or not all(is_number(w) for w in weights):
+                out.append(f"type.fonts.{role}.weights: not a list of numbers")
+    scale = typ.get("scale")
+    if not isinstance(scale, dict):
+        out.append("type.scale: missing")
+    else:
+        for part, keys in (("sizes", SIZES), ("lineHeight", LEADINGS)):
+            table = scale.get(part)
+            if not isinstance(table, dict):
+                out.append(f"type.scale.{part}: missing")
+                continue
+            for key in keys:
+                if key not in table:
+                    out.append(f"type.scale.{part}.{key}: missing")
+                elif not is_number(table[key]):
+                    out.append(f"type.scale.{part}.{key}: not a number")
+    radius = tokens.get("radius")
+    if not isinstance(radius, dict):
+        out.append("radius: missing")
+    else:
+        for key in RADII:
+            if key not in radius:
+                out.append(f"radius.{key}: missing")
+            elif not is_number(radius[key]):
+                out.append(f"radius.{key}: not a number")
+    space = tokens.get("space")
+    if not isinstance(space, list) or not space or not all(is_number(s) for s in space):
+        out.append("space: missing")
+    elevation = tokens.get("elevation")
+    if not isinstance(elevation, dict):
+        out.append("elevation: missing")
+    else:
+        for key in ("card", "overlay"):
+            if not isinstance(elevation.get(key), str) or not elevation[key].strip():
+                out.append(f"elevation.{key}: missing")
+    if not is_number(tokens.get("target")):
+        out.append("target: missing")
+    breaks = tokens.get("breakpoints")
+    if not isinstance(breaks, list) or not breaks or not all(is_number(b) for b in breaks):
+        out.append("breakpoints: missing")
+    return out
+
+
+def design_md(tokens, name):
+    """The brand's DESIGN.md as Markdown lines: the front matter brand-copy reads (name, description, the four
+    groups) and the canonical sections, their Named Rules left empty for the brand."""
+    light, dark = tokens["light"], tokens["dark"]
+    fonts, scale = tokens["type"]["fonts"], tokens["type"]["scale"]
+    lines = ["---", f"name: {name}", f"description: The {name} design language", "colors:"]
+    for mode, pal in (("light", light), ("dark", dark)):
+        lines.append(f"  {mode}:")
+        for key in COLOUR_KEYS:
+            lines.append(f'    {key}: "{pal[key]}"')
+    lines.append("typography:")
+    for role in ROLES:
+        size_key, lead_key = SCALE_FOR[role]
+        rec = fonts[role]
+        lines += [f"  {role}:",
+                  f'    fontFamily: "{rec["family"]}, {rec["fallback"]}"',
+                  f'    fontSize: "{n(scale["sizes"][size_key])}px"',
+                  f"    fontWeight: {n(rec["weights"][0])}",
+                  f"    lineHeight: {n(scale["lineHeight"][lead_key])}"]
+    lines.append("rounded:")
+    for key in RADII:
+        lines.append(f'  {key}: "{n(tokens["radius"][key])}px"')
+    lines.append("spacing:")
+    for step, gap in enumerate(tokens["space"], 1):
+        lines.append(f'  space-{step}: "{n(gap)}px"')
+    lines += ["---", "",
+              "## Overview", "",
+              f"The {name} design language, written from its tokens: the palette, the type and the scale every "
+              "product draws from. The prose and the Named Rules are the brand's to write; the tokens are the "
+              "source of truth.", "",
+              "## Colors", "",
+              "Every colour is a token, in a light and a dark mode. The message colours (ok, warn, crit) are the "
+              "brand's signals, not its palette, but products still read them from here.", "",
+              "| Token | Light | Dark |", "| --- | --- | --- |"]
+    for key in COLOUR_KEYS:
+        lines.append(f"| {key} | {light[key]} | {dark[key]} |")
+    lines += ["", "### Named Rules", "",
+              "## Typography", "",
+              "Five roles, each set at one step of the scale in one face:", "",
+              "| Role | Face | Size | Weight | Line height |", "| --- | --- | --- | --- | --- |"]
+    for role in ROLES:
+        size_key, lead_key = SCALE_FOR[role]
+        rec = fonts[role]
+        lines.append(f"| {role} | {md_cell(rec["family"])} | {n(scale["sizes"][size_key])} px | "
+                     f"{n(rec["weights"][0])} | {n(scale["lineHeight"][lead_key])} |")
+    lines += ["", "### Named Rules", "",
+              "## Layout", "",
+              "The layout holds to three numbers from the tokens:", "",
+              f"- Space scale (scale): {', '.join(n(s) for s in tokens["space"])} px.",
+              f"- Touch target (floor): {n(tokens["target"])} px.",
+              f"- Breakpoints: {', '.join(n(b) for b in tokens["breakpoints"])} px.",
+              "", "### Named Rules", "",
+              "## Elevation & Depth", "",
+              "Depth is kept to two levels:", "",
+              f"- Card: {tokens["elevation"]["card"]}",
+              f"- Overlay: {tokens["elevation"]["overlay"]}",
+              "", "### Named Rules", "",
+              "## Shapes", "",
+              "Corners stay small and consistent:", ""]
+    for key in RADII:
+        lines.append(f"- {key}: {n(tokens["radius"][key])} px.")
+    lines += ["", "### Named Rules", "",
+              "## Do's and Don'ts", "",
+              "The brand's own guidance; nothing is kept here yet.", "",
+              "### Do", "", "### Don't", ""]
+    return lines
+
+
+def company_name(folder):
+    """The company's name: the title of its README.md, the one place new-company.sh writes it."""
+    path = os.path.join(folder, "README.md")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("# ") and line[2:].strip():
+                    return line[2:].strip()
+    raise Refused(f"{path} has no title: the document names the company from its README")
+
+
+def main(argv):
+    if len(argv) != 1:
+        print("usage: brand.sh design-md DIR", file=sys.stderr)
+        return 2
+    company = os.path.abspath(argv[0])
+    try:
+        if not os.path.isfile(os.path.join(company, ".ouroboric", "checks", "brand.py")):
+            raise Refused(f"{argv[0]} is not a company folder: no .ouroboric/checks/brand.py")
+        tokens_path = os.path.join(company, *TOKENS_REL.split("/"))
+        if not os.path.isfile(tokens_path):
+            raise Refused(f"{argv[0]} has no {TOKENS_REL}: run brand.sh serve to make the choices")
+        with open(tokens_path, encoding="utf-8") as fh:
+            try:
+                tokens = json.load(fh)
+            except json.JSONDecodeError as e:
+                raise Refused(f"{TOKENS_REL} is not valid JSON: {e}") from e
+        findings = design_findings(tokens)
+        if findings:
+            print(f"{TOKENS_REL} cannot become the brand's document:", file=sys.stderr)
+            for finding in findings:
+                print(f"  {TOKENS_REL}: {finding}", file=sys.stderr)
+            return 2
+        name = company_name(company)
+        design_path = os.path.join(company, *DESIGN_REL.split("/"))
+        if os.path.exists(design_path):
+            raise Refused(f"{DESIGN_REL} already exists: it is written once, then edited by hand")
+        os.makedirs(os.path.dirname(design_path), exist_ok=True)
+        with open(design_path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(design_md(tokens, name)))
+    except Refused as e:
+        print(f"brand.sh design-md: {e}", file=sys.stderr)
+        return 2
+    print(f"The brand's document is written: {company}/{DESIGN_REL}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
