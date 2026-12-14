@@ -571,6 +571,46 @@ rm "$C/$ID_REL/tokens.json"
 check "a folder that is not a company is still refused, as before" [ "$(cat "$C.ng2.code")" = 2 ]
 check "with the same words" says "$C.ng2.out" "not inside the company's repository"
 
+# design-md (design-md-T001): dispatch and the refusals that keep the folder clean before the writer lands; for now the
+# writer is a stub that refuses a fully valid company, naming what is missing. It runs before setup, on any python3.
+use dm0
+"$BRAND" design-md >"$C.dm0.out" 2>&1; echo $? >"$C.dm0.code"
+check "design-md refuses a missing argument, with code 2" [ "$(cat "$C.dm0.code")" = 2 ]
+check "and says its usage" [ "$(cat "$C.dm0.out")" = "brand.sh: usage: brand.sh design-md DIR" ]
+"$BRAND" design-md "$C" extra >"$C.dm1.out" 2>&1; echo $? >"$C.dm1.code"
+check "design-md refuses a second argument" [ "$(cat "$C.dm1.code")" = 2 ]
+check "with the same usage" [ "$(cat "$C.dm1.out")" = "brand.sh: usage: brand.sh design-md DIR" ]
+use dm1; rm "$C/$ID_REL/tokens.json"; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a folder that is not a company" [ "$(cat "$C.dm.code")" = 2 ]
+check "and names the missing tokens" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: missing; not a company" ]
+check "and writes nothing, changing nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm2; printf 'not json\n' >"$C/$ID_REL/tokens.json"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses tokens that are not valid JSON" [ "$(cat "$C.dm.code")" = 2 ]
+check "and names them" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: not valid JSON" ]
+printf '[]' >"$C/$ID_REL/tokens.json"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and tokens that are not an object" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the shape" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: not an object" ]
+use dm3; printf 'no title here\n' >"$C/README.md"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a README without a title" [ "$(cat "$C.dm.code")" = 2 ]
+check "and names it" [ "$(cat "$C.dm.out")" = "README.md: no title" ]
+use dm4; printf 'old\n' >"$C/docs/7-branding/DESIGN.md"; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses an existing DESIGN.md" [ "$(cat "$C.dm.code")" = 2 ]
+check "and says it is written once, then edited by hand" [ "$(cat "$C.dm.out")" = "docs/7-branding/DESIGN.md: exists; it is written once, then edited by hand" ]
+check "and leaves the existing file and the folder alone" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# The stub: a fully valid company is refused by the missing writer, with no tools environment needed.
+use dm5; snap="$(git -C "$C" status --porcelain)"
+XDG_CACHE_HOME="$T/empty" "$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses valid tokens for now, naming the missing writer" [ "$(cat "$C.dm.code")" = 2 ]
+check "with the single line that names the missing writer" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: design-md is not written yet" ]
+check "and writes no DESIGN.md" [ ! -e "$C/docs/7-branding/DESIGN.md" ]
+check "and changes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+check "design-md runs with no tools environment" lacks_text "$C.dm.out" "not set up"
+
 fi
 if shard fonts; then
 # files. The library is a folder here, reached through file://; nothing is fetched from the network.
