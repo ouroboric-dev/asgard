@@ -10,11 +10,19 @@ trap 'rm -rf -- "$T"' EXIT
 fail=0
 # SHARD=a,b runs only those sections (CI runs one job for each); unset runs them all.
 shard() { [ -z "${SHARD:-}" ] || [[ ",$SHARD," == *",$1,"* ]]; }
+# SHARD=dm is the fast cycle for the design-md block alone: the scaffold and the tools setup above still run,
+# the logo mass before the tools shard and the tools checks before design-md are skipped.
+# `SHARD=dm bash scripts/tests/brand.test.sh` while building design-md; CI runs the full suite.
+dm_only() { [ "${SHARD:-}" = "dm" ]; }
+ID_REL=docs/7-branding/identity
+REALPY="$(python3 -c 'import sys; print(sys.executable)')"
 check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
 # shellcheck disable=SC2329 # these run through check
 says() { grep -q -- "$2" "$1"; }
 # shellcheck disable=SC2329
 lacks_text() { ! grep -q -- "$2" "$1"; }
+# shellcheck disable=SC2329
+says_all() { local f="$1" p; shift; for p in "$@"; do grep -q -- "$p" "$f" || return 1; done; }
 
 "$NEW" --name "Example Studio" --date 2026-10-27 "$T/a" >/dev/null 2>&1
 git -C "$T/a" init -q -b main
@@ -56,6 +64,7 @@ fx() { "$PY" -I "$FX" "$@"; }
 # use NAME: a fresh copy of the scaffold at $T/NAME; sets C, L (its logo folder) and SRC (her PNGs).
 use() { C="$T/$1"; cp -R "$T/a" "$C"; L="$C/docs/7-branding/identity/logo"; SRC="$L/source"; mkdir -p "$SRC"; }
 logo() { "$BRAND" logo "$C" >"$C.out" 2>&1; echo $? >"$C.code"; }
+if ! dm_only; then
 # shellcheck disable=SC2329 # these run through check
 lcode() { [ "$(cat "$C.code")" = "$1" ]; }
 # shellcheck disable=SC2329
@@ -86,8 +95,6 @@ company_fresh() { (cd "$C" && python3 .ouroboric/checks/brand.py board-fresh >/d
 board_stale() { ! board_fresh; }
 # shellcheck disable=SC2329
 company_stale() { ! company_fresh; }
-# shellcheck disable=SC2329
-says_all() { local f="$1" p; shift; for p in "$@"; do grep -q -- "$p" "$f" || return 1; done; }
 # shellcheck disable=SC2329
 in_order() { local f="$1" last=0 n; shift; for h in "$@"; do
   n="$(grep -n -m1 -- "^## $h" "$f" | cut -d: -f1)"; [ -n "$n" ] && [ "$n" -gt "$last" ] || return 1; last="$n"; done; }
@@ -188,8 +195,10 @@ PY
 proposals() { ASGARD_FONTS_DIR="$PDL" "$BRAND" logo-proposals "$@" >"$C.prop.out" 2>&1; echo $? >"$C.prop.code"; }
 # shellcheck disable=SC2329
 ppcode() { [ "$(cat "$C.prop.code")" = "$1" ]; }
+fi
 
-if shard tools; then
+if shard tools || dm_only; then
+if ! dm_only; then
 # Setup takes Python 3.12 or 3.13 only: a pinned package needs 3.12 or later, VTracer crashes on 3.14. On a PATH that
 # holds only older interpreters, it refuses before it downloads anything. The fake python3 reports 3.11.15 and runs
 # the script's own version test against that number.
@@ -542,6 +551,7 @@ for b in bash dirname cat sha256sum cut; do ln -sf "$(command -v "$b")" "$T/nopy
 env -i PATH="$T/nopy" HOME="$HOME" "$BRAND" adopt "$C" >"$C.ad8.out" 2>&1; echo $? >"$C.ad8.code"
 check "adopt refuses on a host with no Python 3.12 or 3.13, instead of dying with 127" [ "$(cat "$C.ad8.code")" = 2 ]
 check "and says what it needs" says "$C.ad8.out" "Python"
+fi
 
 # The fallback: a host whose only python3 is outside the tools' 3.12/3.13 range still runs adopt, through that
 # python3 (B-462). The fake python3 reports 3.14.0 and fakes that version for the version test, then runs the real
@@ -555,6 +565,7 @@ if [ "\$1" = -c ]; then exec "$REALPY" -I -c 'import sys; sys.version_info = (3,
 exec "$REALPY" "\$@"
 SH
 chmod +x "$NEWPY/python3"
+if ! dm_only; then
 rm -rf "$C/.ouroboric"
 env -i PATH="$NEWPY" HOME="$HOME" "$BRAND" adopt "$C" >"$C.ad9.out" 2>&1; echo $? >"$C.ad9.code"
 check "adopt runs on a host whose python3 is outside the tools' range, instead of refusing" [ "$(cat "$C.ad9.code")" = 0 ]
@@ -570,6 +581,7 @@ rm "$C/$ID_REL/tokens.json"
 (cd "$T" && python3 "$C/.ouroboric/checks/brand.py" icons >"$C.ng2.out" 2>&1); echo $? >"$C.ng2.code"
 check "a folder that is not a company is still refused, as before" [ "$(cat "$C.ng2.code")" = 2 ]
 check "with the same words" says "$C.ng2.out" "not inside the company's repository"
+fi
 
 # design-md: dispatch, and the refusals that keep the folder clean. The writer (design-md-T002) checks the company's
 # tokens and README, then writes docs/7-branding/DESIGN.md: the front matter brand-copy reads (name, description and
