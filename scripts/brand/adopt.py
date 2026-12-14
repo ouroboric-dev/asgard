@@ -63,7 +63,8 @@ def main(argv):
         shutil.copy2(src, dst)
     print(f"{argv[0]}: the checks are in place — {added} added, {updated} updated, {current} current"
           + (f"; updated: {', '.join(updated_names)}" if updated_names else ""))
-    print("  note: brand.py runs anywhere; run.sh, names-check.sh and docs-check.py need a git checkout")
+    print("  note: brand.py runs anywhere; run.sh, names-check.sh and docs-check.py need a git checkout,"
+          " and run.sh also needs .pre-commit-config.yaml, .markdownlint.yaml, .yamllint.yaml and .ouroboric/mkdocs.yml")
     missing = []
     if tokens.get("icons") is None:
         missing.append("no icon set is chosen (tokens.json: icons is null)")

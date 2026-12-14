@@ -481,6 +481,8 @@ check "the four checks are there, executable as the template holds them" four_ch
 check "and nothing else is copied: the checks and nothing else" [ "$(find "$C/.ouroboric" -type f | wc -l)" = 4 ]
 check "the tokens are the folder's own: adopt leaves tokens.json alone" [ "$(sha256sum "$C/$ID_REL/tokens.json")" = "$sumbefore" ]
 check "and says what the tokens still lack" says_all "$C.ad.out" "no icon set is chosen" "no font family chosen" "the palette is not filled in"
+check "and the note names what the copied checks still need: a git checkout, and run.sh's own settings" \
+  says "$C.ad.out" "need a git checkout, and run.sh also needs .pre-commit-config.yaml"
 "$BRAND" adopt "$C" >"$C.ad2.out" 2>&1
 check "a second adopt changes nothing and says the checks are current" says "$C.ad2.out" "0 added, 0 updated, 4 current"
 printf '# stale\n' >"$C/.ouroboric/checks/brand.py"
@@ -520,13 +522,43 @@ use roley; fx palette "$C/$ID_REL/tokens.json"; fx role "$C/$ID_REL/tokens.json"
 "$BRAND" adopt "$C" >"$C.ad7.out" 2>&1
 check "adopt names the type scale the checks cannot read: the per-role shape" says "$C.ad7.out" "per-role shape"
 
-# The interpreter refusal: adopt runs before setup, on the system python brand.sh finds; on a host with no Python
-# 3.12 or 3.13 it refuses instead of dying with the shell's 127 (B-462).
+# The two shapes of the scale, read the way the pages read them (B-462): the flat shape carries sizes — or base, when
+# it holds no sizes — and the role shape carries neither; nothing is invented for the role shape.
+check "the flat shape keeps its base without sizes, and the role shape keeps none" python3 - "$HERE/../brand" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import typepage
+flat = typepage.scale_values({"base": 18, "ratio": 1.25, "lineHeight": {"body": 1.5}})
+assert flat == {"base": 18, "ratio": 1.25, "leading": 1.5, "sizes": {}}, flat
+roles = typepage.scale_values({"body": {"size": 16, "leading": 1.5}})
+assert roles == {"base": None, "ratio": None, "leading": 1.5, "sizes": {"body": 16}}, roles
+PY
+
+# The interpreter refusal: adopt runs before setup, on the system python brand.sh finds; a host with no Python at all
+# is refused instead of dying with the shell's 127 (B-462). A host whose python3 is outside the tools' 3.12/3.13 range
+# is not refused: adopt.py is stdlib-only and runs on it, so brand.sh falls back to that python3 (B-462).
 mkdir -p "$T/nopy"
 for b in bash dirname cat sha256sum cut; do ln -sf "$(command -v "$b")" "$T/nopy/$b"; done
 env -i PATH="$T/nopy" HOME="$HOME" "$BRAND" adopt "$C" >"$C.ad8.out" 2>&1; echo $? >"$C.ad8.code"
 check "adopt refuses on a host with no Python 3.12 or 3.13, instead of dying with 127" [ "$(cat "$C.ad8.code")" = 2 ]
 check "and says what it needs" says "$C.ad8.out" "Python"
+
+# The fallback: a host whose only python3 is outside the tools' 3.12/3.13 range still runs adopt, through that
+# python3 (B-462). The fake python3 reports 3.14.0 and fakes that version for the version test, then runs the real
+# interpreter for everything else.
+NEWPY="$T/newpy"; mkdir -p "$NEWPY"
+for t in bash dirname cat sha256sum cut; do ln -s "$(command -v "$t")" "$NEWPY/$t"; done
+cat >"$NEWPY/python3" <<SH
+#!/bin/sh
+[ "\$1" = -V ] && { echo "Python 3.14.0"; exit 0; }
+if [ "\$1" = -c ]; then exec "$REALPY" -I -c 'import sys; sys.version_info = (3, 14, 0); exec(sys.argv[1])' "\$2"; fi
+exec "$REALPY" "\$@"
+SH
+chmod +x "$NEWPY/python3"
+rm -rf "$C/.ouroboric"
+env -i PATH="$NEWPY" HOME="$HOME" "$BRAND" adopt "$C" >"$C.ad9.out" 2>&1; echo $? >"$C.ad9.code"
+check "adopt runs on a host whose python3 is outside the tools' range, instead of refusing" [ "$(cat "$C.ad9.code")" = 0 ]
+check "and copies the checks into the folder" [ -x "$C/.ouroboric/checks/run.sh" ]
 
 # The company check outside a git checkout (B-462): a folder adopted into the tree is not a git repo yet; the
 # check runs from its own place and reads the folder's tokens.
