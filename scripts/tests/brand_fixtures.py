@@ -622,6 +622,21 @@ def main(args):
         for mode, values in GOOD.items():
             t[mode].update(values)
         save(args[1], t)
+    elif cmd == "role":  # role TOKENS: the flat type.scale becomes the role shape the design's own tokens carry —
+        # one record per role, each with a size (in rem) and a leading. The shape is embedded from the design's file.
+        t = load(args[1])
+        t["type"]["scale"] = {
+            "display-xl": {"size": "3.5rem", "leading": 1.05, "weight": 700},
+            "display": {"size": "2.5rem", "leading": 1.1, "weight": 700},
+            "h2": {"size": "1.75rem", "leading": 1.2, "weight": 700},
+            "h3": {"size": "1.375rem", "leading": 1.25, "weight": 700},
+            "h4": {"size": "1.125rem", "leading": 1.3, "weight": 600},
+            "body": {"size": "1.0625rem", "leading": 1.6, "weight": 400},
+            "ui": {"size": "0.875rem", "leading": 1.45, "weight": 400},
+            "caption": {"size": "0.75rem", "leading": 1.4, "weight": 400},
+            "mono": {"size": "0.875em", "leading": 1.5, "weight": 400},
+        }
+        save(args[1], t)
     elif cmd == "accept":
         t = load(args[1])
         p = load(args[2])["proposed_brand_tokens"][0]

@@ -62,7 +62,7 @@ setup() {
     die "the resvg binary's SHA-256 differs from resvg.lock: refused"
   case "$url" in
     *.tar.gz) tar -xzf "$work/download/resvg.archive" -C "$work/bin" resvg ;;
-    *.zip) python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("resvg", sys.argv[2])' \
+    *.zip) "$PY" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("resvg", sys.argv[2])' \
       "$work/download/resvg.archive" "$work/bin" ;;
   esac
   chmod +x "$work/bin/resvg"
@@ -171,5 +171,11 @@ case "$cmd" in
     need_env
     [ $# -eq 2 ] || die "usage: brand.sh palette DIR ROUND.json"
     exec "$ENV/venv/bin/python" -I -B "$LIB/palette.py" "$@" ;;
-  *) die "usage: brand.sh setup | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
+  adopt)
+    [ $# -eq 1 ] || die "usage: brand.sh adopt DIR"
+    # adopt.py is stdlib-only: it runs on any python3, so a host outside the tools' 3.12/3.13 range is not refused.
+    [ -n "$PY" ] || PY=python3
+    command -v "$PY" >/dev/null || die "adopt needs Python; install python3, python3.12 or python3.13"
+    exec "$PY" -I -B "$LIB/adopt.py" "$1" ;;
+  *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
 esac

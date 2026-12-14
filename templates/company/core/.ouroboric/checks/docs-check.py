@@ -122,7 +122,11 @@ def check_links(path, text):
 
 
 def main():
-    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
+    try:
+        root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
+    except subprocess.CalledProcessError:
+        print("docs-check needs a git checkout", file=sys.stderr)
+        return 2
     os.chdir(root.stdout.strip())
     files = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
