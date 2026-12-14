@@ -256,7 +256,8 @@ def make(resvg, today):
             "contrast."), ""]
 
     md += ["## Type", ""]
-    fonts = (tokens.get("type") or {}).get("fonts") or {}
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    fonts = typ.get("fonts") or {}
     by_role = {r["role"]: r for r in font_rows}
     with tempfile.TemporaryDirectory() as work:
         chosen = [role for role in ROLES if (fonts.get(role) or {}).get("family")]
@@ -266,7 +267,7 @@ def make(resvg, today):
             spec = fonts[role]
             md += [f"### {role.capitalize()}: {spec['family']}", ""]
             if spec.get("files") and os.path.isdir(os.path.join(IDENTITY, spec["files"])):
-                scale = (tokens.get("type") or {}).get("scale") or {}
+                scale = typ.get("scale") or {}
                 size_key, leading_key = design.SCALE_FOR[role]
                 size = (scale.get("sizes") or {}).get(size_key, 32)
                 leading = (scale.get("lineHeight") or {}).get(leading_key)

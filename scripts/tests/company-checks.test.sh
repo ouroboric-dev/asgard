@@ -107,6 +107,20 @@ echo "Built with Yggdrasil." >>"$T/names/docs/6-journal/README.md"; commit "$T/n
 check "a tool's name outside .ouroboric/ fails" fails "$T/names"
 check "and the failure names the file" says "$T/names" "docs/6-journal/README.md"
 
+# A folder that is not a git checkout (B-462): the checks that need git refuse it cleanly, with code 2 — a company
+# adopted into the tree is not a git repo yet, and its checks run from the folder.
+# shellcheck disable=SC2329 # invoked through check
+lacks() { ! grep -q -- "$2" "$1.out"; }
+case_of nogit; rm -rf "$T/nogit/.git"
+(cd "$T/nogit" && .ouroboric/checks/names-check.sh) >"$T/nogit.out" 2>&1; echo $? >"$T/nogit.code"
+check "names-check refuses outside a git checkout, with code 2" [ "$(cat "$T/nogit.code")" = 2 ]
+check "and says so in one clean line" says "$T/nogit" "names-check needs a git checkout"
+check "and no fatal: from git" lacks "$T/nogit" "fatal"
+(cd "$T/nogit" && python3 .ouroboric/checks/docs-check.py) >"$T/nogit-docs.out" 2>&1; echo $? >"$T/nogit-docs.code"
+check "docs-check refuses outside a git checkout, with code 2" [ "$(cat "$T/nogit-docs.code")" = 2 ]
+check "and says so in one clean line" says "$T/nogit-docs" "docs-check needs a git checkout"
+check "and no traceback" lacks "$T/nogit-docs" "Traceback"
+
 # Lint.
 case_of lint
 printf '\n\n\n# Two blank lines above\n' >>"$T/lint/docs/7-branding/README.md"; commit "$T/lint"

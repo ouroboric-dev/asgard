@@ -323,9 +323,10 @@ def same(a, b):
 
 
 def current_value(tokens, fid):
-    scale = (tokens.get("type") or {}).get("scale") or {}
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    scale = typepage.scale_values(typ.get("scale"))
     motion = tokens.get("motion") or {}
-    return {"base": scale.get("base"), "ratio": scale.get("ratio"), "leading": (scale.get("lineHeight") or {}).get("body"),
+    return {"base": scale["base"], "ratio": scale["ratio"], "leading": scale["leading"],
             "space": tokens.get("space"), "radius": tokens.get("radius"), "elevation": tokens.get("elevation"),
             "motion": {k: motion.get(k) for k in ("duration", "easing", "distance")} if motion else None,
             "focus": tokens.get("focus"), "target": tokens.get("target"), "breakpoints": tokens.get("breakpoints")}.get(fid)

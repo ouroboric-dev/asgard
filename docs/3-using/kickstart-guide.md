@@ -124,6 +124,10 @@ gives the file to her helper. Before sharing any page, run `brand.sh check-page 
 browser and proves that every face loads, every image decodes, every icon draws, every option visibly changes the page (in light and dark at
 phone, tablet and desktop widths) and the saved choice is restored. A page that fails is not shown.
 
+**A brand Asgard did not create.** When the folder already holds a brand — one Asgard did not build — run
+`brand.sh adopt DIR` first: it copies the company's checks into the folder and names what the brand's tokens still lack.
+It never writes the tokens; the brand is the folder's own.
+
 **Ask** her to bring her logo concept first (any format, any quality, a sketch or a generated image).
 
 **Write** the choices as they are saved, and the identity page of the company's docs.

@@ -18,6 +18,7 @@ the faces are embedded, subset to the words shown, so no page needs a network.
 import base64
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -52,6 +53,40 @@ NEUTRAL = {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "
                      "on-accent": "#FFFFFF"},
            "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE",
                     "on-accent": "#121212"}}
+# The two shapes the type scale travels in (B-462): a company's checks hold the flat shape — `sizes`, `base`,
+# `ratio` and `lineHeight` — while the design's own tokens.json holds the role shape — one record per role, each
+# with a `size` (often in rem) and a `leading`. px() and scale_values() read either shape into one.
+def px(value):
+    """A size to pixels: 14 as it is, "1.0625rem" as 17, "22px" as 22. Anything else (em, a colour, a null) is None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value) if float(value).is_integer() else value
+    if isinstance(value, str):
+        m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(rem|px)\s*", value)
+        if m:
+            n = float(m.group(1)) * (16 if m.group(2) == "rem" else 1)
+            return int(n) if n.is_integer() else n
+    return None
+
+
+def scale_values(scale):
+    """The scale in one shape: {"base", "ratio", "leading", "sizes"} from either shape. The flat shape carries
+    base, ratio, sizes and lineHeight; the role shape carries one record per role with a size and a leading, and
+    has no base or ratio — those stay None, and nothing is invented. `sizes` maps each role or size name to px."""
+    scale = scale if isinstance(scale, dict) else {}
+    # The flat shape is the one that carries sizes or base; the role shape carries neither.
+    if "sizes" in scale or "base" in scale:
+        line = scale.get("lineHeight") if isinstance(scale.get("lineHeight"), dict) else {}
+        sizes = scale.get("sizes") if isinstance(scale.get("sizes"), dict) else {}
+        return {"base": scale.get("base"), "ratio": scale.get("ratio"), "leading": line.get("body"),
+                "sizes": {k: px(v) for k, v in sizes.items()}}
+    roles = {k: v for k, v in scale.items() if isinstance(v, dict) and "size" in v}
+    body = roles.get("body") if isinstance(roles.get("body"), dict) else {}
+    leading = body.get("leading")
+    return {"base": None, "ratio": None,
+            "leading": leading if isinstance(leading, (int, float)) and not isinstance(leading, bool) else None,
+            "sizes": {k: px(v.get("size")) for k, v in roles.items()}}
 UI_WORDS = "Get in touch Work About Contact About us Bold for emphasis, italic for a title."
 STEPS = {"taste": "type-taste", "depth": "type-depth", "roles": "type"}
 CSS = """
