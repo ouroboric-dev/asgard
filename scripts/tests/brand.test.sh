@@ -1659,6 +1659,11 @@ check "and she may keep it: the result says what she kept" \
 printf '{"step": "palette", "choice": {}, "reason": "", "result": {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#E8E8E8", "on-accent": "#111111"}, "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "on-accent": "#121212"}}}' >"$CH/palette.json"; foundpage "$C"
 check "the saved palette is used: a focus ring too faint against it is warned about" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); return document.getElementById("warnings").textContent.includes("light: the focus colour accent on bg"); })()'
+printf '{"step": "palette", "choice": {}, "reason": "", "result": {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#0B5FCC", "on-accent": "#FFFFFF"}, "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "on-accent": "#121212"}}}' >"$CH/palette.json"; foundpage "$C"
+check "an accent ring that passes the page colours is warned about on the accent fill (B-464)" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); const w = document.getElementById("warnings").textContent; return w.includes("light: the focus colour accent on accent") && w.includes("dark: the focus colour accent on accent") && !w.includes("focus colour accent on bg"); })()'
+check "and she may keep it: the kept list names the failing pair" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"16\"]").click(); document.querySelector("input[name=f-focus][value=accent]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("focus:light:accent"); })()'
 check "the pages build strictly and the names check passes" builds "$C"
 check "and the names check" names_pass "$C"
 printf '{"step": "foundations", "choice": {"f-radius": "round", "f-motion": "lively"}, "reason": "Playful"}' >"$CH/foundations.json"; foundpage "$C"
@@ -1944,6 +1949,7 @@ check "and the foundations of the tokens" fx browse "$PGP" 'window.__choiceResul
 check "the page's rules give brand.py's ratio and result for every contrast pair of the palette" \
   fx browse "$PGP" 'window.__rules && window.__data().expected.every(r => { const x = window.__rules.rows(window.__data().palette.light, window.__data().palette.dark).find(y => y.mode === r.mode && y.fg === r.fg && y.bg === r.bg); return x && x.result === r.result && Math.abs(x.ratio - r.ratio) < 0.001; })'
 check "the checks tab lists every check with its id" fx browse "$PGP" 'window.__checks().some(c => c.id === "contrast:light:text/bg") && window.__checks().some(c => c.id === "type:body:italic") && window.__checks().some(c => c.id === "focus:light:bg")'
+check "and the focus check names the accent fill too (B-464)" fx browse "$PGP" 'window.__checks().some(c => c.id === "focus:light:accent") && window.__checks().some(c => c.id === "focus:dark:on-accent")'
 check "a change that breaks a rule shows it open: a muted colour too faint" \
   fx browse "$PGP" '(() => { const f = document.querySelector("input[data-choice-field=custom-muted]"); f.value = "#BBBBBB | #666666"; f.dispatchEvent(new Event("input", {bubbles: true})); return window.__checks().some(c => c.id === "contrast:light:muted/bg" && !c.pass && !c.kept); })()'
 check "and she may keep it, with a reason, which becomes an accepted exception" \
@@ -2021,9 +2027,14 @@ fonts = {r: {"id": i, "family": f, "licence": "OFL-1.1", "source": "https://exam
                                 ("ui", "plain", "Plain Face", ["PlainFace-Regular.ttf"]))}
 t.update({"light": good["light"], "dark": good["dark"]})
 t["languages"] = ["en"]
+focus_pairs = [("focus:light:accent", "#0B5FCC/#0B5FCC"), ("focus:light:ok", "#0B5FCC/#1B6E20"),
+               ("focus:light:warn", "#0B5FCC/#8A5A00"), ("focus:light:crit", "#0B5FCC/#B00020"),
+               ("focus:dark:accent", "#6EA8FE/#6EA8FE"), ("focus:dark:ok", "#6EA8FE/#81C784"),
+               ("focus:dark:warn", "#6EA8FE/#FFB74D"), ("focus:dark:crit", "#6EA8FE/#EF9A9A")]
 tokens = {**t, "type": {"fonts": {r: {"family": v["family"], "fallback": "sans-serif", "weights": [400], "files": "fonts/" + v["dir"], "licence": v["licence"], "source": v["source"]} for r, v in fonts.items()}, "scale": t["type"]["scale"]}, "accepted": []}
 copy = [{"dir": "plainface", "files": ["PlainFace-Regular.ttf"]}, {"dir": "slantface", "files": ["SlantFace[wght].ttf", "SlantFace-Italic[wght].ttf"]}]
-json.dump({"step": "playground", "choice": {}, "reason": "Done", "result": {"tokens": tokens, "kept": [], "copy": copy}}, open(ch + "/playground.json", "w"))
+kept = [{"check": c, "value": v, "reason": "The ring sits outside the filled control, on the card."} for c, v in focus_pairs]
+json.dump({"step": "playground", "choice": {}, "reason": "Done", "result": {"tokens": tokens, "kept": kept, "copy": copy}}, open(ch + "/playground.json", "w"))
 PY
 sumtk="$(sha256sum "$TK")"; applyp "$C" --by "Alex"
 check "playground-apply writes the export into tokens.json when brand.py accepts it" apcode 0
@@ -2045,7 +2056,12 @@ check "and tokens.json is left as it was" [ "$(sha256sum "$TK")" = "$sumbefore" 
 python3 - "$CH" <<'PY'
 import json, sys
 ch = sys.argv[1]
-d = json.load(open(ch + "/playground.json")); d["result"]["kept"] = [{"check": "contrast:light:muted/bg", "value": "#BBBBBB/#FFFFFF", "reason": "Captions only."}, {"check": "contrast:light:muted/surface", "value": "#BBBBBB/#F5F5F5", "reason": "Captions only."}]
+d = json.load(open(ch + "/playground.json"))
+focus_pairs = [("focus:light:accent", "#0B5FCC/#0B5FCC"), ("focus:light:ok", "#0B5FCC/#1B6E20"),
+               ("focus:light:warn", "#0B5FCC/#8A5A00"), ("focus:light:crit", "#0B5FCC/#B00020"),
+               ("focus:dark:accent", "#6EA8FE/#6EA8FE"), ("focus:dark:ok", "#6EA8FE/#81C784"),
+               ("focus:dark:warn", "#6EA8FE/#FFB74D"), ("focus:dark:crit", "#6EA8FE/#EF9A9A")]
+d["result"]["kept"] = [{"check": "contrast:light:muted/bg", "value": "#BBBBBB/#FFFFFF", "reason": "Captions only."}, {"check": "contrast:light:muted/surface", "value": "#BBBBBB/#F5F5F5", "reason": "Captions only."}] + [{"check": c, "value": v, "reason": "The ring sits outside the filled control, on the card."} for c, v in focus_pairs]
 json.dump(d, open(ch + "/playground.json", "w"))
 PY
 applyp "$C" --by "Alex"

@@ -136,9 +136,9 @@ JS = """
     if (v.target < d.min.target) { add("target", v.target, "The touch target is " + v.target + " px, under the minimum " + d.min.target + " px."); }
     ["light", "dark"].forEach(function (mode) {
       var p = d.palette[mode], fg = v.focus.role === "text" ? p.text : p[v.focus.role];
-      ["bg", "surface"].forEach(function (bg) {
-        var r = ratio(fg, p[bg]);
-        if (r < d.min.contrast) { add("focus:" + mode + ":" + bg, fg.toUpperCase() + "/" + p[bg].toUpperCase(), mode + ": the focus colour " + v.focus.role + " on " + bg + " is " + (Math.floor(r * 100) / 100).toFixed(2) + ":1, under the minimum " + d.min.contrast + ":1, so the focus ring is hard to see."); }
+      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
+        var r = ratio(fg, p[fill]);
+        if (r < d.min.contrast) { add("focus:" + mode + ":" + fill, fg.toUpperCase() + "/" + p[fill].toUpperCase(), mode + ": the focus colour " + v.focus.role + " on " + fill + " is " + (Math.floor(r * 100) / 100).toFixed(2) + ":1, under the minimum " + d.min.contrast + ":1, so the focus ring is hard to see."); }
       });
     });
   }

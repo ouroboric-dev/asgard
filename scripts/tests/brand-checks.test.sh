@@ -350,9 +350,21 @@ check "check runs the generated files and board checks too" says_all "$T/out" "t
 cp "$T/board.md.template" "$ID/board.md"; cp "$T/tokens.css.template" "$CSS"; cp "$T/fonts.css.template" "$ID/fonts.css"
 fresh
 
-palette "${GOOD[@]}"; brand tokens --write; brand check
+palette "${GOOD[@]}"
+python3 - "$TOKENS" <<'PY'
+import json, sys
+pairs = [("focus:light:accent", "#0B5FCC/#0B5FCC"), ("focus:light:ok", "#0B5FCC/#1B6E20"),
+         ("focus:light:warn", "#0B5FCC/#8A5A00"), ("focus:light:crit", "#0B5FCC/#B00020"),
+         ("focus:dark:accent", "#6EA8FE/#6EA8FE"), ("focus:dark:ok", "#6EA8FE/#81C784"),
+         ("focus:dark:warn", "#6EA8FE/#FFB74D"), ("focus:dark:crit", "#6EA8FE/#EF9A9A")]
+t = json.load(open(sys.argv[1]))
+t["accepted"] = [{"check": c, "value": v, "reason": "The ring sits outside the filled control, on the card.",
+                  "by": "Alex", "date": "2026-10-28"} for c, v in pairs]
+json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+brand tokens --write; brand check
 check "check runs the contrast check" says_all "$T/out" "^light" "^dark"
-check "and passes on a good palette" code 0
+check "and passes on a good palette whose focus pairs are accepted" code 0
 cp "$T/tokens.template.json" "$TOKENS"
 check "run.sh runs the brand checks as one step (5.5.1)" grep -q 'brand.py" check' "$T/a/.ouroboric/checks/run.sh"
 check "the output names no tool" quiet_about "$T/out" "brand.py"
@@ -396,12 +408,19 @@ fresh; tweak "t['target'] = 20"; brand foundations
 check "a touch target under 24 px fails" code 1
 check "and says so" says "$T/out" "tokens.json: the touch target is 20 px, under the minimum 24 px"
 palette "${GOOD[@]}"; brand foundations
-check "the focus colour at 3:1 against bg and surface in both modes passes" code 0
+check "a focus colour that passes bg and surface still fails on the accent fill (B-464)" code 1
+check "and names the failing pair" says "$T/out" "tokens.json: light: the focus colour accent on accent is 1.00:1, under the minimum 3:1"
 palette "${GOOD[@]}" light.accent=#E8E8E8; brand foundations
 check "a focus colour under 3:1 fails" code 1
 check "and names the mode, the colour and the surface" says "$T/out" "tokens.json: light: the focus colour accent on bg is 1.2.:1, under the minimum 3:1"
 palette "${GOOD[@]}" light.accent=#E8E8E8; tweak "t['focus']['role'] = 'text'"; brand foundations
-check "the focus colour follows the role the tokens name" code 0
+check "the focus colour follows the role the tokens name" code 1
+check "and names the text ring on the dark accent fill" says "$T/out" "dark: the focus colour text on accent is"
+palette "${GOOD[@]}" light.ok=null light.warn=null light.crit=null dark.ok=null dark.warn=null dark.crit=null
+tweak "t['accepted'] = [{'check': 'focus:light:accent', 'value': '#0B5FCC/#0B5FCC', 'reason': 'The ring sits outside the button, on the card.', 'by': 'Alex', 'date': '2026-10-28'}, {'check': 'focus:dark:accent', 'value': '#6EA8FE/#6EA8FE', 'reason': 'The ring sits outside the button, on the card.', 'by': 'Alex', 'date': '2026-10-28'}]"
+brand foundations
+check "an accepted exception for the accent fill turns it into accepted: exit 0" code 0
+check "and reports it with her reason" says_all "$T/out" "accepted" "The ring sits outside the button"
 
 # Accepted exceptions: a kept failure is accepted, until its value changes.
 fresh; tweak "t['target'] = 20; t['accepted'] = [{'check': 'target', 'value': '20', 'reason': 'Small icons on the dense toolbar.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand foundations

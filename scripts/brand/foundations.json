@@ -32,7 +32,7 @@
                {"id": "gentle", "name": "Gentle", "note": "A short glide, 200 ms.", "v": {"duration": 200, "easing": "cubic-bezier(.2, .7, .2, 1)", "distance": 8}},
                {"id": "lively", "name": "Lively", "note": "A small bounce, 320 ms.", "v": {"duration": 320, "easing": "cubic-bezier(.34, 1.56, .64, 1)", "distance": 16}},
                {"id": "precise", "name": "Precise", "note": "A short, exact move: 150 ms, ease-out, no overshoot.", "v": {"duration": 150, "easing": "cubic-bezier(.2, 0, 0, 1)", "distance": 4}}]},
-    {"id": "focus", "name": "Focus", "why": "The ring that shows where the keyboard is. It must reach 3:1 against the page and the cards.",
+    {"id": "focus", "name": "Focus", "why": "The ring that shows where the keyboard is. It must reach 3:1 against everything it can sit on: the page, the cards and a filled button.",
      "cands": [{"id": "accent", "name": "Accent ring", "note": "2 px in the accent colour.", "v": {"role": "accent", "width": 2, "offset": 2}},
                {"id": "text", "name": "Text ring", "note": "2 px in the text colour: the strongest contrast.", "v": {"role": "text", "width": 2, "offset": 2}},
                {"id": "strong", "name": "Strong ring", "note": "3 px in the accent colour, easier to see.", "v": {"role": "accent", "width": 3, "offset": 2}}]},

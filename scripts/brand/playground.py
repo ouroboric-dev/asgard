@@ -167,7 +167,7 @@ JS = r"""
     add("target", target, target >= d.min.target, "The touch target is " + target + " px, the minimum is " + d.min.target + " px.");
     ["light", "dark"].forEach(function (mode) {
       var p = s.pal[mode], fg = fo.role === "text" ? p.text : p[fo.role];
-      ["bg", "surface"].forEach(function (bg) { var r = ratio(fg, p[bg]); add("focus:" + mode + ":" + bg, (fg + "/" + p[bg]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fo.role + " on " + bg + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1."); });
+      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) { var r = ratio(fg, p[fill]); add("focus:" + mode + ":" + fill, (fg + "/" + p[fill]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fo.role + " on " + fill + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1."); });
       function low(id, fg2, bg2, min, text) { var r = ratio(fg2, bg2); add(id + ":" + mode, (fg2 + "/" + bg2).toUpperCase(), r >= min, mode + ": " + text + " " + shown(r) + ":1, the minimum is " + min + ":1."); }
       if (s.comps.button === "soft") { low("components:button:soft", p["accent-text"], mix(p.accent, p.bg, 16), 4.5, "the soft button's accent text on its tint is"); }
       if (s.comps.button === "outlined") { low("components:button:outlined", p["accent-text"], p.bg, 4.5, "the outlined button's accent text on the background is"); }
