@@ -571,8 +571,10 @@ rm "$C/$ID_REL/tokens.json"
 check "a folder that is not a company is still refused, as before" [ "$(cat "$C.ng2.code")" = 2 ]
 check "with the same words" says "$C.ng2.out" "not inside the company's repository"
 
-# design-md (design-md-T001): dispatch and the refusals that keep the folder clean before the writer lands; for now the
-# writer is a stub that refuses a fully valid company, naming what is missing. It runs before setup, on any python3.
+# design-md: dispatch, and the refusals that keep the folder clean. The writer (design-md-T002) checks the company's
+# tokens and README, then writes docs/7-branding/DESIGN.md: the front matter brand-copy reads (name, description and
+# the four groups it carries into the products) and the brand's sections, from the flat type scale. Every finding is
+# refused on its own line, and while a single one stands, nothing is written. It runs before setup, on any python3.
 use dm0
 "$BRAND" design-md >"$C.dm0.out" 2>&1; echo $? >"$C.dm0.code"
 check "design-md refuses a missing argument, with code 2" [ "$(cat "$C.dm0.code")" = 2 ]
@@ -602,14 +604,146 @@ use dm4; printf 'old\n' >"$C/docs/7-branding/DESIGN.md"; snap="$(git -C "$C" sta
 check "design-md refuses an existing DESIGN.md" [ "$(cat "$C.dm.code")" = 2 ]
 check "and says it is written once, then edited by hand" [ "$(cat "$C.dm.out")" = "docs/7-branding/DESIGN.md: exists; it is written once, then edited by hand" ]
 check "and leaves the existing file and the folder alone" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
-# The stub: a fully valid company is refused by the missing writer, with no tools environment needed.
-use dm5; snap="$(git -C "$C" status --porcelain)"
+# The writer: a fully valid company gets DESIGN.md, and nothing else. dmvalid gives the tokens a full palette and
+# five complete font roles (the chosen weight, heading's 700, beside the shipped [400] list), so each break below is
+# the only finding of its class.
+dmvalid() {
+  fx palette "$C/$ID_REL/tokens.json"
+  python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1], encoding="utf-8"))
+for role, weight in (("wordmark", 700), ("display", 700), ("heading", 700), ("body", 400), ("ui", 400)):
+    t["type"]["fonts"][role].update({"family": "Probe", "fallback": "serif", "weights": [400], "weight": weight})
+json.dump(t, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
+PY
+}
+# dmset STATEMENT: edit $C's tokens with the Python statement, where t is the document.
+dmset() { python3 -c 'import json, sys; t = json.load(open(sys.argv[1], encoding="utf-8")); exec(sys.argv[2]); json.dump(t, open(sys.argv[1], "w", encoding="utf-8"))' "$C/$ID_REL/tokens.json" "$1"; }
+use dm5; dmvalid
+git -C "$C" -c user.name=t -c user.email=t@example.com commit -qam tokens
 XDG_CACHE_HOME="$T/empty" "$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
-check "design-md refuses valid tokens for now, naming the missing writer" [ "$(cat "$C.dm.code")" = 2 ]
-check "with the single line that names the missing writer" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: design-md is not written yet" ]
-check "and writes no DESIGN.md" [ ! -e "$C/docs/7-branding/DESIGN.md" ]
-check "and changes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+check "design-md writes the document brand-copy reads" python3 -c '
+import sys
+lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+assert lines[0] == "---"
+fm = lines[1:lines.index("---", 1)]
+top = [l for l in fm if l and not l[0].isspace()]
+assert [l.split(":")[0] for l in top] == ["name", "description", "colors", "typography", "rounded", "spacing"]
+assert top[0] == "name: \"Example Studio\""
+assert top[1].startswith("description: \"This repository holds the company")
+def sub(name):
+    out, started = [], False
+    for l in fm:
+        if not started and l == name + ":":
+            started = True
+            continue
+        if started and l and not l[0].isspace():
+            break
+        if started:
+            out.append(l)
+    return out
+def levels(block):
+    d, cur = {}, None
+    for l in block:
+        if not l:
+            continue
+        if len(l) - len(l.lstrip()) == 2:
+            cur = l.strip().rstrip(":")
+            d[cur] = {}
+        else:
+            k, v = l.strip().split(": ", 1)
+            d[cur][k] = v
+    return d
+c = levels(sub("colors"))
+assert list(c) == ["light", "dark"]
+keys = ["bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent", "ok", "warn", "crit"]
+assert list(c["light"]) == keys and list(c["dark"]) == keys
+assert c["light"]["accent"] == "\"#0B5FCC\""
+assert c["dark"]["accent"] == "\"#6EA8FE\"" and c["light"]["crit"] == "\"#B00020\"" and c["dark"]["bg"] == "\"#121212\""
+t = levels(sub("typography"))
+assert list(t) == ["wordmark", "display", "heading", "body", "ui"]
+for r in t:
+    assert list(t[r]) == ["family", "fallback", "size", "weight", "leading"], r
+assert t["wordmark"]["size"] == "39" and t["display"]["size"] == "39"
+assert t["heading"]["size"] == "25" and t["body"]["size"] == "16" and t["ui"]["size"] == "14"
+assert t["wordmark"]["leading"] == "1.1" and t["heading"]["leading"] == "1.25"
+assert t["body"]["leading"] == "1.5" and t["ui"]["leading"] == "1.5"
+assert t["heading"]["weight"] == "700" and t["body"]["weight"] == "400"
+assert t["heading"]["family"] == "\"Probe\""
+rounded = dict(l.strip().split(": ", 1) for l in sub("rounded") if l)
+assert list(rounded) == ["sm", "md", "lg", "button"] and rounded == {"sm": "2", "md": "4", "lg": "6", "button": "4"}
+assert [l.strip().lstrip("- ") for l in sub("spacing") if l] == ["8", "12", "16", "24", "32", "48", "64"]
+body = lines[lines.index("---", 1) + 1:]
+heads = [l for l in body if l.startswith("## ")]
+assert heads[0] == "## Overview"
+assert heads[:6] == ["## Overview", "## Colors", "## Typography", "## Layout", "## Elevation & Depth", "## Shapes"]
+assert len(heads) == 7 and heads[6].startswith("## Do")
+assert sum(1 for l in body if l == "### Named Rules") == 5
+assert not any(l.startswith("## Components") or l.startswith("## Brand") or l.startswith("## Motion") for l in body)
+assert not any(l.startswith("# ") for l in body)
+' "$C/docs/7-branding/DESIGN.md"
+check "design-md writes nothing but DESIGN.md" [ "$(git -C "$C" status --porcelain)" = "?? docs/7-branding/DESIGN.md" ]
 check "design-md runs with no tools environment" lacks_text "$C.dm.out" "not set up"
+"$BRAND" design-md "$C" >"$C.dm2.out" 2>&1; echo $? >"$C.dm2.code"
+check "design-md refuses again once DESIGN.md exists" [ "$(cat "$C.dm2.code")" = 2 ]
+check "with the written-once words" [ "$(cat "$C.dm2.out")" = "docs/7-branding/DESIGN.md: exists; it is written once, then edited by hand" ]
+# And the refusals of the tokens and the README: every finding on its own line, nothing written while one stands.
+use dm6; dmvalid; fx role "$C/$ID_REL/tokens.json"; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses the per-role scale" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the per-role shape" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.scale has the per-role shape; design-md reads the flat scale" ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm7; dmvalid; dmset 'del t["languages"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses tokens with no languages" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the key" says "$C.dm.out" "languages is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm8; dmvalid; dmset 't["light"]["accent"] = None; t["dark"]["crit"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses null palette values, naming each" [ "$(cat "$C.dm.code")" = 2 ]
+check "one line per nulled value" says_all "$C.dm.out" "light.accent is null" "dark.crit is null"
+check "and nothing else" [ "$(wc -l <"$C.dm.out")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm9; dmvalid; dmset 'del t["type"]["fonts"]["heading"]["family"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a role without a family" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the role and the gap" says "$C.dm.out" "type.fonts.heading.family is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm10; dmvalid; dmset 'del t["type"]["fonts"]["heading"]["weight"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a role without a chosen weight" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the role and the gap" says "$C.dm.out" "type.fonts.heading.weight is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm11; dmvalid; dmset 'del t["accepted"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses tokens with no accepted list" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the key" says "$C.dm.out" "accepted is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm12; dmvalid; dmset 't["space"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a null spacing" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming it" says "$C.dm.out" "space is null"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm13; dmvalid; dmset 'del t["radius"]["lg"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing radius" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the step" says "$C.dm.out" "radius.lg is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm14; dmvalid; dmset 'del t["elevation"]["overlay"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing elevation level" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the level" says "$C.dm.out" "elevation.overlay is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm15; dmvalid; dmset 'del t["type"]["scale"]["sizes"]["h2"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing scale step" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming the step" says "$C.dm.out" "type.scale.sizes.h2 is missing"
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm16; dmvalid; printf '# Example Studio\n' >"$C/README.md"; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a README with no description line" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming it" [ "$(cat "$C.dm.out")" = "README.md: no description line under the title" ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
 
 fi
 if shard fonts; then

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""designmd.py -- DIR: writes DIR/docs/7-branding/DESIGN.md from the company's tokens: the skeleton the products
-copy once with brand-copy, then edit by hand. For now the writer is not written yet: every refusal of the design-md
-task lands here, and a fully valid company is refused, naming the missing writer. Stdlib-only: it runs on any
-python3."""
+"""designmd.py -- DIR: writes DIR/docs/7-branding/DESIGN.md from the company's tokens and its README: the skeleton
+the products copy once with brand-copy, then edit by hand. It validates the tokens first, and while a single
+finding stands, nothing is written; every finding is refused on its own line. The front matter carries the name and
+description from the root README and the four groups brand-copy reads (colors, typography, rounded, spacing); the
+sizes and leading come from the flat type scale, and each role's weight is the one chosen for it, never an entry of
+its shipped weights. Stdlib-only: it runs on any python3."""
 import json
 import os
 import sys
@@ -10,11 +12,131 @@ import sys
 TOKENS = os.path.join("docs", "7-branding", "identity", "tokens.json")
 README = "README.md"
 DESIGN = os.path.join("docs", "7-branding", "DESIGN.md")
+COLOURS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent", "ok", "warn", "crit")
+ROLES = ("wordmark", "display", "heading", "body", "ui")
+SCALE_FOR = {"wordmark": ("display", "display"), "display": ("display", "display"), "heading": ("h2", "heading"),
+             "body": ("body", "body"), "ui": ("small", "body")}
+RADIUS = ("sm", "md", "lg", "button")
+ELEVATION = ("card", "overlay")
+SIZES = ("small", "body", "h2", "display")
+LEADING = ("body", "heading", "display")
 
 
 def refuse(path, what):
     print(f"{path}: {what}", file=sys.stderr)
     return 2
+
+
+def n(value):
+    return f"{value:g}"
+
+
+def step(findings, group, where, key):
+    """One finding for a step of a map that must be present: the group itself, or one of its keys."""
+    if not isinstance(group, dict) or key not in group:
+        findings.append(f"{TOKENS}: {where}.{key} is missing")
+    elif group[key] is None:
+        findings.append(f"{TOKENS}: {where}.{key} is null")
+
+
+def findings_for(tokens):
+    findings = []
+    for key in ("languages", "accepted"):
+        if tokens.get(key) is None:
+            findings.append(f"{TOKENS}: {key} is missing")
+        elif not isinstance(tokens[key], list):
+            findings.append(f"{TOKENS}: {key} is not a list")
+    for mode in ("light", "dark"):
+        for key in COLOURS:
+            step(findings, tokens.get(mode), mode, key)
+    type_ = tokens.get("type")
+    if not isinstance(type_, dict):
+        findings.append(f"{TOKENS}: type is missing")
+    else:
+        fonts = type_.get("fonts")
+        for role in ROLES:
+            for field in ("family", "fallback", "weight"):
+                step(findings, fonts.get(role) if isinstance(fonts, dict) else None, f"type.fonts.{role}", field)
+        scale = type_.get("scale")
+        if isinstance(scale, dict) and "sizes" not in scale and "lineHeight" not in scale:
+            findings.append(f"{TOKENS}: type.scale has the per-role shape; design-md reads the flat scale")
+        else:
+            for key in SIZES:
+                step(findings, scale.get("sizes") if isinstance(scale, dict) else None, "type.scale.sizes", key)
+            for key in LEADING:
+                step(findings, scale.get("lineHeight") if isinstance(scale, dict) else None, "type.scale.lineHeight", key)
+    if tokens.get("space") is None:
+        findings.append(f"{TOKENS}: space is null" if "space" in tokens else f"{TOKENS}: space is missing")
+    elif not isinstance(tokens["space"], list):
+        findings.append(f"{TOKENS}: space is not a list")
+    for key in RADIUS:
+        step(findings, tokens.get("radius"), "radius", key)
+    for key in ELEVATION:
+        step(findings, tokens.get("elevation"), "elevation", key)
+    return findings
+
+
+def readme_lines(company):
+    with open(os.path.join(company, README), encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    name = lines[0][2:].strip()
+    prose = next((line for line in lines[1:] if line.strip() and not line.startswith("#")), None)
+    return name, prose
+
+
+def document(tokens, name, description):
+    sizes = tokens["type"]["scale"]["sizes"]
+    leading = tokens["type"]["scale"]["lineHeight"]
+    fonts = tokens["type"]["fonts"]
+    lines = ["---", f'name: "{name}"', f'description: "{description}"', "colors:"]
+    for mode in ("light", "dark"):
+        lines.append(f"  {mode}:")
+        for key in COLOURS:
+            lines.append(f'    {key}: "{tokens[mode][key]}"')
+    lines.append("typography:")
+    for role in ROLES:
+        size_key, lead_key = SCALE_FOR[role]
+        lines.append(f"  {role}:")
+        lines.append(f'    family: "{fonts[role]["family"]}"')
+        lines.append(f'    fallback: "{fonts[role]["fallback"]}"')
+        lines.append(f"    size: {n(sizes[size_key])}")
+        lines.append(f"    weight: {n(fonts[role]['weight'])}")
+        lines.append(f"    leading: {n(leading[lead_key])}")
+    lines.append("rounded:")
+    for key in RADIUS:
+        lines.append(f"  {key}: {n(tokens['radius'][key])}")
+    lines.append("spacing:")
+    for value in tokens["space"]:
+        lines.append(f"  - {n(value)}")
+    lines.append("---")
+    lines += ["", "## Overview", ""]
+    lines += ["This is the skeleton Asgard writes from the company's brand tokens. The products copy it once with",
+              "brand-copy, then edit it by hand: the values in the front matter are the tokens' own, and the prose",
+              "below is a starting point, not the finished story.", ""]
+    lines += ["## Colors", "", "| Name | Light | Dark |", "| --- | --- | --- |"]
+    for key in COLOURS:
+        lines.append(f"| {key} | {tokens['light'][key]} | {tokens['dark'][key]} |")
+    lines += ["", "### Named Rules", ""]
+    lines += ["## Typography", "", "| Role | Family | Fallback | Size | Weight | Leading |",
+              "| --- | --- | --- | --- | --- | --- |"]
+    for role in ROLES:
+        size_key, lead_key = SCALE_FOR[role]
+        lines.append(f"| {role} | {fonts[role]['family']} | {fonts[role]['fallback']} | {n(sizes[size_key])} | "
+                     f"{n(fonts[role]['weight'])} | {n(leading[lead_key])} |")
+    lines += ["", "### Named Rules", ""]
+    lines += ["## Layout", "", f"The spacing steps are {', '.join(n(v) for v in tokens['space'])}.", "",
+              "### Named Rules", ""]
+    lines += ["## Elevation & Depth", ""]
+    for key in ELEVATION:
+        lines.append(f"- {key}: `{tokens['elevation'][key]}`")
+    lines += ["", "### Named Rules", ""]
+    lines += ["## Shapes", "", "| Step | Radius |", "| --- | --- |"]
+    for key in RADIUS:
+        lines.append(f"| {key} | {n(tokens['radius'][key])}px |")
+    lines += ["", "### Named Rules", ""]
+    lines += ["## Do's and Don'ts", "",
+              "The products write the real do's and don'ts by hand after the copy; this is the placeholder.", ""]
+    return "\n".join(lines)
 
 
 def main(argv):
@@ -42,7 +164,17 @@ def main(argv):
         return refuse(README, "no title")
     if os.path.exists(os.path.join(company, DESIGN)):
         return refuse(DESIGN, "exists; it is written once, then edited by hand")
-    return refuse(TOKENS, "design-md is not written yet")
+    name, description = readme_lines(company)
+    if description is None:
+        return refuse(README, "no description line under the title")
+    findings = findings_for(tokens)
+    if findings:
+        for line in findings:
+            print(line, file=sys.stderr)
+        return 2
+    with open(os.path.join(company, DESIGN), "w", encoding="utf-8") as fh:
+        fh.write(document(tokens, name, description))
+    return 0
 
 
 if __name__ == "__main__":
