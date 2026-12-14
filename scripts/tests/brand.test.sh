@@ -414,6 +414,47 @@ use bnone; board
 check "a board with no logo and no exceptions says so, and still writes" bcode 0
 check "no exception is stated" says "$C/$ID_REL/board.md" "No exception is kept"
 
+# Adoption (B-462): a brand Asgard did not create is adopted by copying the company checks — and nothing else —
+# into the folder. The tokens stay the folder's own; adopt names what they still lack.
+use adopted; sumbefore="$(sha256sum "$C/$ID_REL/tokens.json")"; rm -rf "$C/.ouroboric"
+"$BRAND" adopt "$C" >"$C.ad.out" 2>&1; echo $? >"$C.ad.code"
+check "adopt copies the checks into a company that has none" [ "$(cat "$C.ad.code")" = 0 ]
+# shellcheck disable=SC2329 # invoked through check
+four_checks() { [ -x "$1/.ouroboric/checks/names-check.sh" ] && [ -x "$1/.ouroboric/checks/run.sh" ] && [ -f "$1/.ouroboric/checks/brand.py" ] && [ -f "$1/.ouroboric/checks/docs-check.py" ]; }
+check "the four checks are there, executable as the template holds them" four_checks "$C"
+check "and nothing else is copied: the checks and nothing else" [ "$(find "$C/.ouroboric" -type f | wc -l)" = 4 ]
+check "the tokens are the folder's own: adopt leaves tokens.json alone" [ "$(sha256sum "$C/$ID_REL/tokens.json")" = "$sumbefore" ]
+check "and says what the tokens still lack" says_all "$C.ad.out" "no icon set is chosen" "no font family chosen" "the palette is not filled in"
+"$BRAND" adopt "$C" >"$C.ad2.out" 2>&1
+check "a second adopt changes nothing and says the checks are current" says "$C.ad2.out" "0 added, 0 updated, 4 current"
+printf '# stale\n' >"$C/.ouroboric/checks/brand.py"
+"$BRAND" adopt "$C" >"$C.ad3.out" 2>&1
+check "a stale check is updated to the template's" says "$C.ad3.out" "1 updated"
+check "and the updated check is the template's own" cmp -s "$C/.ouroboric/checks/brand.py" "$HERE/../../templates/company/core/.ouroboric/checks/brand.py"
+"$BRAND" adopt "$T/nope" >/dev/null 2>&1
+check "adopt refuses a folder that is not there" [ $? -eq 2 ]
+use notokens; rm -rf "$C/.ouroboric" "$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >"$C.ad4.out" 2>&1; echo $? >"$C.ad4.code"
+check "and a folder without tokens.json, naming the file" says "$C.ad4.out" "tokens.json"
+check "with code 2" [ "$(cat "$C.ad4.code")" = 2 ]
+printf 'not json' >"$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >/dev/null 2>&1
+check "and invalid JSON" [ $? -eq 2 ]
+printf '[]' >"$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >/dev/null 2>&1
+check "and tokens that are not an object" [ $? -eq 2 ]
+
+# The company check outside a git checkout (B-462): a folder adopted into the tree is not a git repo yet; the
+# check runs from its own place and reads the folder's tokens.
+use nogit; rm -rf "$C/.git" "$C/.ouroboric"; "$BRAND" adopt "$C" >/dev/null 2>&1
+(cd "$T" && python3 "$C/.ouroboric/checks/brand.py" icons >"$C.ng.out" 2>&1); echo $? >"$C.ng.code"
+check "the company check runs outside a git checkout" [ "$(cat "$C.ng.code")" = 0 ]
+check "and reads the folder's own tokens: no icon set is chosen yet" says "$C.ng.out" "No icon set is chosen yet"
+rm "$C/$ID_REL/tokens.json"
+(cd "$T" && python3 "$C/.ouroboric/checks/brand.py" icons >"$C.ng2.out" 2>&1); echo $? >"$C.ng2.code"
+check "a folder that is not a company is still refused, as before" [ "$(cat "$C.ng2.code")" = 2 ]
+check "with the same words" says "$C.ng2.out" "not inside the company's repository"
+
 fi
 if shard fonts; then
 # files. The library is a folder here, reached through file://; nothing is fetched from the network.
@@ -803,6 +844,14 @@ check "the pages build strictly with the docs and the names check passes" builds
 check "and the names check" names_pass "$C"
 ASGARD_ICON_SETS="$T/icon-sets.json" ASGARD_ICONS_DIR="$T/icondl" "$BRAND" icons-page "$C" --stage nonsense >/dev/null 2>&1
 check "a stage that is not taste or depth is refused" [ $? -eq 2 ]
+
+# A brand Asgard did not create (B-462): the design's own tokens carry the type scale as one record per role,
+# each with a size in rem. The pages read it in that shape and draw at the sizes the tokens hold.
+use rolepage; CH="$C/$ID_REL/choices"; mkdir -p "$CH"; fx palette "$C/$ID_REL/tokens.json"; fx role "$C/$ID_REL/tokens.json"
+icpage "$C"
+check "the icons page opens on a folder whose tokens carry the role-shaped scale" ipcode 0
+check "and draws the icons at the sizes the tokens hold: 1.0625rem body is 17 px, 1.375rem h3 is 22 px" \
+  fx page "$CH/icons-taste.html" 'd["look"]["sizes"] == [17, 22, 26]'
 
 # icons-fetch and icons-add (icon set tasks IS-T03): the minimum list of a catalogue set, from its pinned release, with
 # its licence, into the company's identity; one more icon from the same release.
@@ -1604,6 +1653,17 @@ PY
 board; ready
 check "with the review recorded, RB-26 is met" rd_status RB-26=met
 cp "$T/icons-licence.keep" "$C/$ID_REL/icons/LICENSE"
+
+# A brand Asgard did not create (B-462): the playground reads the role-shaped scale too — the leading it starts
+# on is the one the tokens hold; the base and the ratio are not invented where the tokens carry none.
+use roleplay; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"
+cp -R "$T/play/$ID_REL/choices/." "$CH/"
+fx draw mark "$SRC/logo.png"; fx role "$TK"
+play "$C"
+check "the playground is built on the role-shaped tokens" plcode 0
+check "and the body's leading it starts on is the one the tokens hold" says "$PGP" 'name="f-leading" value="1.6" checked'
+check "the base is not invented: it opens on the first candidate" says "$PGP" 'name="f-base" value="16" checked'
+check "no 'As you have it' for the leading, which the tokens hold" lacks_text "$PGP" 'name="f-leading" value="yours"'
 
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329

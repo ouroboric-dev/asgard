@@ -1154,10 +1154,16 @@ def readiness(as_json=False):
 
 def main(argv):
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=False, capture_output=True, text=True)
-    if root.returncode != 0:
-        print("not inside the company's repository", file=sys.stderr)
-        return 2
-    os.chdir(root.stdout.strip())
+    if root.returncode == 0:
+        os.chdir(root.stdout.strip())
+    else:
+        # Not inside a git checkout (B-462): this file lives in <company>/.ouroboric/checks, so the company root
+        # is three directories up from here. A folder that holds the tokens is a company; anything else is refused.
+        guess = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        if not os.path.isfile(os.path.join(guess, TOKENS)):
+            print("not inside the company's repository", file=sys.stderr)
+            return 2
+        os.chdir(guess)
     command, args = (argv[0], argv[1:]) if argv else ("", [])
     try:
         if command == "contrast":
