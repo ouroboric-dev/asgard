@@ -173,6 +173,7 @@ case "$cmd" in
     exec "$ENV/venv/bin/python" -I -B "$LIB/palette.py" "$@" ;;
   adopt)
     [ $# -eq 1 ] || die "usage: brand.sh adopt DIR"
-    exec python3 -I -B "$LIB/adopt.py" "$1" ;;
+    [ -n "$PY" ] || die "adopt needs Python 3.12 or 3.13; install one of them"
+    exec "$PY" -I -B "$LIB/adopt.py" "$1" ;;
   *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
 esac

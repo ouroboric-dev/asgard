@@ -430,6 +430,7 @@ check "a second adopt changes nothing and says the checks are current" says "$C.
 printf '# stale\n' >"$C/.ouroboric/checks/brand.py"
 "$BRAND" adopt "$C" >"$C.ad3.out" 2>&1
 check "a stale check is updated to the template's" says "$C.ad3.out" "1 updated"
+check "and names the file it updated" says "$C.ad3.out" "updated: brand.py"
 check "and the updated check is the template's own" cmp -s "$C/.ouroboric/checks/brand.py" "$HERE/../../templates/company/core/.ouroboric/checks/brand.py"
 "$BRAND" adopt "$T/nope" >/dev/null 2>&1
 check "adopt refuses a folder that is not there" [ $? -eq 2 ]
@@ -443,6 +444,33 @@ check "and invalid JSON" [ $? -eq 2 ]
 printf '[]' >"$C/$ID_REL/tokens.json"
 "$BRAND" adopt "$C" >/dev/null 2>&1
 check "and tokens that are not an object" [ $? -eq 2 ]
+
+# A valid token object with a malformed nested shape is refused too, before anything is copied: the folder is never
+# left half-adopted by a crash (B-462).
+printf '{"type": "Inter"}' >"$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >"$C.ad5.out" 2>&1; echo $? >"$C.ad5.code"
+check "and a type that is not an object, naming the shape" says "$C.ad5.out" "not an object"
+check "with code 2" [ "$(cat "$C.ad5.code")" = 2 ]
+check "and no checks copied into the folder" [ ! -e "$C/.ouroboric" ]
+printf '{"type": {"fonts": ["body"]}}' >"$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >"$C.ad6.out" 2>&1; echo $? >"$C.ad6.code"
+check "and a type.fonts that is not an object" says "$C.ad6.out" "type.fonts"
+check "with code 2" [ "$(cat "$C.ad6.code")" = 2 ]
+check "and still nothing copied" [ ! -e "$C/.ouroboric" ]
+
+# The role-shaped scale: the copied checks read the flat shape, so adopt names that gap instead of telling the brand
+# the checks are in place while run.sh will fail on the scale (B-462).
+use roley; fx palette "$C/$ID_REL/tokens.json"; fx role "$C/$ID_REL/tokens.json"
+"$BRAND" adopt "$C" >"$C.ad7.out" 2>&1
+check "adopt names the type scale the checks cannot read: the per-role shape" says "$C.ad7.out" "per-role shape"
+
+# The interpreter refusal: adopt runs before setup, on the system python brand.sh finds; on a host with no Python
+# 3.12 or 3.13 it refuses instead of dying with the shell's 127 (B-462).
+mkdir -p "$T/nopy"
+for b in bash dirname cat sha256sum cut; do ln -sf "$(command -v "$b")" "$T/nopy/$b"; done
+env -i PATH="$T/nopy" HOME="$HOME" "$BRAND" adopt "$C" >"$C.ad8.out" 2>&1; echo $? >"$C.ad8.code"
+check "adopt refuses on a host with no Python 3.12 or 3.13, instead of dying with 127" [ "$(cat "$C.ad8.code")" = 2 ]
+check "and says what it needs" says "$C.ad8.out" "Python"
 
 # The company check outside a git checkout (B-462): a folder adopted into the tree is not a git repo yet; the
 # check runs from its own place and reads the folder's tokens.
@@ -852,6 +880,17 @@ icpage "$C"
 check "the icons page opens on a folder whose tokens carry the role-shaped scale" ipcode 0
 check "and draws the icons at the sizes the tokens hold: 1.0625rem body is 17 px, 1.375rem h3 is 22 px" \
   fx page "$CH/icons-taste.html" 'd["look"]["sizes"] == [17, 22, 26]'
+
+# A brand Asgard did not create (B-462): a tokens.json whose type is a font family, not a scale, is read as the
+# company's own — the page opens on the fallback sizes instead of crashing.
+use iconstring; CH="$C/$ID_REL/choices"; mkdir -p "$CH"; fx palette "$C/$ID_REL/tokens.json"; fx role "$C/$ID_REL/tokens.json"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["type"] = "Inter"
+json.dump(t, open(sys.argv[1], "w"))
+PY
+icpage "$C"
+check "the icons page opens on a folder whose tokens carry a font family as the type, not a scale" ipcode 0
 
 # icons-fetch and icons-add (icon set tasks IS-T03): the minimum list of a catalogue set, from its pinned release, with
 # its licence, into the company's identity; one more icon from the same release.
@@ -1664,6 +1703,19 @@ check "the playground is built on the role-shaped tokens" plcode 0
 check "and the body's leading it starts on is the one the tokens hold" says "$PGP" 'name="f-leading" value="1.6" checked'
 check "the base is not invented: it opens on the first candidate" says "$PGP" 'name="f-base" value="16" checked'
 check "no 'As you have it' for the leading, which the tokens hold" lacks_text "$PGP" 'name="f-leading" value="yours"'
+
+# A brand Asgard did not create (B-462): the playground reads a tokens.json whose type is a font family, not a
+# scale, as the company's own: it opens on the defaults instead of crashing.
+use playstring; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"
+cp -R "$T/play/$ID_REL/choices/." "$CH/"
+fx palette "$TK"; fx draw mark "$SRC/logo.png"
+python3 - "$TK" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["type"] = "Inter"
+json.dump(t, open(sys.argv[1], "w"))
+PY
+play "$C"
+check "the playground opens on a folder whose tokens carry a font family as the type, not a scale" plcode 0
 
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329

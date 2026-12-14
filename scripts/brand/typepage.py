@@ -75,7 +75,8 @@ def scale_values(scale):
     base, ratio, sizes and lineHeight; the role shape carries one record per role with a size and a leading, and
     has no base or ratio — those stay None, and nothing is invented. `sizes` maps each role or size name to px."""
     scale = scale if isinstance(scale, dict) else {}
-    if "sizes" in scale:
+    # The flat shape is the one that carries sizes or base; the role shape carries neither.
+    if "sizes" in scale or "base" in scale:
         line = scale.get("lineHeight") if isinstance(scale.get("lineHeight"), dict) else {}
         sizes = scale.get("sizes") if isinstance(scale.get("sizes"), dict) else {}
         return {"base": scale.get("base"), "ratio": scale.get("ratio"), "leading": line.get("body"),

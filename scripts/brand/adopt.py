@@ -34,10 +34,18 @@ def main(argv):
         return refuse(f"{argv[0]}'s {TOKENS} is not valid JSON")
     if not isinstance(tokens, dict):
         return refuse(f"{argv[0]}'s {TOKENS} is not a token object")
+    # Validate the shapes adopt reads before anything is copied: a refusal never leaves the folder half-adopted.
+    typ = tokens.get("type")
+    if typ is not None and not isinstance(typ, dict):
+        return refuse(f"{argv[0]}'s {TOKENS} holds a type that is not an object: {typ!r}")
+    fonts = typ.get("fonts") if typ else None
+    if fonts is not None and not isinstance(fonts, dict):
+        return refuse(f"{argv[0]}'s {TOKENS} holds a type.fonts that is not an object: {fonts!r}")
     checks_src = os.path.join(TEMPLATE, CHECKS)
     checks_dst = os.path.join(company, CHECKS)
     os.makedirs(checks_dst, exist_ok=True)
     added = updated = current = 0
+    updated_names = []
     for name in sorted(os.listdir(checks_src)):
         src = os.path.join(checks_src, name)
         if not os.path.isfile(src):
@@ -49,17 +57,23 @@ def main(argv):
                     current += 1
                     continue
             updated += 1
+            updated_names.append(name)
         else:
             added += 1
         shutil.copy2(src, dst)
-    print(f"{argv[0]}: the checks are in place — {added} added, {updated} updated, {current} current")
+    print(f"{argv[0]}: the checks are in place — {added} added, {updated} updated, {current} current"
+          + (f"; updated: {', '.join(updated_names)}" if updated_names else ""))
+    print("  note: brand.py runs anywhere; run.sh, names-check.sh and docs-check.py need a git checkout")
     missing = []
     if tokens.get("icons") is None:
         missing.append("no icon set is chosen (tokens.json: icons is null)")
-    fonts = (tokens.get("type") or {}).get("fonts") or {}
-    nameless = sorted(role for role, spec in fonts.items() if not (isinstance(spec, dict) and spec.get("family")))
+    nameless = sorted(role for role, spec in (fonts or {}).items() if not (isinstance(spec, dict) and spec.get("family")))
     if nameless:
         missing.append("no font family chosen for " + ", ".join(nameless))
+    scale = typ.get("scale") if typ else None
+    if isinstance(scale, dict) and any(isinstance(v, dict) and "size" in v for v in scale.values()):
+        missing.append("the type scale is in the per-role shape; the checks read the flat shape "
+                       "(type.scale.base, type.scale.ratio, type.scale.minimum, type.scale.sizes, type.scale.lineHeight)")
     light = tokens.get("light")
     if not isinstance(light, dict) or not light or any(v is None for v in light.values()):
         missing.append("the palette is not filled in (tokens.json: light holds nulls)")

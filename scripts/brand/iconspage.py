@@ -139,7 +139,8 @@ def look(company):
         out[mode] = {k: base[k] for k in keys}
     radius = (tokens.get("radius") or {}).get("md") if isinstance(tokens.get("radius"), dict) else None
     out["radius"] = radius if isinstance(radius, (int, float)) and not isinstance(radius, bool) else 4
-    sizes = typepage.scale_values((tokens.get("type") or {}).get("scale"))["sizes"]
+    typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+    sizes = typepage.scale_values(typ.get("scale"))["sizes"]
     body = sizes.get("body") if isinstance(sizes.get("body"), (int, float)) else 16
     h3 = sizes.get("h3") if isinstance(sizes.get("h3"), (int, float)) else 20
     out["sizes"] = [body, h3, round(body * 1.5)]
