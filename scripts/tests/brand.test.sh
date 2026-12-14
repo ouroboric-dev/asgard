@@ -744,6 +744,95 @@ use dm16; dmvalid; printf '# Example Studio\n' >"$C/README.md"; snap="$(git -C "
 check "design-md refuses a README with no description line" [ "$(cat "$C.dm.code")" = 2 ]
 check "naming it" [ "$(cat "$C.dm.out")" = "README.md: no description line under the title" ]
 check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm17; dmvalid; rm "$C/README.md"; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing README" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming it" [ "$(cat "$C.dm.out")" = "README.md: missing" ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# A present value that is not a finite number would crash the writer with a traceback; it is named on its own line
+# instead, and a bool is not a number either.
+use dm18; dmvalid; dmset 't["radius"]["sm"] = "4px"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a string-valued radius, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: radius.sm is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm19; dmvalid; dmset 't["type"]["fonts"]["body"]["weight"] = "bold"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a string-valued weight, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.fonts.body.weight is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm20; dmvalid; dmset 't["type"]["scale"]["sizes"]["small"] = "14px"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a string-valued scale size, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.scale.sizes.small is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm21; dmvalid; dmset 't["type"]["scale"]["lineHeight"]["body"] = "1.5px"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a string-valued line height, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.scale.lineHeight.body is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm22; dmvalid; dmset 't["space"][0] = "8px"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a string-valued spacing step, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: space[0] is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm23; dmvalid; dmset 't["radius"]["button"] = True'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a boolean radius, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: radius.button is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# A whole group that is missing or not an object is reported once, not one line per key; a present-but-null
+# languages or accepted says is null, matching space.
+use dm24; dmvalid; dmset 'del t["radius"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing radius group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: radius is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm25; dmvalid; dmset 'del t["type"]["scale"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a missing scale, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.scale is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm26; dmvalid; dmset 'del t["type"]["scale"]["sizes"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a missing sizes group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.scale.sizes is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm27; dmvalid; dmset 't["languages"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a null languages, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: languages is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm28; dmvalid; dmset 't["accepted"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a null accepted, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: accepted is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# The per-role shape is detected positively, as adopt does: a flat scale that has lost its sizes and its line
+# heights is not the per-role shape; it falls through to the group findings.
+use dm29; dmvalid; dmset 'del t["type"]["scale"]["sizes"]; del t["type"]["scale"]["lineHeight"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md does not call a flat scale without sizes the per-role shape" [ "$(cat "$C.dm.code")" = 2 ]
+check "naming both groups, once each" says_all "$C.dm.out" "type.scale.sizes is missing" "type.scale.lineHeight is missing"
+check "and nothing else" [ "$(wc -l <"$C.dm.out")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# An empty spacing list would write a spacing block with no items; it is refused.
+use dm30; dmvalid; dmset 't["space"] = []'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses an empty spacing, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: space is empty" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# A quote in the README title is escaped in the front matter it writes: a valid YAML double-quoted scalar.
+use dm31; dmvalid; printf '# The "Studio"\n\nA probe company.\n' >"$C/README.md"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md writes the design of a company whose title holds a quote" [ "$(cat "$C.dm.code")" = 0 ]
+check "escaping the name line" grep -qxF -- 'name: "The \"Studio\""' "$C/docs/7-branding/DESIGN.md"
+# The dispatch fallback, as adopt's: a host whose only python3 is outside the tools' 3.12/3.13 range still runs
+# design-md, through that python3.
+use dm32; dmvalid
+env -i PATH="$NEWPY" HOME="$HOME" XDG_CACHE_HOME="$T/empty" "$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md runs on a host whose python3 is outside the tools' range, instead of refusing" [ "$(cat "$C.dm.code")" = 0 ]
+check "and writes DESIGN.md" [ -f "$C/docs/7-branding/DESIGN.md" ]
 
 fi
 if shard fonts; then

@@ -6,6 +6,7 @@ description from the root README and the four groups brand-copy reads (colors, t
 sizes and leading come from the flat type scale, and each role's weight is the one chosen for it, never an entry of
 its shipped weights. Stdlib-only: it runs on any python3."""
 import json
+import math
 import os
 import sys
 
@@ -39,11 +40,19 @@ def step(findings, group, where, key):
         findings.append(f"{TOKENS}: {where}.{key} is null")
 
 
+def num(findings, where, value):
+    """One finding for a value the writer prints through n(): a finite int or float; a bool is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        findings.append(f"{TOKENS}: {where} is not a number")
+
+
 def findings_for(tokens):
     findings = []
     for key in ("languages", "accepted"):
-        if tokens.get(key) is None:
+        if key not in tokens:
             findings.append(f"{TOKENS}: {key} is missing")
+        elif tokens[key] is None:
+            findings.append(f"{TOKENS}: {key} is null")
         elif not isinstance(tokens[key], list):
             findings.append(f"{TOKENS}: {key} is not a list")
     for mode in ("light", "dark"):
@@ -55,22 +64,44 @@ def findings_for(tokens):
     else:
         fonts = type_.get("fonts")
         for role in ROLES:
+            role_font = fonts.get(role) if isinstance(fonts, dict) else None
             for field in ("family", "fallback", "weight"):
-                step(findings, fonts.get(role) if isinstance(fonts, dict) else None, f"type.fonts.{role}", field)
+                step(findings, role_font, f"type.fonts.{role}", field)
+            if isinstance(role_font, dict) and role_font.get("weight") is not None:
+                num(findings, f"type.fonts.{role}.weight", role_font["weight"])
         scale = type_.get("scale")
-        if isinstance(scale, dict) and "sizes" not in scale and "lineHeight" not in scale:
+        if not isinstance(scale, dict):
+            findings.append(f"{TOKENS}: type.scale is missing")
+        elif any(isinstance(value, dict) and "size" in value for value in scale.values()):
             findings.append(f"{TOKENS}: type.scale has the per-role shape; design-md reads the flat scale")
         else:
-            for key in SIZES:
-                step(findings, scale.get("sizes") if isinstance(scale, dict) else None, "type.scale.sizes", key)
-            for key in LEADING:
-                step(findings, scale.get("lineHeight") if isinstance(scale, dict) else None, "type.scale.lineHeight", key)
-    if tokens.get("space") is None:
+            for name, keys in (("sizes", SIZES), ("lineHeight", LEADING)):
+                group = scale.get(name)
+                if not isinstance(group, dict):
+                    findings.append(f"{TOKENS}: type.scale.{name} is missing")
+                    continue
+                for key in keys:
+                    step(findings, group, f"type.scale.{name}", key)
+                    if key in group and group[key] is not None:
+                        num(findings, f"type.scale.{name}.{key}", group[key])
+    space = tokens.get("space")
+    if space is None:
         findings.append(f"{TOKENS}: space is null" if "space" in tokens else f"{TOKENS}: space is missing")
-    elif not isinstance(tokens["space"], list):
+    elif not isinstance(space, list):
         findings.append(f"{TOKENS}: space is not a list")
-    for key in RADIUS:
-        step(findings, tokens.get("radius"), "radius", key)
+    elif not space:
+        findings.append(f"{TOKENS}: space is empty")
+    else:
+        for index, value in enumerate(space):
+            num(findings, f"space[{index}]", value)
+    radius = tokens.get("radius")
+    if not isinstance(radius, dict):
+        findings.append(f"{TOKENS}: radius is missing")
+    else:
+        for key in RADIUS:
+            step(findings, radius, "radius", key)
+            if key in radius and radius[key] is not None:
+                num(findings, f"radius.{key}", radius[key])
     for key in ELEVATION:
         step(findings, tokens.get("elevation"), "elevation", key)
     return findings
@@ -88,7 +119,7 @@ def document(tokens, name, description):
     sizes = tokens["type"]["scale"]["sizes"]
     leading = tokens["type"]["scale"]["lineHeight"]
     fonts = tokens["type"]["fonts"]
-    lines = ["---", f'name: "{name}"', f'description: "{description}"', "colors:"]
+    lines = ["---", f"name: {json.dumps(name)}", f"description: {json.dumps(description)}", "colors:"]
     for mode in ("light", "dark"):
         lines.append(f"  {mode}:")
         for key in COLOURS:
