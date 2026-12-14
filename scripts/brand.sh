@@ -177,5 +177,11 @@ case "$cmd" in
     [ -n "$PY" ] || PY=python3
     command -v "$PY" >/dev/null || die "adopt needs Python; install python3, python3.12 or python3.13"
     exec "$PY" -I -B "$LIB/adopt.py" "$1" ;;
-  *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR" ;;
+  design-md)
+    [ $# -eq 1 ] || die "usage: brand.sh design-md DIR"
+    # designmd.py is stdlib-only: it runs on any python3, so a host outside the tools' 3.12/3.13 range is not refused.
+    [ -n "$PY" ] || PY=python3
+    command -v "$PY" >/dev/null || die "design-md needs Python; install python3, python3.12 or python3.13"
+    exec "$PY" -I -B "$LIB/designmd.py" "$1" ;;
+  *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR | design-md DIR" ;;
 esac
