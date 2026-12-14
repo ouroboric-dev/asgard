@@ -827,6 +827,70 @@ use dm31; dmvalid; printf '# The "Studio"\n\nA probe company.\n' >"$C/README.md"
 "$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
 check "design-md writes the design of a company whose title holds a quote" [ "$(cat "$C.dm.code")" = 0 ]
 check "escaping the name line" grep -qxF -- 'name: "The \"Studio\""' "$C/docs/7-branding/DESIGN.md"
+# A quote in a token value is escaped the same way in the front matter it writes: every hand-quoted scalar (a colour,
+# a family, a fallback) goes through the same escape as the name and the description, not a raw interpolation.
+use dm33; dmvalid; dmset 't["type"]["fonts"]["heading"]["family"] = "Head\"ing"'
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md writes the design of a company whose family holds a quote" [ "$(cat "$C.dm.code")" = 0 ]
+check "escaping the family line" grep -qxF -- '    family: "Head\"ing"' "$C/docs/7-branding/DESIGN.md"
+use dm34; dmvalid; dmset 't["dark"]["accent"] = "#6E\"A8FE"; t["type"]["fonts"]["body"]["fallback"] = "ser\"if"'
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md writes the design of a company whose colour and fallback hold quotes" [ "$(cat "$C.dm.code")" = 0 ]
+check "escaping the colour line" grep -qxF -- '    accent: "#6E\"A8FE"' "$C/docs/7-branding/DESIGN.md"
+check "escaping the fallback line" grep -qxF -- '    fallback: "ser\"if"' "$C/docs/7-branding/DESIGN.md"
+# An integer too large for a float would overflow math.isfinite with a traceback: a named finding instead.
+use dm35; dmvalid; dmset 't["radius"]["sm"] = 10**400'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a radius too large for a float, naming it" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: radius.sm is not a number" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+# A whole group (a colour mode, the fonts, the elevation) that is missing is reported once, not one line per key; a
+# present-but-null one says is null; a value of the wrong shape is named instead of crashing.
+use dm36; dmvalid; dmset 'del t["light"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "design-md refuses a missing light group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: light is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm37; dmvalid; dmset 'del t["dark"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a missing dark group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: dark is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm38; dmvalid; dmset 'del t["type"]["fonts"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a missing fonts group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.fonts is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm39; dmvalid; dmset 'del t["elevation"]'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a missing elevation group, naming it once" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: elevation is missing" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm40; dmvalid; dmset 't["light"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a null light group, naming it null" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: light is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm41; dmvalid; dmset 't["dark"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a null dark group, naming it null" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: dark is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm42; dmvalid; dmset 't["type"]["fonts"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a null fonts group, naming it null" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: type.fonts is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm43; dmvalid; dmset 't["elevation"] = None'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a null elevation group, naming it null" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: elevation is null" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
+use dm44; dmvalid; dmset 't["elevation"] = "card"'; snap="$(git -C "$C" status --porcelain)"
+"$BRAND" design-md "$C" >"$C.dm.out" 2>&1; echo $? >"$C.dm.code"
+check "and a wrong-shape elevation group, naming it instead of crashing" [ "$(cat "$C.dm.out")" = "docs/7-branding/identity/tokens.json: elevation is not an object" ]
+check "with code 2" [ "$(cat "$C.dm.code")" = 2 ]
+check "and writes nothing" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
 # The dispatch fallback, as adopt's: a host whose only python3 is outside the tools' 3.12/3.13 range still runs
 # design-md, through that python3.
 use dm32; dmvalid

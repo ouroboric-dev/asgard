@@ -40,9 +40,30 @@ def step(findings, group, where, key):
         findings.append(f"{TOKENS}: {where}.{key} is null")
 
 
+def group(findings, doc, key, where):
+    """One finding for a group the writer steps into: missing, null, or a value that is not an object. Returns the
+    object when it stands, so its keys are stepped; otherwise None."""
+    if key not in doc:
+        findings.append(f"{TOKENS}: {where} is missing")
+    elif doc[key] is None:
+        findings.append(f"{TOKENS}: {where} is null")
+    elif not isinstance(doc[key], dict):
+        findings.append(f"{TOKENS}: {where} is not an object")
+    else:
+        return doc[key]
+
+
 def num(findings, where, value):
-    """One finding for a value the writer prints through n(): a finite int or float; a bool is not a number."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    """One finding for a value the writer prints through n(): a finite int or float; a bool is not a number, and
+    neither is an int too large for a float, where math.isfinite would overflow."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        findings.append(f"{TOKENS}: {where} is not a number")
+        return
+    try:
+        finite = math.isfinite(value)
+    except OverflowError:
+        finite = False
+    if not finite:
         findings.append(f"{TOKENS}: {where} is not a number")
 
 
@@ -56,19 +77,22 @@ def findings_for(tokens):
         elif not isinstance(tokens[key], list):
             findings.append(f"{TOKENS}: {key} is not a list")
     for mode in ("light", "dark"):
-        for key in COLOURS:
-            step(findings, tokens.get(mode), mode, key)
+        mode_group = group(findings, tokens, mode, mode)
+        if mode_group is not None:
+            for key in COLOURS:
+                step(findings, mode_group, mode, key)
     type_ = tokens.get("type")
     if not isinstance(type_, dict):
         findings.append(f"{TOKENS}: type is missing")
     else:
-        fonts = type_.get("fonts")
-        for role in ROLES:
-            role_font = fonts.get(role) if isinstance(fonts, dict) else None
-            for field in ("family", "fallback", "weight"):
-                step(findings, role_font, f"type.fonts.{role}", field)
-            if isinstance(role_font, dict) and role_font.get("weight") is not None:
-                num(findings, f"type.fonts.{role}.weight", role_font["weight"])
+        fonts = group(findings, type_, "fonts", "type.fonts")
+        if fonts is not None:
+            for role in ROLES:
+                role_font = fonts.get(role)
+                for field in ("family", "fallback", "weight"):
+                    step(findings, role_font, f"type.fonts.{role}", field)
+                if isinstance(role_font, dict) and role_font.get("weight") is not None:
+                    num(findings, f"type.fonts.{role}.weight", role_font["weight"])
         scale = type_.get("scale")
         if not isinstance(scale, dict):
             findings.append(f"{TOKENS}: type.scale is missing")
@@ -76,14 +100,14 @@ def findings_for(tokens):
             findings.append(f"{TOKENS}: type.scale has the per-role shape; design-md reads the flat scale")
         else:
             for name, keys in (("sizes", SIZES), ("lineHeight", LEADING)):
-                group = scale.get(name)
-                if not isinstance(group, dict):
+                subgroup = scale.get(name)
+                if not isinstance(subgroup, dict):
                     findings.append(f"{TOKENS}: type.scale.{name} is missing")
                     continue
                 for key in keys:
-                    step(findings, group, f"type.scale.{name}", key)
-                    if key in group and group[key] is not None:
-                        num(findings, f"type.scale.{name}.{key}", group[key])
+                    step(findings, subgroup, f"type.scale.{name}", key)
+                    if key in subgroup and subgroup[key] is not None:
+                        num(findings, f"type.scale.{name}.{key}", subgroup[key])
     space = tokens.get("space")
     if space is None:
         findings.append(f"{TOKENS}: space is null" if "space" in tokens else f"{TOKENS}: space is missing")
@@ -102,8 +126,10 @@ def findings_for(tokens):
             step(findings, radius, "radius", key)
             if key in radius and radius[key] is not None:
                 num(findings, f"radius.{key}", radius[key])
-    for key in ELEVATION:
-        step(findings, tokens.get("elevation"), "elevation", key)
+    elevation = group(findings, tokens, "elevation", "elevation")
+    if elevation is not None:
+        for key in ELEVATION:
+            step(findings, elevation, "elevation", key)
     return findings
 
 
@@ -123,13 +149,13 @@ def document(tokens, name, description):
     for mode in ("light", "dark"):
         lines.append(f"  {mode}:")
         for key in COLOURS:
-            lines.append(f'    {key}: "{tokens[mode][key]}"')
+            lines.append(f"    {key}: {json.dumps(tokens[mode][key])}")
     lines.append("typography:")
     for role in ROLES:
         size_key, lead_key = SCALE_FOR[role]
         lines.append(f"  {role}:")
-        lines.append(f'    family: "{fonts[role]["family"]}"')
-        lines.append(f'    fallback: "{fonts[role]["fallback"]}"')
+        lines.append(f"    family: {json.dumps(fonts[role]['family'])}")
+        lines.append(f"    fallback: {json.dumps(fonts[role]['fallback'])}")
         lines.append(f"    size: {n(sizes[size_key])}")
         lines.append(f"    weight: {n(fonts[role]['weight'])}")
         lines.append(f"    leading: {n(leading[lead_key])}")
