@@ -480,14 +480,14 @@ def foundations():
         for mode in ("light", "dark"):
             palette = tokens.get(mode) or {}
             fg = palette.get(role)
-            for bg in ("bg", "surface"):
-                other = palette.get(bg)
+            for fill in ("bg", "surface", "accent", "on-accent", "ok", "warn", "crit"):
+                other = palette.get(fill)
                 if not all(isinstance(v, str) and HEX.match(v) for v in (fg, other)):
                     continue
                 r = ratio(fg, other)
                 if r < MIN_FOCUS_CONTRAST:
-                    judge(tokens, f"focus:{mode}:{bg}", f"{fg.upper()}/{other.upper()}",
-                          f"{mode}: the focus colour {role} on {bg} is {shown(r)}, under the minimum "
+                    judge(tokens, f"focus:{mode}:{fill}", f"{fg.upper()}/{other.upper()}",
+                          f"{mode}: the focus colour {role} on {fill} is {shown(r)}, under the minimum "
                           f"{MIN_FOCUS_CONTRAST:g}:1", findings, report)
     for line in report:
         print(line)
