@@ -1229,10 +1229,10 @@ check "its licence read from the archive's licence file, with that file's hash" 
 check "or from a licence file pinned beside the archive, for a set whose archive has none" \
   fx json "$T/icon-sets.json" 'd["sets"][4]["licence"]["url"].endswith("solidone-LICENSE") and d["sets"][4]["licence"]["spdx"] == "MIT"'
 check "each style with the icons the archive holds and the grid its icons are drawn on" \
-  fx json "$T/icon-sets.json" 'd["sets"][0]["styles"]["outline"]["icons"] == 28 and d["sets"][0]["styles"]["outline"]["viewBox"] == "0 0 24 24" and sorted(d["sets"][0]["styles"]) == ["filled", "outline"]'
+  fx json "$T/icon-sets.json" 'd["sets"][0]["styles"]["outline"]["icons"] == 33 and d["sets"][0]["styles"]["outline"]["viewBox"] == "0 0 24 24" and sorted(d["sets"][0]["styles"]) == ["filled", "outline"]'
 check "the set's own name for an icon of the minimum list is kept" fx json "$T/icon-sets.json" 'd["sets"][0]["names"]["close"] == "x"'
 check "the minimum list and the twelve icons of the taste page travel with the list" \
-  fx json "$T/icon-sets.json" 'len(d["minimum"]) == 27 and "eye-off" in d["minimum"] and len(d["taste"]) == 12 and set(d["taste"]) <= set(d["minimum"])'
+  fx json "$T/icon-sets.json" 'len(d["minimum"]) == 32 and {"minus", "fit", "monitor", "pause", "file"} <= set(d["minimum"]) and "eye-off" in d["minimum"] and len(d["taste"]) == 12 and set(d["taste"]) <= set(d["minimum"])'
 check "the review table shows each set's group, tier, licence and styles" says "$T/pinicons.out" "| line | start | Line One | MIT | 1.0.0 | filled, outline |"
 pinicons "$ILIB/source-bad.json" "$T/icon-sets-bad.json"
 check "a source with a refused set exits 1" picode 1
@@ -1297,7 +1297,9 @@ check "the depth page passes the page check" check_page "$IDEPTH"
 check "it opens only the groups she liked, with the sets held back there" \
   fx page "$IDEPTH" 'sorted(s["id"] for s in d["sets"]) == ["lineone", "linetwo", "roundone", "roundtwo"]'
 check "every set shows every icon of the minimum list, in each of its styles" \
-  fx page "$IDEPTH" 'all(sorted(s["icons"]) == sorted(s["styles"]) and all(len(v) == 27 for v in s["icons"].values()) for s in d["sets"])'
+  fx page "$IDEPTH" 'all(sorted(s["icons"]) == sorted(s["styles"]) and all(len(v) == 32 for v in s["icons"].values()) for s in d["sets"])'
+check "every set draws the tool minimum too: minus, fit, monitor, pause, file (B-467)" \
+  fx page "$IDEPTH" 'all(all({"minus", "fit", "monitor", "pause", "file"} <= set(v) for v in s["icons"].values()) for s in d["sets"])'
 check "the sets she liked come first" fx page "$IDEPTH" '[s["id"] for s in d["sets"]][:2] == ["lineone", "roundone"]'
 check "a style the set lacks cannot be chosen: it is offered but disabled" \
   fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=linetwo]").click(); return document.querySelector("input[name=icon-style][value=filled]").disabled && document.querySelector("input[name=icon-style][value=outline]").checked; })()'
@@ -1351,7 +1353,9 @@ svgs_in() { find "$1" -maxdepth 1 -name '*.svg' | wc -l; }
 icon_check_passes() { (cd "$1" && python3 .ouroboric/checks/brand.py icons >"$1.ic.out" 2>&1) || { cat "$1.ic.out"; return 1; }; }
 icfetch "$C" linetwo
 check "icons-fetch copies a catalogue set into the company's identity" ifcode 0
-check "only the minimum list: 27 icons, not the whole set" [ "$(svgs_in "$ICD")" -eq 27 ]
+check "only the minimum list: 32 icons, not the whole set" [ "$(svgs_in "$ICD")" -eq 32 ]
+# shellcheck disable=SC2016
+check "and the tool minimum rides along: minus, fit, monitor, pause, file (B-467)" bash -c 'for n in minus fit monitor pause file; do [ -f "$1/$n.svg" ] || exit 1; done' _ "$ICD"
 check "with the set's licence file" says "$ICD/LICENSE" "Permission to use, copy, modify"
 check "each icon cleaned to take the text colour: the set's fixed colour is gone" lacks_text "$ICD/heart.svg" "#141B34"
 check "tokens.json records the set, its release, style, licence and source" \
@@ -1365,7 +1369,7 @@ printf '{"step": "icons", "choice": {"icon-set": "lineone", "icon-style": "fille
 icfetch "$C" lineone
 check "a second fetch replaces the set, in the style she saved" ifcode 0
 check "the icons are named by the minimum list, not by the set's own names" test -f "$ICD/close.svg"
-check "still only the minimum list" [ "$(svgs_in "$ICD")" -eq 27 ]
+check "still only the minimum list" [ "$(svgs_in "$ICD")" -eq 32 ]
 check "tokens.json follows" fx json "$TK" 'd["icons"]["set"] == "lineone" and d["icons"]["style"] == "filled" and d["components"]["icons"] == "filled" and d["icons"]["licence"] == "MIT"'
 check "and the icon check passes" icon_check_passes "$C"
 icadd "$C" camera
