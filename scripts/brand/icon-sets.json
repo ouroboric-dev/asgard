@@ -26,7 +26,12 @@
     "calendar",
     "star",
     "alert",
-    "info"
+    "info",
+    "minus",
+    "fit",
+    "monitor",
+    "pause",
+    "file"
   ],
   "taste": [
     "check",
@@ -72,7 +77,8 @@
         "trash": "trash-2",
         "close": "x",
         "share": "share-2",
-        "alert": "triangle-alert"
+        "alert": "triangle-alert",
+        "fit": "maximize"
       },
       "archive": {
         "url": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.89.0.tgz",
@@ -108,7 +114,10 @@
         "close": "x",
         "image": "photo",
         "alert": "alert-triangle",
-        "info": "info-circle"
+        "info": "info-circle",
+        "fit": "maximize",
+        "monitor": "device-desktop",
+        "pause": "player-pause"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@tabler/icons/-/icons-3.57.0.tgz",
@@ -150,7 +159,10 @@
         "image": "media-image",
         "share": "share-android",
         "alert": "warning-triangle",
-        "info": "info-circle"
+        "info": "info-circle",
+        "fit": "maximize",
+        "monitor": "computer",
+        "file": "page"
       },
       "archive": {
         "url": "https://registry.npmjs.org/iconoir/-/iconoir-7.12.2.tgz",
@@ -193,7 +205,9 @@
         "settings": "gear",
         "share": "share-network",
         "calendar": "calendar-blank",
-        "alert": "warning"
+        "alert": "warning",
+        "fit": "corners-out",
+        "monitor": "desktop"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@phosphor-icons/core/-/core-2.1.1.tgz",
@@ -252,7 +266,9 @@
         "share": "share-08",
         "calendar": "calendar-03",
         "alert": "alert-02",
-        "info": "information-circle"
+        "info": "information-circle",
+        "fit": "fullscreen",
+        "file": "file-01"
       },
       "archive": {
         "url": "https://github.com/hugeicons/hugeicons/archive/2ecd7f44418c84c75d9d21b4d08a91c6f8b8bf4c.zip",
@@ -291,7 +307,9 @@
         "settings": "settings-3",
         "image": "pic",
         "share": "share-2",
-        "info": "information"
+        "info": "information",
+        "minus": "subtract",
+        "fit": "fullscreen"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@mingcute/svg/-/svg-3.1.0.tgz",
@@ -336,7 +354,11 @@
         "user": "person",
         "share": "share-social",
         "alert": "warning",
-        "info": "information-circle"
+        "info": "information-circle",
+        "minus": "remove",
+        "fit": "expand",
+        "monitor": "desktop",
+        "file": "document"
       },
       "archive": {
         "url": "https://registry.npmjs.org/ionicons/-/ionicons-8.1.1.tgz",
@@ -384,7 +406,10 @@
         "chevron-down": "keyboard_arrow_down",
         "user": "person",
         "calendar": "calendar_today",
-        "alert": "warning"
+        "alert": "warning",
+        "minus": "remove",
+        "fit": "expand",
+        "file": "description"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@material-symbols/svg-400/-/svg-400-0.50.0.tgz",
@@ -435,7 +460,11 @@
         "chevron-right": "chevron_right",
         "chevron-down": "chevron_down",
         "user": "person",
-        "alert": "warning"
+        "alert": "warning",
+        "minus": "subtract",
+        "fit": "full_screen_maximize",
+        "monitor": "desktop",
+        "file": "document"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@fluentui/svg-icons/-/svg-icons-1.1.348.tgz",
@@ -483,7 +512,11 @@
         "chevron-right": "chevron--right",
         "chevron-down": "chevron--down",
         "alert": "warning",
-        "info": "information"
+        "info": "information",
+        "minus": "subtract",
+        "fit": "maximize",
+        "monitor": "screen",
+        "file": "document"
       },
       "archive": {
         "url": "https://registry.npmjs.org/@carbon/icons/-/icons-11.93.0.tgz",

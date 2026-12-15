@@ -63,7 +63,7 @@ LIMITS = ("personal use", "non-commercial", "noncommercial", "demo", "trial", "e
 # text, and the words that, in a prohibition, limit where the icons may be used.
 ICON_MINIMUM = ("check", "lock", "sun", "moon", "heart", "trash", "pencil", "upload", "download", "eye", "eye-off", "search",
                 "menu", "close", "plus", "chevron-left", "chevron-right", "chevron-down", "user", "settings", "image", "link",
-                "share", "calendar", "star", "alert", "info")
+                "share", "calendar", "star", "alert", "info", "minus", "fit", "monitor", "pause", "file")
 ICON_KNOWN = {
     "MIT": ("permission is hereby granted, free of charge, to any person obtaining a copy",
             "the above copyright notice and this permission notice shall be included"),

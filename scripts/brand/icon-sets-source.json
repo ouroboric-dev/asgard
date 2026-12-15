@@ -50,7 +50,8 @@
         "trash": "trash-2",
         "close": "x",
         "share": "share-2",
-        "alert": "triangle-alert"
+        "alert": "triangle-alert",
+        "fit": "maximize"
       },
       "note": "The common modern line set: a 2 px stroke with round ends on a 24 px grid, large and very active. Outline only."
     },
@@ -73,7 +74,10 @@
         "close": "x",
         "image": "photo",
         "alert": "alert-triangle",
-        "info": "info-circle"
+        "info": "info-circle",
+        "fit": "maximize",
+        "monitor": "device-desktop",
+        "pause": "player-pause"
       },
       "note": "The largest line set, close to Lucide in look, so a growing product rarely runs out. Its filled style lacks icons of the minimum list."
     },
@@ -104,7 +108,10 @@
         "image": "media-image",
         "share": "share-android",
         "alert": "warning-triangle",
-        "info": "info-circle"
+        "info": "info-circle",
+        "fit": "maximize",
+        "monitor": "computer",
+        "file": "page"
       },
       "note": "The light, airy line set: a thinner 1.5 px stroke that suits quiet, editorial brands."
     },
@@ -137,7 +144,9 @@
         "settings": "gear",
         "share": "share-network",
         "calendar": "calendar-blank",
-        "alert": "warning"
+        "alert": "warning",
+        "fit": "corners-out",
+        "monitor": "desktop"
       },
       "note": "Friendly geometry in six matched weights, from thin to bold, with a filled one. Its icons have not grown since 2024."
     },
@@ -180,7 +189,9 @@
         "share": "share-08",
         "calendar": "calendar-03",
         "alert": "alert-02",
-        "info": "information-circle"
+        "info": "information-circle",
+        "fit": "fullscreen",
+        "file": "file-01"
       },
       "note": "A very large, soft line set with a 1.5 px rounded stroke, warmer than Lucide at the same size. The free icons only, pinned at one commit of the repository."
     },
@@ -209,7 +220,9 @@
         "settings": "settings-3",
         "image": "pic",
         "share": "share-2",
-        "info": "information"
+        "info": "information",
+        "minus": "subtract",
+        "fit": "fullscreen"
       },
       "note": "The friendliest look: soft, rounded shapes in matching line and filled pairs."
     },
@@ -239,7 +252,11 @@
         "user": "person",
         "share": "share-social",
         "alert": "warning",
-        "info": "information-circle"
+        "info": "information-circle",
+        "minus": "remove",
+        "fit": "expand",
+        "monitor": "desktop",
+        "file": "document"
       },
       "note": "A smaller set with a familiar mobile feel: every icon in outline and filled. Niche icons may be missing."
     },
@@ -272,7 +289,10 @@
         "chevron-down": "keyboard_arrow_down",
         "user": "person",
         "calendar": "calendar_today",
-        "alert": "warning"
+        "alert": "warning",
+        "minus": "remove",
+        "fit": "expand",
+        "file": "description"
       },
       "note": "Google's system set, very complete and recognisable, at weight 400 in the outlined shapes, empty or filled."
     },
@@ -308,7 +328,11 @@
         "chevron-right": "chevron_right",
         "chevron-down": "chevron_down",
         "user": "person",
-        "alert": "warning"
+        "alert": "warning",
+        "minus": "subtract",
+        "fit": "full_screen_maximize",
+        "monitor": "desktop",
+        "file": "document"
       },
       "note": "Microsoft's system set, drawn by hand for each size, so icons stay crisp in dense screens. Its package holds no licence file: the licence is pinned from the repository."
     },
@@ -340,7 +364,11 @@
         "chevron-right": "chevron--right",
         "chevron-down": "chevron--down",
         "alert": "warning",
-        "info": "information"
+        "info": "information",
+        "minus": "subtract",
+        "fit": "maximize",
+        "monitor": "screen",
+        "file": "document"
       },
       "note": "IBM's sharp, engineered set on a 32 px grid, in one style. It suits technical and data-heavy products."
     }

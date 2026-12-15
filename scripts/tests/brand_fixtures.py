@@ -334,7 +334,7 @@ def states(path, selector, reduce):
 
 MINIMUM = ("check", "lock", "sun", "moon", "heart", "trash", "pencil", "upload", "download", "eye", "eye-off", "search", "menu",
            "close", "plus", "chevron-left", "chevron-right", "chevron-down", "user", "settings", "image", "link", "share",
-           "calendar", "star", "alert", "info")
+           "calendar", "star", "alert", "info", "minus", "fit", "monitor", "pause", "file")
 TASTE = ["check", "close", "plus", "search", "menu", "user", "heart", "star", "sun", "moon", "trash", "settings"]
 MIT = ("MIT License\n\nCopyright (c) 2026 Example Icons\n\nPermission is hereby granted, free of charge, to any person obtaining a "
        "copy of this software and associated documentation files (the \"Software\"), to deal in the Software without "
