@@ -8,7 +8,9 @@
 cleans each icon to take the text colour, and writes them as identity/icons/<name>.svg, named as the minimum list names
 them, with the licence file as LICENSE. The style is the one the founder saved on the icons page for this set, else
 `components.icons` when the set has it, else outline. It then writes the set into tokens.json's `icons` and sets
-`components.icons` to the style. Icons added earlier with `add` are kept when the new set has them. Nothing is written
+`components.icons` to the style: the known `icons` keys are updated in place rather than replacing the entry, so
+keys a person added inside `icons` survive, and tokens.json is written back at the file's own indentation (B-469).
+Icons added earlier with `add` are kept when the new set has them. Nothing is written
 until every icon has been read. A paid or own set is copied in by a person: the tools fetch only the catalogue's sets.
 
 `add` files its icon under the role the founder gives, reading the set's own name for that role (the third argument
@@ -45,9 +47,23 @@ def load_tokens(company):
         raise icons.Refused(f"cannot read {IDENTITY}/tokens.json ({e})")
 
 
-def write_tokens(company, tokens):
+def file_indent(company):
+    """The indentation tokens.json was written at: the first nested line's leading whitespace (spaces or a tab), else 2."""
+    try:
+        with open(tokens_path(company), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return 2
+    for line in lines:
+        if line.strip() and not line.startswith("{"):
+            stripped = line.lstrip(" \t")
+            return line[:len(line) - len(stripped)] or 2
+    return 2
+
+
+def write_tokens(company, tokens, indent=2):
     with open(tokens_path(company), "w", encoding="utf-8") as fh:
-        json.dump(tokens, fh, indent=2, ensure_ascii=False)
+        json.dump(tokens, fh, indent=indent, ensure_ascii=False)
         fh.write("\n")
 
 
@@ -152,10 +168,11 @@ def fetch(company, set_id, style=None):
     files["LICENSE"] = licence_text(entry, arc)
     write_icons(folder, files, replace=True)
     write_roles(folder, kept)
-    tokens["icons"] = {"set": entry["id"], "path": "open", "version": entry["version"], "style": style, "files": FOLDER,
-                       "licence": entry["licence"]["spdx"], "source": entry["source"]}
+    known = {"set": entry["id"], "path": "open", "version": entry["version"], "style": style, "files": FOLDER,
+             "licence": entry["licence"]["spdx"], "source": entry["source"]}
+    tokens["icons"] = {**current, **known}
     tokens.setdefault("components", {})["icons"] = style
-    write_tokens(company, tokens)
+    write_tokens(company, tokens, file_indent(company))
     print(f"{entry['name']} {entry['version']}, {style}: {len(files) - 1} icons and the licence ({entry['licence']['spdx']}) "
           f"are in {IDENTITY}/{FOLDER}/; tokens.json names the set"
           + (f" (it replaced {current.get('set')})" if current.get("set") and current.get("set") != entry["id"] else ""))
