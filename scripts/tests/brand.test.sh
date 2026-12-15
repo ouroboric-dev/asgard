@@ -1399,6 +1399,48 @@ check "a fetch of another set keeps the added icon under its role name (B-468)" 
 check "and the role map follows the kept extras" fx json "$ICD/roles.json" 'd == {"camera": "camera", "view": "camera"}'
 icadd "$C" view camera
 check "the same role added in a second set ends under the one role name (B-468)" iacode 0
+python3 - "$TK" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["icons"]["sizes"] = {"small": 16}
+d["x-company-note"] = "written by hand"
+open(p, "w").write(json.dumps(d, indent=4) + "\n")
+PY
+# shellcheck disable=SC2329
+indent_of() { python3 - "$TK" <<'PY'
+import sys
+for l in open(sys.argv[1]).read().splitlines():
+    if l.strip() and not l.startswith("{"):
+        print(len(l) - len(l.lstrip()))
+        break
+PY
+}
+# shellcheck disable=SC2329
+rest_matches() { python3 - "$TK" "$C.b469rest.json" <<'PY'
+import json, sys
+def rest(p):
+    d = json.load(open(p))
+    for k in ("set", "path", "version", "style", "files", "licence", "source"):
+        d["icons"].pop(k, None)
+    d["components"].pop("icons", None)
+    return d
+sys.exit(0 if rest(sys.argv[1]) == rest(sys.argv[2]) else 1)
+PY
+}
+python3 - "$TK" "$C.b469rest.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for k in ("set", "path", "version", "style", "files", "licence", "source"):
+    d["icons"].pop(k, None)
+d["components"].pop("icons", None)
+json.dump(d, open(sys.argv[2], "w"), sort_keys=True)
+PY
+icfetch "$C" roundone
+check "a second fetch keeps a person's key inside icons (B-469)" fx json "$TK" 'd["icons"].get("sizes") == {"small": 16}'
+check "and a hand-written top-level key (B-469)" fx json "$TK" 'd.get("x-company-note") == "written by hand"'
+check "and writes back at the file's own indentation (B-469)" [ "$(indent_of)" -eq 4 ]
+check "fetching twice changes nothing but its two keys (B-469)" rest_matches
 icfetch "$C" nosuchset
 check "a set that is not in the catalogue is refused" ifcode 2
 python3 - "$T/icon-sets.json" "$T/icon-sets-badpin.json" <<'PY'
