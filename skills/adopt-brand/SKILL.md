@@ -1,0 +1,125 @@
+---
+name: adopt-brand
+description: >
+  Adopt a foreign brand into Asgard shape: inventory a brand Asgard did not
+  create, map every field to its proposed Asgard value with its source
+  verbatim, and prepare proposed defaults in staging only. Use when the user
+  says "adopt this brand" of a brand Asgard did not create, or asks to bring
+  an existing outside brand into the Asgard brand flow.
+---
+
+# Adopt a foreign brand
+
+This skill prepares proposed defaults for a foreign brand. It does not apply
+them. The founder then runs the full flow and can reselect everything.
+
+## The two paths
+
+- **Asgard-native companies stay script-led.** A company Asgard created keeps
+  using `brand.sh adopt`; there is no inventory here. Gaps in that path are
+  raised for the owner case by case, not worked around by this skill.
+- **Foreign brands use this skill.** A brand Asgard did not create is
+  inventoried and mapped below, in a staging copy only, and then handed to
+  the founder's full flow.
+
+## Inventory (read-only)
+
+Read the brand as it is. Do not write to it while inventorying.
+
+| Asgard field / decision | Source |
+| --- | --- |
+| Palette | `tokens.json` `light.*` / `dark.*`, verbatim |
+| Font families and weights | `type.fonts.<role>` |
+| Font licence | `type.licence` |
+| Type sizes and leading | `type.scale.<step>.size\|leading\|role\|weight` |
+| Space, radius, elevation, motion, focus, target, breakpoints | The same-named keys in `tokens.json`, verbatim |
+| Icons held | `identity/icons/*.svg` stems vs `scripts/brand/icon-sets.json` `minimum`; also the tokens `icons` entry and `icon-sizes` |
+| Logo | `identity/logo/` listing, plus the Files table in `identity/logo/README.md` (`logo/README.md`) |
+| Readiness | Read-only `brand.py readiness\|foundations\|icons\|contrast` run against the brand — never `tokens --write` |
+
+### Expected sets
+
+Name these sets explicitly whenever a row is missing or extra:
+
+- Palette `COLOURS` (template `brand.py` line 38): `bg`, `surface`, `border`,
+  `text`, `muted`, `accent`, `accent-text`, `on-accent`, `ok`, `warn`, `crit`.
+  A `COLOURS` role missing from `light.*` or `dark.*` becomes a question row;
+  never invent a colour for it.
+- Flat type sizes `SIZES` (template `brand.py` lines 396-397): `small`, `body`,
+  `h3`, `h2`, `h1`, `display`.
+- Flat leadings `LEADINGS` (template `brand.py` lines 396-397): `body`,
+  `heading`, `display`.
+
+Source steps not in `SIZES` and flat keys with no source step become question
+rows. Extra font roles and missing palette roles become questions too, never
+silently dropped. The expected font roles are `wordmark`, `display`,
+`heading`, `body`, `ui` (from `type.fonts.<role>`); any other role in the
+source is a question row.
+
+## Mapping output
+
+One row per decision:
+
+| Proposed Asgard-shape value | Source path | Source value verbatim | Derivation rule | Status |
+| --- | --- | --- | --- | --- |
+| e.g. `light.bg` | `tokens.json` `light.bg` | the exact value in the file | verbatim | `verbatim` |
+
+Status is one of `verbatim`, `derived`, or `question`. Every decision gets a
+row, including the ones that become questions — a question row still shows
+its source path and source value verbatim, with the proposed value `null`
+where no value can be derived.
+
+### Derivation rules
+
+- `px`: a `rem` size converts as `rem` × 16; a `px` size is taken as-is; a
+  plain number is taken as-is. Anything else (e.g. `em`, a colour, a keyword)
+  becomes `null` plus a question row.
+- Flat-scale proposal, following `scripts/brand/typepage.py` `scale_values`
+  exactly: for a role-shaped scale, base = null and ratio = null. Those stay
+  None, and nothing is invented. In particular:
+  - `base` = null for role-shaped scales — this is a question for the founder
+    on the page.
+  - `ratio` = null for role-shaped scales.
+  - `sizes[step]` = px(size), only for steps in `SIZES` (source:
+    `type.scale.<step>.size`).
+  - `lineHeight.body` = `scale.body.leading` (source:
+    `type.scale.body.leading`).
+- Same-named foundation keys (`space`, `radius`, `elevation`, `motion`,
+  `focus`, `target`, `breakpoints`) and palette values are `verbatim`.
+- Ambiguity is always a question, not a default: icon-name mismatches between
+  the held `identity/icons/*.svg` stems and the `minimum` list, `em` sizes,
+  and extra keys such as `target-touch` all become question rows.
+
+## Guardrails
+
+- Prepared defaults live only in a staging copy or worktree. Never write the
+  real brand from this skill.
+- Never rename or delete brand files, regenerate canonical CSS, or create an
+  adapter or manifest for the foreign brand.
+- Never write `accepted[]` exceptions, and never act `--by` the founder.
+  Only the founder approves an exception, on a page, recording the check id,
+  the value, her reason, her name, and the date.
+- Readiness checks are read-only: `brand.py readiness|foundations|icons|contrast`
+  against the brand, never `brand.py tokens --write`.
+
+## After the inventory: the founder reselects
+
+Hand the staging copy to the founder. She runs the full flow and can
+reselect everything; the prepared defaults are proposals she may overturn on
+any page:
+
+- `brand.sh serve` — serve the choice pages so her choices are saved.
+- `brand.sh check-page DIR PAGE` — check a choice page before relying on it.
+- `brand.sh logo-prep` and `brand.sh logo-proposals` — the logo.
+- `brand.sh palette-page` — the palette.
+- `brand.sh type-page` — the type, including the `base` = null question.
+- `brand.sh foundations-page` — space, radius, elevation, motion, focus,
+  target, and breakpoints.
+- `brand.sh icons-page` — the icon set.
+- `brand.sh playground` and `brand.sh playground-apply` — the assembled
+  system, applied only as she directs.
+- The brand stop, where she approves the brand.
+
+Stop after preparing the proposed defaults in staging and the mapping rows.
+Applying the brand, converting its files, and creating any adapter or
+manifest are out of scope for this skill.
