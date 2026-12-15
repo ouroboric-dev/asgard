@@ -1467,9 +1467,11 @@ PORT="$(fx freeport)"; BASEURL="http://127.0.0.1:$PORT"
 SERVER=$!
 for _ in $(seq 1 50); do grep -q "127.0.0.1" "$C.serve.out" 2>/dev/null && break; sleep 0.2; done
 # shellcheck disable=SC2329
-status_is() { [ "$(fx http "${@:2}" | head -1)" = "$1" ]; }
+# Both helpers consume the whole response: under pipefail an early-closed pipe (`head -1`, `grep -q`) breaks the
+# writer's pipe and fails the check on a match.
+status_is() { [ "$(fx http "${@:2}" | sed -n '1p')" = "$1" ]; }
 # shellcheck disable=SC2329
-body_has() { fx http GET "$1" | grep -q -- "$2"; }
+body_has() { fx http GET "$1" | grep -- "$2" >/dev/null; }
 # shellcheck disable=SC2329
 stopped() { ! kill -0 "$SERVER" 2>/dev/null; }
 check "serve says where it listens, on 127.0.0.1 only" says "$C.serve.out" "http://127.0.0.1:$PORT/"
