@@ -7,7 +7,26 @@ NEW="$HERE/../new-company.sh"
 T="$(mktemp -d)"
 trap 'rm -rf -- "$T"' EXIT
 fail=0
-check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
+checks=0
+# SHARD=<section>[,<section>...] runs only those sections; unset runs them all:
+#   SHARD=contrast bash scripts/tests/brand-checks.test.sh
+# Sections: contrast fonts generated foundations board accepted type webfonts components icons.
+# A name that matches no section fails, naming what was asked for and what is available.
+shard() { [ -z "${SHARD:-}" ] || [[ ",$SHARD," == *",$1,"* ]]; }
+SECTIONS="contrast fonts generated foundations board accepted type webfonts components icons"
+# CI's "others" shard runs this file (every test file but brand.test.sh) with SHARD=others in its environment:
+# there "others" is not a section of this file but the whole file, so unset it and every section runs below.
+if [ "${SHARD:-}" = "others" ]; then unset SHARD; fi
+if [ -n "${SHARD:-}" ]; then
+  IFS=, read -r -a wanted <<<"$SHARD"
+  for s in "${wanted[@]}"; do
+    case " $SECTIONS " in
+      *" $s "*) ;;
+      *) echo "SHARD=$SHARD: no section '$s'; available sections: $SECTIONS" >&2; exit 2 ;;
+    esac
+  done
+fi
+check() { checks=$((checks + 1)); local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
 # shellcheck disable=SC2329 # these run through check
 says() { grep -q -- "$2" "$1"; }
 # shellcheck disable=SC2329
@@ -48,64 +67,10 @@ GOOD=(light.bg=#FFFFFF light.surface=#F5F5F5 light.border=#DDDDDD light.text=#1A
   dark.accent=#6EA8FE dark.accent-text=#6EA8FE dark.on-accent=#121212 dark.ok=#81C784 dark.warn=#FFB74D
   dark.crit=#EF9A9A)
 
-# The contrast check (spec §5.1).
-brand contrast
-check "the template's empty palette passes (5.1.8)" code 0
-check "and says the palette is not set" says "$T/out" "not set"
-
-palette "${GOOD[@]}"; brand contrast
-check "a palette whose pairs all reach their minimum passes" code 0
-check "it tests the light palette and the dark palette (5.1.1)" says_all "$T/out" "^light" "^dark"
-check "it reports the enhanced level for text, for information" says "$T/out" "7:1"
-check "it reports the border, which has no minimum" says "$T/out" "border"
-
-palette "${GOOD[@]}" light.muted=#999999; brand contrast
-check "a text pair below 4.5:1 fails (5.1.4)" code 1
-check "the failure names the mode, the tokens, the ratio and the minimum (5.1.5)" \
-  says "$T/out" "tokens.json: light: muted on bg is 2.84:1, under the minimum 4.5:1"
-
-palette "${GOOD[@]}" dark.accent=#2A2A2A dark.on-accent=#FFFFFF; brand contrast
-check "a shape below 3:1 fails" code 1
-check "and names it as a shape" says "$T/out" "dark: accent on bg is .*minimum 3:1"
-
-palette "${GOOD[@]}" light.border=#FEFEFE; brand contrast
-check "a border with no contrast does not fail: it is decorative" code 0
-
-palette "${GOOD[@]}" light.text=#767676 light.muted=#767676 light.surface=#FFFFFF; brand contrast
-check "#767676 on #FFFFFF passes at 4.54:1 (5.1.10)" code 0
-check "the ratio is shown rounded down to two decimals (5.1.6)" says "$T/out" "4.54:1"
-palette "${GOOD[@]}" light.text=#777777 light.surface=#FFFFFF; brand contrast
-check "#777777 on #FFFFFF fails at 4.47:1 (5.1.10)" code 1
-check "and is not rounded up to pass (5.1.3)" says "$T/out" "text on bg is 4.47:1"
-
-palette "${GOOD[@]}" light.text=red; brand contrast
-check "a value that is not #RRGGBB fails (5.1.7)" code 1
-check "and names the token" says "$T/out" "light: text is 'red', not #RRGGBB"
-
-palette "${GOOD[@]}" light.warn=null dark.crit=null; brand contrast
-check "a palette with some values missing fails (5.1.9)" code 1
-check "and names each missing token" says_all "$T/out" "light: warn is not set" "dark: crit is not set"
-
-palette "${GOOD[@]}" light.brand-1=#FFF5F5 dark.brand-1=#151515; brand contrast
-check "a brand token never fails by its contrast (5.1.11)" code 0
-check "but it is reported, for information" says "$T/out" "brand-1"
-palette "${GOOD[@]}" light.brand-1=#C2185B; brand contrast
-check "a brand token with a value in one mode only fails (5.1.11)" code 1
-check "and says the other mode is missing" says "$T/out" "brand-1 has no dark value"
-
-echo '{ not json' >"$TOKENS"; brand contrast
-check "tokens.json that is not JSON stops the check with code 2" code 2
-
-palette "${GOOD[@]}"; brand contrast --json
-check "--json prints one object per pair" python3 -c '
-import json, sys
-rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
-keys = {"mode", "fg", "bg", "kind", "ratio", "minimum", "result"}
-assert rows and all(keys <= r.keys() for r in rows), rows[:1]
-' "$T/out"
-
+# Shared fixtures and helpers every section below may need; they run above the sections, never inside one.
 # The font licence check (spec §5.2). Fonts are built here with fontTools; no font file is committed.
 ID="$T/a/docs/7-branding/identity"
+CSS="$ID/tokens.css"
 # font FILE FAMILY [FSTYPE] [DESCRIPTION] [URL] [variable]: a minimal TrueType font with those name and OS/2
 # values; "variable" gives it a weight axis from 100 to 900. Environment: FONT_CHARS (the characters it covers,
 # default "A"), FONT_WEIGHT (usWeightClass), FONT_ITALIC=1 (an italic face), FONT_ITAL_AXIS=1 (an italic axis).
@@ -180,6 +145,79 @@ ofl_font() { mkdir -p "$ID/fonts/test"; printf '%s\n' "$OFL" >"$ID/fonts/test/OF
 # shellcheck disable=SC2329
 words_only_in_closing() { ! grep -v "It is not legal advice" "$1" | grep -qiE "legal|allowed|permitted"; }
 
+ASCII="$(python3 -c 'print("".join(chr(c) for c in range(0x20, 0x7f)))')"
+TYPO="$(python3 -c 'print("\u2019\u201c\u201d\u2013\u2014\u2026\u20ac", end="")')"
+PT="áàâãçéêíóôõúüÁÀÂÃÇÉÊÍÓÔÕÚÜ"
+# tweak PYTHON: edit tokens.json (t is the parsed file) with a Python statement.
+tweak() {
+  python3 - "$TOKENS" "$1" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1]))
+exec(sys.argv[2])
+json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+}
+
+if shard contrast; then
+# The contrast check (spec §5.1).
+brand contrast
+check "the template's empty palette passes (5.1.8)" code 0
+check "and says the palette is not set" says "$T/out" "not set"
+
+palette "${GOOD[@]}"; brand contrast
+check "a palette whose pairs all reach their minimum passes" code 0
+check "it tests the light palette and the dark palette (5.1.1)" says_all "$T/out" "^light" "^dark"
+check "it reports the enhanced level for text, for information" says "$T/out" "7:1"
+check "it reports the border, which has no minimum" says "$T/out" "border"
+
+palette "${GOOD[@]}" light.muted=#999999; brand contrast
+check "a text pair below 4.5:1 fails (5.1.4)" code 1
+check "the failure names the mode, the tokens, the ratio and the minimum (5.1.5)" \
+  says "$T/out" "tokens.json: light: muted on bg is 2.84:1, under the minimum 4.5:1"
+
+palette "${GOOD[@]}" dark.accent=#2A2A2A dark.on-accent=#FFFFFF; brand contrast
+check "a shape below 3:1 fails" code 1
+check "and names it as a shape" says "$T/out" "dark: accent on bg is .*minimum 3:1"
+
+palette "${GOOD[@]}" light.border=#FEFEFE; brand contrast
+check "a border with no contrast does not fail: it is decorative" code 0
+
+palette "${GOOD[@]}" light.text=#767676 light.muted=#767676 light.surface=#FFFFFF; brand contrast
+check "#767676 on #FFFFFF passes at 4.54:1 (5.1.10)" code 0
+check "the ratio is shown rounded down to two decimals (5.1.6)" says "$T/out" "4.54:1"
+palette "${GOOD[@]}" light.text=#777777 light.surface=#FFFFFF; brand contrast
+check "#777777 on #FFFFFF fails at 4.47:1 (5.1.10)" code 1
+check "and is not rounded up to pass (5.1.3)" says "$T/out" "text on bg is 4.47:1"
+
+palette "${GOOD[@]}" light.text=red; brand contrast
+check "a value that is not #RRGGBB fails (5.1.7)" code 1
+check "and names the token" says "$T/out" "light: text is 'red', not #RRGGBB"
+
+palette "${GOOD[@]}" light.warn=null dark.crit=null; brand contrast
+check "a palette with some values missing fails (5.1.9)" code 1
+check "and names each missing token" says_all "$T/out" "light: warn is not set" "dark: crit is not set"
+
+palette "${GOOD[@]}" light.brand-1=#FFF5F5 dark.brand-1=#151515; brand contrast
+check "a brand token never fails by its contrast (5.1.11)" code 0
+check "but it is reported, for information" says "$T/out" "brand-1"
+palette "${GOOD[@]}" light.brand-1=#C2185B; brand contrast
+check "a brand token with a value in one mode only fails (5.1.11)" code 1
+check "and says the other mode is missing" says "$T/out" "brand-1 has no dark value"
+
+echo '{ not json' >"$TOKENS"; brand contrast
+check "tokens.json that is not JSON stops the check with code 2" code 2
+
+palette "${GOOD[@]}"; brand contrast --json
+check "--json prints one object per pair" python3 -c '
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+keys = {"mode", "fg", "bg", "kind", "ratio", "minimum", "result"}
+assert rows and all(keys <= r.keys() for r in rows), rows[:1]
+' "$T/out"
+fi
+
+if shard fonts; then
+# The font licence check (spec §5.2).
 fresh; brand fonts
 check "fonts: no font chosen yet passes" code 0
 check "and every report ends with the closing sentence (5.2.7)" \
@@ -255,8 +293,10 @@ check "and names both families" says_all "$T/out" "Other Family" "Test Serif"
 fresh; ofl_font "Test Serif" 2; role heading "Test Serif" fonts/test OFL-1.1; brand check
 check "check runs the font licence check too" code 1
 fresh
+fi
 
-# The generated files (spec §4.3) and the board's freshness (5.4.7, 5.4.8).
+if shard generated; then
+# The generated files (spec §4.3).
 fresh; brand tokens
 check "tokens: a fresh scaffold's generated files are up to date" code 0
 palette "${GOOD[@]}"; brand tokens
@@ -280,7 +320,9 @@ check "with font-display: swap" says "$ID/fonts.css" "font-display: swap;"
 sum1="$(sha256sum "$CSS" "$ID/fonts.css")"; brand tokens --write
 check "a second --write gives byte-identical files" [ "$(sha256sum "$CSS" "$ID/fonts.css")" = "$sum1" ]
 check "the pages build strictly with fonts.css" builds "$T/a"
+fi
 
+if shard foundations; then
 # The foundations (design system tasks DS-T03; spec §5.5): the template holds every key, and tokens.css every variable.
 fresh; brand tokens --write
 check "the foundations: a fresh scaffold's generated files are up to date" code 0
@@ -329,7 +371,10 @@ fresh; ofl_font "Test Serif"; role heading "Test Serif" fonts/test OFL-1.1
 (cd "$T/a" && python3 -S .ouroboric/checks/brand.py fonts) >"$T/out" 2>&1; echo $? >"$T/code"
 check "without fontTools the font check stops with code 2" code 2
 check "and says what it needs" says "$T/out" "needs fontTools"
+fi
 
+if shard board; then
+# The board's freshness (5.4.7, 5.4.8), and "brand.py check" as one step.
 fresh; git -C "$T/a" checkout -q -- docs/7-branding/identity 2>/dev/null; cp "$T/tokens.css.template" "$CSS"
 cp "$T/fonts.css.template" "$ID/fonts.css"; brand board-fresh
 check "board-fresh passes on the template's placeholder board (5.4.8)" code 0
@@ -350,6 +395,7 @@ check "check runs the generated files and board checks too" says_all "$T/out" "t
 cp "$T/board.md.template" "$ID/board.md"; cp "$T/tokens.css.template" "$CSS"; cp "$T/fonts.css.template" "$ID/fonts.css"
 fresh
 
+# brand check runs the contrast check too, with its focus pairs accepted.
 palette "${GOOD[@]}"
 python3 - "$TOKENS" <<'PY'
 import json, sys
@@ -368,21 +414,10 @@ check "and passes on a good palette whose focus pairs are accepted" code 0
 cp "$T/tokens.template.json" "$TOKENS"
 check "run.sh runs the brand checks as one step (5.5.1)" grep -q 'brand.py" check' "$T/a/.ouroboric/checks/run.sh"
 check "the output names no tool" quiet_about "$T/out" "brand.py"
+fi
 
+if shard foundations; then
 # The design system's checks (design system tasks DS-T04; spec §3.1).
-ASCII="$(python3 -c 'print("".join(chr(c) for c in range(0x20, 0x7f)))')"
-TYPO="$(python3 -c 'print("\u2019\u201c\u201d\u2013\u2014\u2026\u20ac", end="")')"
-PT="áàâãçéêíóôõúüÁÀÂÃÇÉÊÍÓÔÕÚÜ"
-# tweak PYTHON: edit tokens.json (t is the parsed file) with a Python statement.
-tweak() {
-  python3 - "$TOKENS" "$1" <<'PY'
-import json, sys
-t = json.load(open(sys.argv[1]))
-exec(sys.argv[2])
-json.dump(t, open(sys.argv[1], "w"), indent=2)
-PY
-}
-
 # Foundations: presence, minimum body size, line height, focus indicator, touch target.
 fresh; brand foundations
 check "foundations: the template's starting set passes" code 0
@@ -421,7 +456,9 @@ tweak "t['accepted'] = [{'check': 'focus:light:accent', 'value': '#0B5FCC/#0B5FC
 brand foundations
 check "an accepted exception for the accent fill turns it into accepted: exit 0" code 0
 check "and reports it with her reason" says_all "$T/out" "accepted" "The ring sits outside the button"
+fi
 
+if shard accepted; then
 # Accepted exceptions: a kept failure is accepted, until its value changes.
 fresh; tweak "t['target'] = 20; t['accepted'] = [{'check': 'target', 'value': '20', 'reason': 'Small icons on the dense toolbar.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand foundations
 check "an accepted exception turns the failure into accepted: exit 0" code 0
@@ -438,7 +475,9 @@ fresh; palette "${GOOD[@]}" light.muted=#999999
 tweak "t['accepted'] = [{'check': 'contrast:light:muted/' + b, 'value': '#999999/' + v, 'reason': 'Decorative captions only.', 'by': 'Alex', 'date': '2026-10-28'} for b, v in (('bg', '#FFFFFF'), ('surface', '#F5F5F5'))]"; brand contrast
 check "a contrast failure can be accepted too" code 0
 check "and is reported as accepted" says "$T/out" "light: muted on bg is 2.84:1.*accepted"
+fi
 
+if shard type; then
 # The type checks read the font files: glyph coverage, the weights, the body face's italic.
 fresh; brand type
 check "type: no font chosen passes" code 0
@@ -499,7 +538,9 @@ check "only the body face needs an italic" code 0
 brand check
 check "check runs the foundations and the type checks too" says_all "$T/out" "foundations" "Test Sans"
 fresh
+fi
 
+if shard webfonts; then
 # Web fonts (design system tasks DS-T08; spec §4.3): WOFF2, subset to the clients' languages; the original stays.
 # woff_has FILE CHARS... : every character is in the font file's cmap.
 # shellcheck disable=SC2329 # runs through check and lacks
@@ -542,7 +583,9 @@ check "a variable font keeps its weight axis in the WOFF2" \
   python3 -c "import sys; from fontTools.ttLib import TTFont; f = TTFont(sys.argv[1]); sys.exit(0 if 'fvar' in f else 1)" "$ID/fonts/test/web/Test-Variable.woff2"
 check "and fonts.css gives its range" says "$ID/fonts.css" 'font-weight: 100 900;'
 fresh
+fi
 
+if shard components; then
 # The component recipes' rules (design system tasks DS-T11): what a variant needs from the palette.
 fresh; palette "${GOOD[@]}"; brand components
 check "components: the template's variants on a good palette pass" code 0
@@ -571,7 +614,9 @@ check "with no palette set there is nothing to check" code 0
 fresh; palette "${GOOD[@]}"; brand check
 check "check runs the component rules too" says "$T/out" "components"
 fresh
+fi
 
+if shard icons; then
 # The icon check (icon set tasks IS-T02; spec §5.10): the icons the company keeps in identity/, and their licence.
 # iconcase FOLDER [KEY=VALUE ...]: the template's tokens with an open MIT set in identity/FOLDER/ (a new folder for each
 # case): the minimum list as clean SVGs and the MIT licence. Then: licence=SPDX path=P style=S components=S review=1,
@@ -670,5 +715,7 @@ iconcase icons-check drop=eye-off; brand check
 check "check runs the icon check too" code 1
 check "and names its finding" says "$T/out" "the minimum list lacks eye-off"
 fresh
+fi
 
+if [ "$checks" -eq 0 ]; then echo "FAIL no checks ran" >&2; exit 1; fi
 exit "$fail"
