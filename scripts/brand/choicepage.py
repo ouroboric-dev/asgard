@@ -1,8 +1,8 @@
 """The shared module of the choice pages (brand tools spec §5.7). Every page that offers the founder a choice is built
 from `skeleton`, so the four rules hold in one place:
 
-1. The page saves her confirmed choice and her reason where the agent reads them (docs/7-branding/identity/choices/
-   <step>.json, through `brand.sh serve`, or as a download she hands over), and reopens on it.
+1. The page saves the founder's confirmed choice and the founder's reason where the agent reads them (docs/7-branding/identity/choices/
+   <step>.json, through `brand.sh serve`, or as a download the founder hands over), and reopens on it.
 2. The facts shown about a candidate are read from its files when the page is built (`facts_of`), never typed.
 3. Every face the page offers loads: `brand.sh check-page` lists `document.fonts` in a headless browser; every icon it
    shows draws something.

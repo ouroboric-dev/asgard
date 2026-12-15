@@ -5,7 +5,7 @@ docs/7-branding/identity/choices/<step>.json, where the agent reads it.
     serve.py DIR [--port N]
 
 Nothing leaves the machine. A save needs the token the server puts in each page it serves, so another page open in the
-same browser cannot save for her; only the design's steps can be saved; a request for another host name is refused.
+same browser cannot save for the founder; only the design's steps can be saved; a request for another host name is refused.
 """
 import datetime
 import hmac

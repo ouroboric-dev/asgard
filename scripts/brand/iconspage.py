@@ -1,11 +1,11 @@
-"""The icons pages of step 6f (brand tools spec §5.7): width first, then depth where she likes, as the typography pages.
+"""The icons pages of step 6f (brand tools spec §5.7): width first, then depth where the founder likes, as the typography pages.
 
     iconspage.py DIR [--stage taste|depth]
 
 - taste: one card for each style group (line, rounded, solid), with the sets that start it, every set drawing the same
-  twelve icons in the company's palette, corners and sizes. She says which she likes in each group, if any.
-- depth: only the groups she liked, with the sets held back there, every icon of the minimum list in each of a set's
-  styles; then her set and its style, drawn on the components that carry icons, in light and dark.
+  twelve icons in the company's palette, corners and sizes. The founder says which the founder likes in each group, if any.
+- depth: only the groups the founder liked, with the sets held back there, every icon of the minimum list in each of a set's
+  styles; then the founder's set and its style, drawn on the components that carry icons, in light and dark.
 
 A last card says what a paid collection or the company's own set needs: those are copied in by a person, not fetched.
 The stage is the next one after the last saved, or --stage. The sets are Asgard's curated catalogue (icon-sets.json,

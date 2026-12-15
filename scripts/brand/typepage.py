@@ -1,4 +1,4 @@
-"""The typography pages of step 6c (brand tools spec §5.7): width first, then depth where she likes, then the roles.
+"""The typography pages of step 6c (brand tools spec §5.7): width first, then depth where the founder likes, then the roles.
 
     typepage.py DIR CANDIDATES.json [--stage taste|depth|roles]
 
@@ -6,9 +6,9 @@ A static page cannot fetch fonts, so the three guided pages are built one after 
 saved in the company's docs/7-branding/identity/choices/:
 
 - taste: one card for each style direction (geometric sans, old-style serif, a formal script, ...), with the two faces
-  that start it, in her own words. She says which she likes. Width: every direction, two faces each.
-- depth: only the directions she liked, with the faces held back there. She picks the ones that go further.
-- roles: a card for each role (wordmark, display, heading, body, interface), offering her favourites that suit it.
+  that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
+- depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
+- roles: a card for each role (wordmark, display, heading, body, interface), offering the founder's favourites that suit it.
 
 The stage is the next one after the last saved, or --stage. CANDIDATES.json: {"languages": ["pt"], "sample": {"name", "tagline",
 "about"}, "directions": [ids to offer; default all]}. The faces are Asgard's curated list (scripts/brand/faces.json, pinned by
@@ -408,7 +408,7 @@ def build(company, candidates, wanted):
                                     for k in OFFERED[r])
             note = ('<p class="tag">None of your favourites suit this role, so these are faces that do.</p>' if fallback.get(r) else "")
             cards.append(f'<section class="card" data-card="role-{r}" hidden><h2>{e(TITLES[r])}</h2><p><strong>{e(job)}</strong></p>'
-                         f'<p>Where it appears: {e(where)} How often she sees it: {e(seen)}</p>{note}'
+                         f'<p>Where it appears: {e(where)} How often the founder sees it: {e(seen)}</p>{note}'
                          f'<fieldset data-option-group="type-{r}"><div class="tabs">{radios}</div></fieldset>{views}{weight_groups}</section>')
         cards.append('<section class="card" data-card="summary" hidden><h2>Your typefaces</h2><p>These are the faces as you have them now. '
                      'Anything a role needs and a face does not have is listed; you may keep it, and it is written down with your reason.</p>'

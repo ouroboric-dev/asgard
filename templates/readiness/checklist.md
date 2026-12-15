@@ -76,9 +76,9 @@ Use these status values: `met`, `partial`, `missing`, `n/a` (give a reason).
 
 ## Accepted exceptions
 
-A founder may keep a choice that fails one of the brand checks. Her company's checks then report it as accepted, not as
+A founder may keep a choice that fails one of the brand checks. The founder's company's checks then report it as accepted, not as
 a failure, and it does not stop the build, but a reviewer must still see it. List each accepted exception here, under
-the item it belongs to, with the check, the value that fails, her reason, who accepted it and the date. An exception
+the item it belongs to, with the check, the value that fails, the founder's reason, who accepted it and the date. An exception
 covers one check on one value: when the value changes, the check applies again and the entry is out of date.
 
 | Item | Check | Value | Reason | By | Date |
