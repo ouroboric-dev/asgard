@@ -18,10 +18,13 @@ quiet() { ! grep -qiE -- "$1" "$GUIDE"; }
 sh_commands() { grep -oE '^  [a-z-]+\)' "$ROOT/scripts/brand.sh" | tr -d ' )' | grep -vE '^(\*)$'; }
 # shellcheck disable=SC2329
 py_commands() { grep -oE 'brand\.py ([a-z-]+)' "$ROOT/templates/company/core/.ouroboric/checks/brand.py" | awk '{print $2}' | sort -u; }
-# The Map's brand tools bullet in AGENTS.md (from its heading to the next bullet). In it, commands are
-# space-delimited and Python modules are backticked, so " palette " does not match palette-page or palette.py.
+# The Map's brand tools bullet in AGENTS.md (from its heading to the next bullet), and its backticked
+# brand.sh usage list: commands are space-delimited there and modules are backticked in the bullet, so
+# " palette " matches neither palette-page nor palette.py, and a parenthetical mention is not the list.
 # shellcheck disable=SC2329 # these run through check
 map_bullet() { awk '/^- The brand tools of step 6:/{p=1} p&&/^- /&&!/^- The brand tools of step 6:/{exit} p' "$AGENTS"; }
+# shellcheck disable=SC2329
+map_usage() { map_bullet | awk '{ if (!p) { s=index($0, "`scripts/brand.sh "); if (!s) next; p=1; $0=substr($0, s+1) } if ((e=index($0, "`"))) { print substr($0, 1, e-1); exit } print }'; }
 # shellcheck disable=SC2329
 brand_py_modules() { local f; for f in "$ROOT"/scripts/brand/*.py; do printf '%s\n' "${f##*/}"; done; }
 # shellcheck disable=SC2329
@@ -52,7 +55,7 @@ every_named_py_command_exists() {
 every_sh_command_is_named_in_map() {
   local missing=0 c
   while read -r c; do
-    map_bullet | grep -qF -- " $c " || { echo "not named in the Map: brand.sh $c"; missing=1; }
+    map_usage | grep -qF -- " $c " || { echo "not named in the Map: brand.sh $c"; missing=1; }
   done < <(sh_commands)
   return "$missing"
 }
