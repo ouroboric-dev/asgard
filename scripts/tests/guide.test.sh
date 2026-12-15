@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Tests for the kickstart guide: docs/3-using/kickstart-guide.md (design system tasks DS-T01). The guide describes the tools as built,
-# so every command it names must exist, every command must be named, and it names no company.   scripts/tests/guide.test.sh
+# so every command it names must exist, every command must be named, and it names no company; and the Map's brand tools bullet in AGENTS.md
+# names every brand.sh command and every scripts/brand Python module.   scripts/tests/guide.test.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$HERE/../.."
 GUIDE="$ROOT/docs/3-using/kickstart-guide.md"
+AGENTS="$ROOT/AGENTS.md"
 fail=0
 check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
 # shellcheck disable=SC2329 # these run through check
@@ -16,6 +18,12 @@ quiet() { ! grep -qiE -- "$1" "$GUIDE"; }
 sh_commands() { grep -oE '^  [a-z-]+\)' "$ROOT/scripts/brand.sh" | tr -d ' )' | grep -vE '^(\*)$'; }
 # shellcheck disable=SC2329
 py_commands() { grep -oE 'brand\.py ([a-z-]+)' "$ROOT/templates/company/core/.ouroboric/checks/brand.py" | awk '{print $2}' | sort -u; }
+# The Map's brand tools bullet in AGENTS.md (from its heading to the next bullet). In it, commands are
+# space-delimited and Python modules are backticked, so " palette " does not match palette-page or palette.py.
+# shellcheck disable=SC2329 # these run through check
+map_bullet() { awk '/^- The brand tools of step 6:/{p=1} p&&/^- /&&!/^- The brand tools of step 6:/{exit} p' "$AGENTS"; }
+# shellcheck disable=SC2329
+brand_py_modules() { local f; for f in "$ROOT"/scripts/brand/*.py; do printf '%s\n' "${f##*/}"; done; }
 # shellcheck disable=SC2329
 every_sh_command_is_named() {
   local missing=0 c
@@ -40,6 +48,23 @@ every_named_py_command_exists() {
   done < <(grep -oE 'brand\.py [a-z-]+' "$GUIDE" | awk '{print $2}' | sort -u)
   return "$bad"
 }
+# shellcheck disable=SC2329
+every_sh_command_is_named_in_map() {
+  local missing=0 c
+  while read -r c; do
+    map_bullet | grep -qF -- " $c " || { echo "not named in the Map: brand.sh $c"; missing=1; }
+  done < <(sh_commands)
+  return "$missing"
+}
+# shellcheck disable=SC2329
+every_brand_py_module_is_named_in_map() {
+  local missing=0 m tick
+  tick="$(printf '\140')"
+  while read -r m; do
+    map_bullet | grep -qF -- "${tick}$m${tick}" || { echo "not named in the Map: scripts/brand/$m"; missing=1; }
+  done < <(brand_py_modules)
+  return "$missing"
+}
 
 check "the guide exists" test -f "$GUIDE"
 check "with the front matter of a guide" head -8 "$GUIDE" | grep -q "^style: guide"
@@ -52,6 +77,8 @@ check "it names the three stops: charter, brand and readiness" names_the_stops
 check "every brand.sh command of the tools is named in the guide" every_sh_command_is_named
 check "every brand.sh command the guide names exists" every_named_sh_command_exists
 check "every brand.py check the guide names exists" every_named_py_command_exists
+check "every brand.sh command of the tools is named in the Map's brand tools bullet" every_sh_command_is_named_in_map
+check "every scripts/brand Python module is named in the Map's brand tools bullet" every_brand_py_module_is_named_in_map
 # shellcheck disable=SC2329
 each_step_has_its_parts() {
   python3 - "$GUIDE" <<'PY'
