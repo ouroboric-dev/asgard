@@ -110,4 +110,11 @@ step9_says() { awk '/^## Step 9/{p=1; next} /^## /{p=0} p' "$GUIDE" | grep -q --
 check "step 9 runs brand.py readiness" step9_says "brand.py readiness"
 check "and copies its lines into the assessment" step9_says "copies its lines"
 check "a company assessed before the design system reruns it and adds the rows it lacks" step9_says "adds the rows it lacks"
+# shellcheck disable=SC2329 # these run through check
+step6_says() { awk '/^## Step 6:/{p=1; next} /^## /{p=0} p' "$GUIDE" | grep -q -- "$1"; }
+# shellcheck disable=SC2329
+step6_says_both_adopt_paths() { step6_says "script-led" && step6_says "brand.sh adopt" && step6_says "adopt-brand"; }
+check "step 6 says both adopt paths" step6_says_both_adopt_paths
+check "step 6 names the adopt-brand skill" step6_says "skills/adopt-brand/SKILL.md"
+check "step 6 says a foreign brand is not written to" step6_says "nothing is written to the real brand"
 exit "$fail"

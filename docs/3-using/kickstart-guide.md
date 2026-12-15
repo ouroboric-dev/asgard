@@ -124,9 +124,14 @@ gives the file to her helper. Before sharing any page, run `brand.sh check-page 
 browser and proves that every face loads, every image decodes, every icon draws, every option visibly changes the page (in light and dark at
 phone, tablet and desktop widths) and the saved choice is restored. A page that fails is not shown.
 
-**A brand Asgard did not create.** When the folder already holds a brand — one Asgard did not build — run
-`brand.sh adopt DIR` first: it copies the company's checks into the folder and names what the brand's tokens still lack.
-It never writes the tokens; the brand is the folder's own.
+**Adopting a brand.** Two paths lead into step 6. A company Asgard created stays
+script-led and is refreshed by `brand.sh adopt DIR`: it copies the company's checks into the folder and names what the
+brand's tokens still lack; gaps are raised for the owner to decide case by case. A brand Asgard did not create — a
+foreign brand — uses the adopt-brand skill at `skills/adopt-brand/SKILL.md`: it inventories the brand as it is and
+prepares proposed defaults in a staging copy, with the source evidence shown for each mapping; ambiguous items become
+questions for the founder, nothing is written to the real brand and no exception is recorded in her name. She then runs
+the full step-6 page flow — `brand.sh serve` to show each page and
+`brand.sh check-page DIR PAGE` before relying on it — and can reselect everything.
 
 **Ask** her to bring her logo concept first (any format, any quality, a sketch or a generated image).
 
