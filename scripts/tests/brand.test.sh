@@ -1383,6 +1383,22 @@ icadd "$C" "../escape"
 check "a name that is not a plain icon name is refused" iacode 2
 icfetch "$C" lineone
 check "a fetch of the same set keeps the icons added to it" test -f "$ICD/camera.svg"
+icadd "$C" view camera
+check "icons-add files an added icon under its role, not the set's name (B-468)" iacode 0
+check "and the file is the role's name" test -f "$ICD/view.svg"
+check "and the pairing is recorded beside the files" fx json "$ICD/roles.json" 'd == {"camera": "camera", "view": "camera"}'
+check "and the icon check still passes" icon_check_passes "$C"
+icadd "$C" snap ghost
+check "icons-add refuses a set name the release does not have (B-468)" iacode 2
+check "and writes nothing for it" test ! -f "$ICD/snap.svg"
+icadd "$C" menu
+check "icons-add with one name resolves it through the names map (B-468)" iacode 0
+check "and records the set's own name beside the files" fx json "$ICD/roles.json" 'd == {"camera": "camera", "menu": "menu-2", "view": "camera"}'
+icfetch "$C" roundone
+check "a fetch of another set keeps the added icon under its role name (B-468)" test -f "$ICD/view.svg"
+check "and the role map follows the kept extras" fx json "$ICD/roles.json" 'd == {"camera": "camera", "view": "camera"}'
+icadd "$C" view camera
+check "the same role added in a second set ends under the one role name (B-468)" iacode 0
 icfetch "$C" nosuchset
 check "a set that is not in the catalogue is refused" ifcode 2
 python3 - "$T/icon-sets.json" "$T/icon-sets-badpin.json" <<'PY'

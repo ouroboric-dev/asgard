@@ -223,7 +223,9 @@ rounded, solid), two or three sets each, every set drawing the same twelve icons
 which she likes. Depth: only the groups she liked, every icon of the minimum list in each of a set's styles, then her set and
 its style on the parts of a page that carry icons. For an open set, `brand.sh icons-fetch DIR SET` copies the minimum list
 from the set's pinned release, with its licence, and writes the set into `tokens.json`. A product that needs one more icon
-asks for it: `brand.sh icons-add DIR NAME` adds it from the same release. Then the company's checks: `brand.py icons` reads
+asks for it: `brand.sh icons-add DIR ROLE [NAME]` adds it from the same release, filed under the role and its pairing
+recorded in `roles.json` beside the files, so the product names the role whatever the set calls the drawing. Then the
+company's checks: `brand.py icons` reads
 the list, the colours and the licence.
 
 **Approve** the set and its style. For a licence the check flags (a paid one, or one it does not know), a person reads it and
