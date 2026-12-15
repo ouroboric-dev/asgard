@@ -110,7 +110,7 @@ where no value can be derived.
   adapter or manifest for the foreign brand.
 - Never write `accepted[]` exceptions, and never act `--by` the founder.
   Only the founder approves an exception, on a page, recording the check id,
-  the value, her reason, her name, and the date.
+  the value, the founder's reason, the founder's name, and the date.
 - Readiness checks are read-only: `brand.py readiness|foundations|icons|contrast`
   against the brand, never `brand.py tokens --write`.
 
@@ -121,27 +121,27 @@ assemble that layout in the staging copy (copies only, never moves) from
 the located files, so `brand.sh adopt` and the pages can open there. The
 real folder keeps its own format, untouched.
 
-Hand the staging copy to the founder. She runs the full flow in order —
+Hand the staging copy to the founder. The founder runs the full flow in order —
 logo, palette, type, foundations, icons, playground, brand stop — one page
 at a time, saving each page's choice before moving to the next. Do not
 subset the flow, reorder it, or substitute direct token edits for a page:
 a decision the flow has a page for is made on that page. The prepared
-defaults are proposals she may overturn on any page:
+defaults are proposals the founder may overturn on any page:
 
-- `brand.sh serve` — serve the choice pages so her choices are saved.
+- `brand.sh serve` — serve the choice pages so the founder's choices are saved.
 - `brand.sh check-page DIR PAGE` — check a choice page before relying on it.
 - `brand.sh logo-prep` and `brand.sh logo-proposals` — the logo.
-- `brand.sh palette-page` — the palette, copied as-is from her tokens as the
+- `brand.sh palette-page` — the palette, copied as-is from the founder's tokens as the
   starting point. Asgard presents warnings (contrast, pairs) and leaves the
-  decision to her; it never changes a colour to silence a warning.
+  decision to the founder; it never changes a colour to silence a warning.
 - `brand.sh type-page` — the type.
 - `brand.sh foundations-page` — body size, type scale, line height, space,
   radius, elevation, motion, focus, target, and breakpoints, including the
   `base` = null question.
 - `brand.sh icons-page` — the icon set.
 - `brand.sh playground` and `brand.sh playground-apply` — the assembled
-  system, applied only as she directs.
-- The brand stop, where she approves the brand.
+  system, applied only as the founder directs.
+- The brand stop, where the founder approves the brand.
 
 Stop after preparing the proposed defaults in staging and the mapping rows.
 Applying the brand, converting its files, and creating any adapter or

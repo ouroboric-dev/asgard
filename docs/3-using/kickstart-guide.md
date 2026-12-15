@@ -129,7 +129,7 @@ script-led and is refreshed by `brand.sh adopt DIR`: it copies the company's che
 brand's tokens still lack; gaps are raised for the owner to decide case by case. A brand Asgard did not create — a
 foreign brand — uses the adopt-brand skill at `skills/adopt-brand/SKILL.md`: it inventories the brand as it is and
 prepares proposed defaults in a staging copy, with the source evidence shown for each mapping; ambiguous items become
-questions for the founder, nothing is written to the real brand and no exception is recorded in her name. She then runs
+questions for the founder, nothing is written to the real brand and no exception is recorded in the founder's name. The founder then runs
 the full step-6 page flow — `brand.sh serve` to show each page and
 `brand.sh check-page DIR PAGE` before relying on it — and can reselect everything.
 
