@@ -1292,6 +1292,9 @@ check "the preview draws the chosen set in the chosen style" \
   fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=roundone]").click(); document.querySelector("input[name=icon-style][value=filled]").click(); const d = JSON.parse(document.getElementById("data").textContent); const t = document.createElement("span"); t.innerHTML = d.sets.filter(s => s.id === "roundone")[0].icons.filled.check; return document.querySelector("#preview [data-icon=check]").innerHTML === t.innerHTML; })()'
 check "the final choice names the set, its style, version, licence and source" \
   fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=roundone]").click(); document.querySelector("input[name=icon-style][value=filled]").click(); const r = window.__choiceResult(); return r.set === "roundone" && r.style === "filled" && r.version === "3.0.0" && r.licence === "Apache-2.0" && r.source.endsWith("/roundone/releases/3.0.0"); })()'
+check "a specimen is drawn in the chosen mode only, the other panel one switch away (B-465)" \
+  fx browse "$IDEPTH" '(() => { const vis = m => Array.from(document.querySelectorAll(".mode[data-mode=" + m + "]")).filter(e => getComputedStyle(e).display !== "none").length; document.querySelector("[data-theme-choice=dark]").click(); const d = vis("dark") > 0 && vis("light") === 0; document.querySelector("[data-theme-choice=light]").click(); return d && vis("light") > 0 && vis("dark") === 0; })()'
+check "and both panels are still in the page, drawn but not shown" fx page "$IDEPTH" '"data-mode=\"light\"" in html and "data-mode=\"dark\"" in html'
 printf '{"step": "icons", "choice": {"icon-set": "roundone", "icon-style": "filled"}, "reason": "Soft and solid", "result": {"set": "roundone", "style": "filled"}}' >"$CH/icons.json"
 icpage "$C" --stage depth
 check "a saved final choice is restored on the depth page" check_page "$IDEPTH"
@@ -1449,6 +1452,10 @@ check "with the choice, the reason and the date" \
   fx json "$SAVEDF" 'd["choice"] == {"tone": "b"} and d["reason"] == "I like the blue" and d["step"] == "playground" and len(d["date"]) == 10'
 check "and the saved choice is read back" status_is 200 GET "$BASEURL/choices/playground.json"
 check "the served page reopens on it" body_has "$BASEURL/page/playground" "I like the blue"
+check "a choice saved with the mode she is viewing in keeps that mode (B-465)" status_is 200 POST "$BASEURL/save/playground" '{"choice": {"tone": "b"}, "reason": "I like the blue", "theme": "dark"}' application/json "$TOKEN"
+check "and the saved file names the mode" fx json "$SAVEDF" 'd.get("theme") == "dark" and d["choice"] == {"tone": "b"}'
+check "a mode that is not light, dark or system is saved without a mode" status_is 200 POST "$BASEURL/save/playground" '{"choice": {"tone": "b"}, "reason": "x", "theme": "purple"}' application/json "$TOKEN"
+check "and the saved file then has no theme" fx json "$SAVEDF" '"theme" not in d'
 sumsaved="$(sha256sum "$SAVEDF")"
 check "no token is refused" status_is 403 POST "$BASEURL/save/playground" "$BODY" application/json ""
 check "a wrong token is refused" status_is 403 POST "$BASEURL/save/playground" "$BODY" application/json "nope"
@@ -1670,6 +1677,11 @@ check "and the names check" names_pass "$C"
 printf '{"step": "foundations", "choice": {"f-radius": "round", "f-motion": "lively"}, "reason": "Playful"}' >"$CH/foundations.json"; foundpage "$C"
 check "a saved choice is restored" check_page "$FP"
 check "and says so" says "$C.cp.out" "reopens on the saved choice"
+check "the page offers the shared mode switch: light, dark, system (B-465)" \
+  fx browse "$FP" 'Array.from(document.querySelectorAll("[data-theme-choice]")).map(b => b.getAttribute("data-theme-choice")).join(",") === "light,dark,system"'
+check "choosing dark forces the attribute and keeps the choice in the browser; system removes it" \
+  fx browse "$FP" '(() => { const q = s => document.querySelector("[data-theme-choice=" + s + "]"); q("dark").click(); const a = document.documentElement.getAttribute("data-theme") === "dark" && localStorage.getItem("brand-theme") === "dark" && q("dark").getAttribute("aria-pressed") === "true"; q("system").click(); return a && document.documentElement.getAttribute("data-theme") === null && localStorage.getItem("brand-theme") === "system" && q("system").getAttribute("aria-pressed") === "true"; })()'
+check "the sample colours carry a forced-dark rule, as a product's tokens.css does" fx page "$FP" '":root[data-theme=\"dark\"]" in html'
 
 fi
 if shard playground; then
@@ -1848,6 +1860,7 @@ check "and its content keeps a step of the spacing scale from the window's side"
   'Array.from(document.querySelectorAll("main > section > *")).every(el => el.getBoundingClientRect().left >= parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-1")))' 390
 check "it loads nothing from the network" lacks_text "$REFD/playground.html" 'src="http'
 check "it has no way to save: the choice is made, the page is for looking" lacks_text "$REFD/playground.html" "Save my choice"
+check "the logo follows a forced dark mode too, as the colours do (B-465)" says "$REFD/playground.html" ':root\[data-theme="dark"\] .logo-light'
 check "it shows every variant of every component" fx browse "$REFD/playground.html" 'document.querySelectorAll("[data-variant]").length >= 20'
 check "its fonts load" fx browse "$REFD/playground.html" 'document.fonts.ready.then(() => Array.from(document.fonts).every(f => f.status === "loaded"))'
 for m in light dark; do for w in 390 820 1280; do
@@ -1926,6 +1939,9 @@ check "and the same rule reaches the playground's sample site" says "$PGP" "one-
 check "which holds no recipe of its own: no rule keyed to a container's button choice" lacks_text "$PGP" 'data-button="filled"'
 play "$C"
 check "the page passes the page check: every option of every tab changes it, in both modes" check_page "$PGP"
+check "the sample follows the shared mode switch, not a button of its own (B-465)" \
+  fx browse "$PGP" '(() => { if (document.getElementById("mode-button")) { return false; } const bg = () => document.getElementById("stage").style.getPropertyValue("--m-bg"); document.querySelector("[data-theme-choice=light]").click(); const l = bg(); document.querySelector("[data-theme-choice=dark]").click(); return l !== "" && bg() !== l && document.documentElement.getAttribute("data-theme") === "dark"; })()'
+check "and the shared switch is on the playground page" fx page "$PGP" '"data-theme-choice=\"dark\"" in html'
 check "it has a tab for the palette, the type, the foundations, the components and the checks" \
   fx page "$PGP" 'all(x in html for x in ("data-tab=\"palette\"", "data-tab=\"type\"", "data-tab=\"foundations\"", "data-tab=\"components\"", "data-tab=\"checks\""))'
 check "the sample site has a navigation, a hero, a grid of images, an about block, service cards, a contact block and a footer" \

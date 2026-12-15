@@ -41,7 +41,11 @@ CSS = """
 .iset.liked { border-color: var(--accent); outline: 3px solid var(--accent); }
 .iset .tag { color: var(--muted); font-size: .8rem; margin: 0; }
 .iset h3 { margin: 0; font-size: 1rem; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modes { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mode[data-mode="light"] { display: none; } }
+@media not (prefers-color-scheme: dark) { :root:not([data-theme="dark"]) .mode[data-mode="dark"] { display: none; } }
+:root[data-theme="light"] .mode[data-mode="dark"] { display: none; }
+:root[data-theme="dark"] .mode[data-mode="light"] { display: none; }
 .mode { background: var(--p-bg); color: var(--p-text); border-radius: var(--p-radius); padding: 10px; display: grid; gap: 10px; }
 .grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .ic { display: inline-flex; width: var(--ic, 24px); height: var(--ic, 24px); color: inherit; flex: none; }
@@ -209,7 +213,7 @@ def build(company, wanted):
 
     def panel(mode, inner):
         c = lk[mode]
-        return (f'<div class="mode" style="--p-bg: {c["bg"]}; --p-text: {c["text"]}; --p-muted: {c["muted"]}; --p-accent: {c["accent"]}; '
+        return (f'<div class="mode" data-mode="{mode}" style="--p-bg: {c["bg"]}; --p-text: {c["text"]}; --p-muted: {c["muted"]}; --p-accent: {c["accent"]}; '
                 f'--p-accent-text: {c["accent-text"]}; --p-on-accent: {c["on-accent"]}; --p-radius: {lk["radius"]}px">{inner}</div>')
 
     def ic(svg, name, size=None):
