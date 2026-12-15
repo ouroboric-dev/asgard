@@ -128,4 +128,6 @@ check "the adopt-brand skill puts the base question on foundations, not type" sk
 check "and the type page bullet carries no base question" skill_type_page_has_no_base
 check "the skill enumerates the COLOURS set" grep -q 'COLOURS' "$SKILL"
 check "and the SIZES and LEADINGS sets" grep -q 'LEADINGS' "$SKILL"
+check "the skill locates brand files wherever they live, not only in the Asgard layout" grep -q 'wherever they live' "$SKILL"
+check "and assembles the Asgard layout only in the staging copy" grep -q 'assemble that layout in the staging copy' "$SKILL"
 exit "$fail"

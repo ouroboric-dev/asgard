@@ -24,6 +24,18 @@ them. The founder then runs the full flow and can reselect everything.
 
 ## Inventory (read-only)
 
+Locate the brand files first. They may live in completely different
+formats and places from an Asgard company's — token JSON or CSS wherever
+they already are, a DESIGN.md frontmatter, CSS custom properties, config
+token files, logo and icon assets, docs naming them. Search the folder
+for those sources wherever they live and record each exact path found;
+never assume the brand already sits in Asgard's
+`docs/7-branding/identity/` layout, and never invent a source path. If
+no token source can be found, or two sources disagree, stop and ask —
+that is a question row, not a discovery to guess through. The shorthand
+source names in the table below name the kind of source; the mapping's
+Source path column always carries the exact path found in this brand.
+
 Read the brand as it is. Do not write to it while inventorying.
 
 | Asgard field / decision | Source |
@@ -33,8 +45,8 @@ Read the brand as it is. Do not write to it while inventorying.
 | Font licence | `type.licence` |
 | Type sizes and leading | `type.scale.<step>.size\|leading\|role\|weight` |
 | Space, radius, elevation, motion, focus, target, breakpoints | The same-named keys in `tokens.json`, verbatim |
-| Icons held | `identity/icons/*.svg` stems vs `scripts/brand/icon-sets.json` `minimum`; also the tokens `icons` entry and `icon-sizes` |
-| Logo | `identity/logo/` listing, plus the Files table in `identity/logo/README.md` (`logo/README.md`) |
+| Icons held | The located icon folder's `*.svg` stems vs `scripts/brand/icon-sets.json` `minimum`; also the tokens `icons` entry and `icon-sizes`, wherever the tokens file was found |
+| Logo | The located logo files, plus the Files table in the logo README/docs that name them |
 | Readiness | Read-only `brand.py readiness\|foundations\|icons\|contrast` run against the brand — never `tokens --write` |
 
 ### Expected sets
@@ -87,7 +99,7 @@ where no value can be derived.
 - Same-named foundation keys (`space`, `radius`, `elevation`, `motion`,
   `focus`, `target`, `breakpoints`) and palette values are `verbatim`.
 - Ambiguity is always a question, not a default: icon-name mismatches between
-  the held `identity/icons/*.svg` stems and the `minimum` list, `em` sizes,
+  the held icon stems and the `minimum` list, `em` sizes,
   and extra keys such as `target-touch` all become question rows.
 
 ## Guardrails
@@ -103,6 +115,11 @@ where no value can be derived.
   against the brand, never `brand.py tokens --write`.
 
 ## After the inventory: the founder reselects
+
+If the located sources do not already sit in Asgard's company layout,
+assemble that layout in the staging copy (copies only, never moves) from
+the located files, so `brand.sh adopt` and the pages can open there. The
+real folder keeps its own format, untouched.
 
 Hand the staging copy to the founder. She runs the full flow and can
 reselect everything; the prepared defaults are proposals she may overturn on
