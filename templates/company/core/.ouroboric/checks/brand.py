@@ -17,7 +17,7 @@
 The contrast check needs only the standard library; the font checks read font files with fontTools.
 
 A failure the founder keeps is an accepted exception: an entry of `accepted` in tokens.json with the check's id, the
-value that fails, her reason, who and when. A failure whose id and value match is reported as accepted and does not
+value that fails, the founder's reason, who and when. A failure whose id and value match is reported as accepted and does not
 fail the check. An entry whose value no longer matches is stale: the check fails again. The ids are
 `contrast:<mode>:<fg>/<bg>`, `type:<role>:glyphs`, `type:<role>:weights`, `type:<role>:weight`, `type:<role>:strong`, `type:body:italic`, `type:body:size`,
 `type:scale:minimum`, `type:body:leading`, `focus:width`, `focus:<mode>:<bg>`, `target`, `icons:missing`, `icons:svg`,

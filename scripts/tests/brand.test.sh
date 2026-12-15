@@ -75,7 +75,7 @@ FX="$HERE/brand_fixtures.py"
 TLIBDIR="$T/typelib"; export TLIBDIR
 PLAYWRIGHT_BROWSERS_PATH="$(dirname "$(dirname "$(dirname "$PY")")")/browsers"; export PLAYWRIGHT_BROWSERS_PATH
 fx() { "$PY" -I "$FX" "$@"; }
-# use NAME: a fresh copy of the scaffold at $T/NAME; sets C, L (its logo folder) and SRC (her PNGs).
+# use NAME: a fresh copy of the scaffold at $T/NAME; sets C, L (its logo folder) and SRC (the founder's PNGs).
 use() { C="$T/$1"; cp -R "$T/a" "$C"; L="$C/docs/7-branding/identity/logo"; SRC="$L/source"; mkdir -p "$SRC"; }
 logo() { "$BRAND" logo "$C" >"$C.out" 2>&1; echo $? >"$C.code"; }
 if ! dm_only; then
@@ -1207,7 +1207,7 @@ says_saved() { says "$C.cp.out" "reopens on the saved choice"; }
 check "and the page reopens on it, proved in the browser" says_saved
 proposals "$C" "$T/prop.json" --choose saved
 check "--choose saved applies the saved choice" ppcode 0
-check "and records the chosen proposal beside her reason" \
+check "and records the chosen proposal beside the founder's reason" \
   fx json "$PD/logo.json" 'd["alternative"] == "swap" and d["face"] == "ring" and d["reason"] == "Calm and compact" and d["choice"]["face"] == "ring"'
 
 fi
@@ -1254,7 +1254,7 @@ check "the catalogue's minimum list is the company check's" \
   "$PY" -I -B -c 'import json, sys; sys.path.insert(0, sys.argv[2]); import brand; sys.exit(0 if json.load(open(sys.argv[1]))["minimum"] == list(brand.ICON_MINIMUM) else 1)' "$CAT" "$T/a/.ouroboric/checks"
 
 # The icons pages (icon set tasks IS-T03): taste first (a style group at a time, the same twelve icons in every set), then
-# depth in the groups she liked, with every icon of the minimum list and each set's styles. Built from the fixture catalogue.
+# depth in the groups the founder liked, with every icon of the minimum list and each set's styles. Built from the fixture catalogue.
 use iconpage; CH="$C/$ID_REL/choices"; mkdir -p "$CH"; fx palette "$C/$ID_REL/tokens.json"
 icpage() { ASGARD_ICON_SETS="$T/icon-sets.json" ASGARD_ICONS_DIR="$T/icondl" "$BRAND" icons-page "$@" >"$C.ip.out" 2>&1; echo $? >"$C.ip.code"; }
 # shellcheck disable=SC2329
@@ -1278,7 +1278,7 @@ check "every icon takes the text colour: no colour of a set is left in the page"
 check "a set's facts are read from the catalogue's pins: licence and version" \
   fx page "$ITASTE" '[(s["id"], s["licence"], s["version"]) for s in d["sets"]][:2] == [("lineone", "MIT", "1.0.0"), ("linetwo", "ISC", "2.0.0")]'
 check "one card is shown at a time" fx browse "$ITASTE" 'Array.from(document.querySelectorAll("[data-card]")).filter(c => getComputedStyle(c).display !== "none").length === 1'
-check "what she likes is gathered as she chooses" \
+check "what the founder likes is gathered as the founder chooses" \
   fx browse "$ITASTE" '(() => { document.querySelector("input[name=like-line][value=lineone]").click(); document.querySelector("input[name=like-round][value=roundone]").click(); const r = window.__choiceResult(); return r.likes.join() === "lineone,roundone" && r.groups.join() === "line,round"; })()'
 check "and shown in a strip that is always on the page" \
   fx browse "$ITASTE" '(() => { document.querySelector("input[name=like-solid][value=solidone]").click(); return document.getElementById("favs").textContent.includes("Solid One"); })()'
@@ -1294,13 +1294,13 @@ IDEPTH="$CH/icons.html"
 check "with the taste saved, icons-page builds the depth page" ipcode 0
 check "which says so" says "$C.ip.out" "depth"
 check "the depth page passes the page check" check_page "$IDEPTH"
-check "it opens only the groups she liked, with the sets held back there" \
+check "it opens only the groups the founder liked, with the sets held back there" \
   fx page "$IDEPTH" 'sorted(s["id"] for s in d["sets"]) == ["lineone", "linetwo", "roundone", "roundtwo"]'
 check "every set shows every icon of the minimum list, in each of its styles" \
   fx page "$IDEPTH" 'all(sorted(s["icons"]) == sorted(s["styles"]) and all(len(v) == 32 for v in s["icons"].values()) for s in d["sets"])'
 check "every set draws the tool minimum too: minus, fit, monitor, pause, file (B-467)" \
   fx page "$IDEPTH" 'all(all({"minus", "fit", "monitor", "pause", "file"} <= set(v) for v in s["icons"].values()) for s in d["sets"])'
-check "the sets she liked come first" fx page "$IDEPTH" '[s["id"] for s in d["sets"]][:2] == ["lineone", "roundone"]'
+check "the sets the founder liked come first" fx page "$IDEPTH" '[s["id"] for s in d["sets"]][:2] == ["lineone", "roundone"]'
 check "a style the set lacks cannot be chosen: it is offered but disabled" \
   fx browse "$IDEPTH" '(() => { document.querySelector("input[name=icon-set][value=linetwo]").click(); return document.querySelector("input[name=icon-style][value=filled]").disabled && document.querySelector("input[name=icon-style][value=outline]").checked; })()'
 check "the preview draws the chosen set in the chosen style" \
@@ -1367,7 +1367,7 @@ check "nothing outside the identity's icons and tokens.json changed" only_icons_
 CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "icons", "choice": {"icon-set": "lineone", "icon-style": "filled"}, "reason": "Solid", "result": {"set": "lineone", "style": "filled"}}' >"$CH/icons.json"
 icfetch "$C" lineone
-check "a second fetch replaces the set, in the style she saved" ifcode 0
+check "a second fetch replaces the set, in the style the founder saved" ifcode 0
 check "the icons are named by the minimum list, not by the set's own names" test -f "$ICD/close.svg"
 check "still only the minimum list" [ "$(svgs_in "$ICD")" -eq 32 ]
 check "tokens.json follows" fx json "$TK" 'd["icons"]["set"] == "lineone" and d["icons"]["style"] == "filled" and d["components"]["icons"] == "filled" and d["icons"]["licence"] == "MIT"'
@@ -1529,7 +1529,7 @@ check "with the choice, the reason and the date" \
   fx json "$SAVEDF" 'd["choice"] == {"tone": "b"} and d["reason"] == "I like the blue" and d["step"] == "playground" and len(d["date"]) == 10'
 check "and the saved choice is read back" status_is 200 GET "$BASEURL/choices/playground.json"
 check "the served page reopens on it" body_has "$BASEURL/page/playground" "I like the blue"
-check "a choice saved with the mode she is viewing in keeps that mode (B-465)" status_is 200 POST "$BASEURL/save/playground" '{"choice": {"tone": "b"}, "reason": "I like the blue", "theme": "dark"}' application/json "$TOKEN"
+check "a choice saved with the mode the founder is viewing in keeps that mode (B-465)" status_is 200 POST "$BASEURL/save/playground" '{"choice": {"tone": "b"}, "reason": "I like the blue", "theme": "dark"}' application/json "$TOKEN"
 check "and the saved file names the mode" fx json "$SAVEDF" 'd.get("theme") == "dark" and d["choice"] == {"tone": "b"}'
 check "a mode that is not light, dark or system is saved without a mode" status_is 200 POST "$BASEURL/save/playground" '{"choice": {"tone": "b"}, "reason": "x", "theme": "purple"}' application/json "$TOKEN"
 check "and the saved file then has no theme" fx json "$SAVEDF" '"theme" not in d'
@@ -1591,7 +1591,7 @@ printf '{"step": "palette", "choice": {"preset": "bold", "role-accent": "keep"},
 check "a saved choice is restored in the page" check_page "$PG"
 check "and says so" says "$C.cp.out" "reopens on the saved choice"
 
-# The typography pages (design system tasks DS-T15): width first (a direction at a time), then depth in the directions she
+# The typography pages (design system tasks DS-T15): width first (a direction at a time), then depth in the directions the founder
 # likes, then the roles. Each page is built from what the one before saved.
 use typage; CH="$C/$ID_REL/choices"
 typage() { ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" "$BRAND" type-page "$@" >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"; }
@@ -1610,12 +1610,12 @@ check "every direction has its own card, with its name and what it feels like" \
 check "only the faces to start with are on it: width before depth" \
   fx page "$TASTE" 'sorted(f["id"] for f in d["faces"]) == ["bold", "ink", "pen", "plain", "round", "slant"]'
 check "one card is shown at a time" fx browse "$TASTE" 'Array.from(document.querySelectorAll("[data-card]")).filter(c => getComputedStyle(c).display !== "none").length === 1'
-check "a face is shown in her own words, in its own font" fx page "$TASTE" '"Portraits that feel like you" in html and html.count("data:font/woff2;base64") >= 6'
+check "a face is shown in the founder's own words, in its own font" fx page "$TASTE" '"Portraits that feel like you" in html and html.count("data:font/woff2;base64") >= 6'
 check "the faces are subset to the words shown, so the page stays small" fx page "$TASTE" 'len(html) < 400000'
 check "so the page fetches nothing" fx page "$TASTE" '"src=\"http" not in html and "url(http" not in html'
 check "a face's facts are read from its file: the face with no italic is shown without one" \
   fx page "$TASTE" 'all(f["italic"] is False for f in d["faces"] if f["id"] == "plain") and all(f["italic"] is True for f in d["faces"] if f["id"] == "slant")'
-check "what she likes is gathered as she chooses" \
+check "what the founder likes is gathered as the founder chooses" \
   fx browse "$TASTE" '(() => { document.querySelector("input[name=like-clean][value=plain]").click(); document.querySelector("input[name=like-book][value=both]").click(); const r = window.__choiceResult(); return r.likes.join() === "plain,slant,bold" && r.directions.join() === "clean,book"; })()'
 check "and shown in a strip that is always on the page" \
   fx browse "$TASTE" '(() => { document.querySelector("input[name=like-pen][value=ink]").click(); return document.getElementById("favs").textContent.includes("Ink Face"); })()'
@@ -1629,13 +1629,13 @@ DEPTH="$CH/type-depth.html"
 check "with the taste saved, type-page builds the depth page" tpcode 0
 check "which says so" says "$C.tp.out" "depth"
 check "the depth page passes the page check" check_page "$DEPTH"
-check "it opens only the directions she liked" fx page "$DEPTH" 'sorted(x["id"] for x in d["directions"]) == ["book", "clean"]'
+check "it opens only the directions the founder liked" fx page "$DEPTH" 'sorted(x["id"] for x in d["directions"]) == ["book", "clean"]'
 check "and offers the faces held back there: the held-back face of the liked direction" \
   fx page "$DEPTH" '[f["id"] for f in d["faces"] if f["tier"] == "deeper"] == ["soft"]'
-check "but none of the direction she did not like" fx page "$DEPTH" 'not any(f["id"] in ("pen", "ink") for f in d["faces"])'
-check "her favourites so far are kept: the faces she liked are on the page" \
+check "but none of the direction the founder did not like" fx page "$DEPTH" 'not any(f["id"] in ("pen", "ink") for f in d["faces"])'
+check "the founder's favourites so far are kept: the faces the founder liked are on the page" \
   fx page "$DEPTH" 'all(i in [f["id"] for f in d["faces"]] for i in ("plain", "slant", "bold"))'
-check "a face chosen in depth joins her favourites" \
+check "a face chosen in depth joins the founder's favourites" \
   fx browse "$DEPTH" '(() => { document.querySelector("input[name=more-book][value=soft]").click(); return window.__choiceResult().favourites.join() === "plain,slant,bold,soft"; })()'
 printf '{"step": "type-depth", "choice": {"more-book": "soft"}, "reason": "Softer", "result": {"favourites": ["plain", "slant", "bold", "soft"]}}' >"$CH/type-depth.json"
 typage "$C" "$T/type-cands.json"
@@ -1655,10 +1655,10 @@ check "semibold for headings, regular and bold with an italic for the body, regu
   fx page "$ROLES" 'd["needs"]["heading"]["weights"] == [600] and d["needs"]["body"] == {"weights": [400, 700], "italic": True} and d["needs"]["ui"]["weights"] == [400, 500, 600]'
 check "every role has its own card, with its job, where it appears and how often it is seen" \
   fx page "$ROLES" 'all(x in html for x in ("name in the logo", "The few big words", "Section titles", "Everything people read", "Buttons, labels"))'
-check "a role is offered her favourites that suit it: the script face she did not like is not offered" \
+check "a role is offered the founder's favourites that suit it: the script face the founder did not like is not offered" \
   fx page "$ROLES" 'sorted(f["id"] for f in d["roleFaces"]["wordmark"]) == sorted(set(f["id"] for f in d["roleFaces"]["wordmark"]))'
 check "the body is offered the faces that suit it" fx page "$ROLES" '"plain" in [f["id"] for f in d["roleFaces"]["body"]] and "pen" not in [f["id"] for f in d["roleFaces"]["body"]]'
-check "a role none of her favourites suit says so, and offers faces that do" \
+check "a role none of the founder's favourites suit says so, and offers faces that do" \
   fx page "$ROLES" '"of your favourites suit this role" in html and len(d["roleFaces"]["wordmark"]) >= 1'
 check "a face without the italic the body needs says so, in words" \
   fx browse "$ROLES" '(() => { document.querySelector("input[name=type-body][value=plain]").click(); return document.getElementById("warnings").textContent.includes("Plain Face has no italic"); })()'
@@ -1739,15 +1739,26 @@ printf '{"foundations": {"base": [{"id": "15", "name": "15 px", "note": "Too sma
 check "candidates of the agent replace the defaults of a foundation" fpcode 0
 check "a body size under the minimum is warned about, in words" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"15\"]").click(); return document.getElementById("warnings").textContent.includes("body text is 15 px, under the minimum 16"); })()'
-check "and she may keep it: the result says what she kept" \
+check "and the founder may keep it: the result says what the founder kept" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"15\"]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("type:body:size"); })()'
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["light"]["accent"] = "#FF4F00"
+d["dark"]["accent"] = "#FF4F00"
+json.dump(d, open(p, "w"), indent=2)
+PY
+foundpage "$C"
+check "with no saved palette, the sample uses the tokens palette, not the defaults (adopted brand)" \
+  fx browse "$FP" '(() => getComputedStyle(document.querySelector(".sample .btn")).backgroundColor === "rgb(255, 79, 0)")()'
 printf '{"step": "palette", "choice": {}, "reason": "", "result": {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#E8E8E8", "on-accent": "#111111"}, "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "on-accent": "#121212"}}}' >"$CH/palette.json"; foundpage "$C"
 check "the saved palette is used: a focus ring too faint against it is warned about" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); return document.getElementById("warnings").textContent.includes("light: the focus colour accent on bg"); })()'
 printf '{"step": "palette", "choice": {}, "reason": "", "result": {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#0B5FCC", "on-accent": "#FFFFFF"}, "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "on-accent": "#121212"}}}' >"$CH/palette.json"; foundpage "$C"
 check "an accent ring that passes the page colours is warned about on the accent fill (B-464)" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); const w = document.getElementById("warnings").textContent; return w.includes("light: the focus colour accent on accent") && w.includes("dark: the focus colour accent on accent") && !w.includes("focus colour accent on bg"); })()'
-check "and she may keep it: the kept list names the failing pair" \
+check "and the founder may keep it: the kept list names the failing pair" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"16\"]").click(); document.querySelector("input[name=f-focus][value=accent]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("focus:light:accent"); })()'
 check "the summary lists every chosen foundation in words, then the breaks (B-466)" \
   fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } const items = Array.from(document.querySelectorAll("#chosen li")).map(x => x.textContent); const w = document.getElementById("warnings"); return items.length === 10 && items.some(x => x.includes("Body size:")) && items.every(x => x.includes(": ")) && (document.getElementById("chosen").compareDocumentPosition(w) & 4) !== 0; })()'
@@ -2030,9 +2041,9 @@ check "the sample site has a navigation, a hero, a grid of images, an about bloc
 check "it is painted only from tokens: no colour is written in the sample" \
   fx browse "$PGP" '!/#[0-9a-fA-F]{6}/.test(document.getElementById("site").outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, ""))'
 check "the faces are embedded and no address is loaded" fx page "$PGP" 'html.count("data:font/woff2;base64") >= 4 and "src=\"http" not in html and "url(http" not in html'
-check "it opens on her saved choices: the palette is the saved one" \
+check "it opens on the founder's saved choices: the palette is the saved one" \
   fx browse "$PGP" 'window.__choiceResult().tokens.light.accent === "#0B5FCC" && window.__choiceResult().tokens.dark.bg === "#121212"'
-check "and the saved typefaces: the body is the one she chose" \
+check "and the saved typefaces: the body is the one the founder chose" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.family === "Slant Face" && window.__choiceResult().tokens.type.fonts.wordmark.family === "Pen Face"'
 check "the export carries each role's regular and strong weights, both among those it ships" \
   fx browse "$PGP" 'Object.values(window.__choiceResult().tokens.type.fonts).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
@@ -2050,7 +2061,7 @@ check "the checks tab lists every check with its id" fx browse "$PGP" 'window.__
 check "and the focus check names the accent fill too (B-464)" fx browse "$PGP" 'window.__checks().some(c => c.id === "focus:light:accent") && window.__checks().some(c => c.id === "focus:dark:on-accent")'
 check "a change that breaks a rule shows it open: a muted colour too faint" \
   fx browse "$PGP" '(() => { const f = document.querySelector("input[data-choice-field=custom-muted]"); f.value = "#BBBBBB | #666666"; f.dispatchEvent(new Event("input", {bubbles: true})); return window.__checks().some(c => c.id === "contrast:light:muted/bg" && !c.pass && !c.kept); })()'
-check "and she may keep it, with a reason, which becomes an accepted exception" \
+check "and the founder may keep it, with a reason, which becomes an accepted exception" \
   fx browse "$PGP" '(() => { const f = document.querySelector("input[data-choice-field=custom-muted]"); f.value = "#BBBBBB | #666666"; f.dispatchEvent(new Event("input", {bubbles: true})); window.__keep("contrast:light:muted/bg", "Captions only."); const r = window.__choiceResult(); return r.kept.some(k => k.check === "contrast:light:muted/bg" && k.reason === "Captions only." && k.value === "#BBBBBB/#FFFFFF"); })()'
 check "a face without the italic the body needs is an open check" \
   fx browse "$PGP" '(() => { document.querySelector("input[name=t-body][value=plain]").click(); return window.__checks().some(c => c.id === "type:body:italic" && !c.pass); })()'
@@ -2148,7 +2159,7 @@ ch, tk = sys.argv[1:]
 d = json.load(open(ch + "/playground.json")); d["result"]["tokens"]["light"]["muted"] = "#BBBBBB"; json.dump(d, open(ch + "/playground.json", "w"))
 PY
 sumbefore="$(sha256sum "$TK")"; applyp "$C" --by "Alex"
-check "an export that fails a rule she did not keep is refused, with code 1" apcode 1
+check "an export that fails a rule the founder did not keep is refused, with code 1" apcode 1
 check "and names the failing pair" says "$C.ap.out" "muted on bg"
 check "and tokens.json is left as it was" [ "$(sha256sum "$TK")" = "$sumbefore" ]
 python3 - "$CH" <<'PY'
@@ -2163,7 +2174,7 @@ d["result"]["kept"] = [{"check": "contrast:light:muted/bg", "value": "#BBBBBB/#F
 json.dump(d, open(ch + "/playground.json", "w"))
 PY
 applyp "$C" --by "Alex"
-check "the same export with the failures kept, with her reason, is applied" apcode 0
+check "the same export with the failures kept, with the founder's reason, is applied" apcode 0
 check "they become accepted exceptions with who and when" \
   fx json "$TK" 'any(a["check"] == "contrast:light:muted/bg" and a["reason"] == "Captions only." and a["by"] == "Alex" and len(a["date"]) == 10 for a in d["accepted"])'
 check "and the company's checks pass, the exceptions reported as accepted" brand_check_passes "$C"

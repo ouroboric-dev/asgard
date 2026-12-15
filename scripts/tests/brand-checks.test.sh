@@ -455,14 +455,14 @@ palette "${GOOD[@]}" light.ok=null light.warn=null light.crit=null dark.ok=null 
 tweak "t['accepted'] = [{'check': 'focus:light:accent', 'value': '#0B5FCC/#0B5FCC', 'reason': 'The ring sits outside the button, on the card.', 'by': 'Alex', 'date': '2026-10-28'}, {'check': 'focus:dark:accent', 'value': '#6EA8FE/#6EA8FE', 'reason': 'The ring sits outside the button, on the card.', 'by': 'Alex', 'date': '2026-10-28'}]"
 brand foundations
 check "an accepted exception for the accent fill turns it into accepted: exit 0" code 0
-check "and reports it with her reason" says_all "$T/out" "accepted" "The ring sits outside the button"
+check "and reports it with the founder's reason" says_all "$T/out" "accepted" "The ring sits outside the button"
 fi
 
 if shard accepted; then
 # Accepted exceptions: a kept failure is accepted, until its value changes.
 fresh; tweak "t['target'] = 20; t['accepted'] = [{'check': 'target', 'value': '20', 'reason': 'Small icons on the dense toolbar.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand foundations
 check "an accepted exception turns the failure into accepted: exit 0" code 0
-check "and reports it with her reason" says_all "$T/out" "target" "accepted" "Small icons on the dense toolbar."
+check "and reports it with the founder's reason" says_all "$T/out" "target" "accepted" "Small icons on the dense toolbar."
 tweak "t['target'] = 16"; brand foundations
 check "when the value changes the exception is stale and the check fails again" code 1
 check "and says stale" says "$T/out" "stale"
@@ -492,7 +492,7 @@ check "a language the check has no characters for fails and is named" says "$T/o
 fresh; tweak "t['languages'] = ['pt']"; ofl_font "Test Sans"; role heading "Test Sans" fonts/test OFL-1.1
 tweak "t['accepted'] = [{'check': 'type:heading:glyphs', 'value': 'Test Sans', 'reason': 'Portuguese is added later.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand type
 check "a glyph failure can be accepted by the family" code 0
-check "and is reported as accepted with her reason" says_all "$T/out" "heading (Test Sans): lacks" "accepted: Portuguese is added later."
+check "and is reported as accepted with the founder's reason" says_all "$T/out" "heading (Test Sans): lacks" "accepted: Portuguese is added later."
 
 LATIN="$ASCII$TYPO$PT"
 fresh; FONT_CHARS="$LATIN" ofl_font "Test Sans"; role body "Test Sans" fonts/test OFL-1.1; tweak "t['languages'] = ['pt']; t['type']['fonts']['body']['weights'] = [400, 700]"; brand type
@@ -530,7 +530,7 @@ tweak "t['type']['fonts']['body']['italic'] = True"; brand type
 check "tokens.json claiming an italic does not make one" says "$T/out" "has no italic"
 tweak "t['accepted'] = [{'check': 'type:body:italic', 'value': 'Test Sans', 'reason': 'No italics; emphasis in bold.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand type
 check "the founder may keep a body face without an italic" code 0
-check "and it is reported as accepted with her reason" says_all "$T/out" "body (Test Sans) has no italic" "accepted" "emphasis in bold"
+check "and it is reported as accepted with the founder's reason" says_all "$T/out" "body (Test Sans) has no italic" "accepted" "emphasis in bold"
 tweak "t['type']['fonts']['body']['family'] = 'Test Sans'; t['accepted'][0]['value'] = 'Other Sans'"; brand type
 check "an exception for another family does not cover it: stale" says "$T/out" "stale"
 fresh; FONT_CHARS="$LATIN" ofl_font "Test Sans"; role heading "Test Sans" fonts/test OFL-1.1; tweak "t['languages'] = ['pt']"; brand type
@@ -607,7 +607,7 @@ check "a tinted message's colour must read on its tint" says "$T/out" "light: th
 tweak "t['components']['message'] = 'bar'"; brand components
 check "a message with a side bar has no tint to check" code 0
 palette "${GOOD[@]}" light.accent-text=#1B2A4A; tweak "t['components']['link'] = 'colour'; t['accepted'] = [{'check': 'components:link:light', 'value': '#1B2A4A/#1A1A1A', 'reason': 'Underline added by hand.', 'by': 'Alex', 'date': '2026-10-28'}, {'check': 'components:link:dark', 'value': '#6EA8FE/#EDEDED', 'reason': 'Underline added by hand.', 'by': 'Alex', 'date': '2026-10-28'}]"; brand components
-check "a failing component rule can be accepted, with her reason" code 0
+check "a failing component rule can be accepted, with the founder's reason" code 0
 check "and is reported as accepted" says "$T/out" "accepted: Underline added by hand."
 fresh; brand components
 check "with no palette set there is nothing to check" code 0

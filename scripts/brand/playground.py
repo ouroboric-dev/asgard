@@ -4,11 +4,11 @@
     playground.py --apply DIR --by NAME            validate the saved export with brand.py, then write it into tokens.json
 
 The page opens on what the founder saved on the guided pages (palette, typefaces, foundations) and on the company's tokens.json,
-and lets her change any of it once more: the palette (a preset, a colour at a time, or her own value), the typeface of each
+and lets the founder change any of it once more: the palette (a preset, a colour at a time, or the founder's own value), the typeface of each
 role, the foundations, and a variant of each component. Once the company has its icon set (step 6f), the sample site
 draws its icons on the components that have one, and the icons option offers only the styles the set has. A sample site, painted only from tokens, shows light and dark, phone,
 tablet and desktop. The company's rules are checked live: the same pairs and minimums as brand.py (a test proves it), and a
-failure she keeps, with a reason, becomes an accepted exception. The export is a token file; `--apply` validates it with
+failure the founder keeps, with a reason, becomes an accepted exception. The export is a token file; `--apply` validates it with
 brand.py in a copy before anything is written, copies the shipped fonts beside the identity and makes the CSS again; a
 new style for an open icon set is fetched again from the set's pinned release.
 
@@ -284,7 +284,7 @@ def components_defaults():
 def company_icons(company, tokens):
     """The company's icon set for the sample site: {"set", "style", "styles": {style: {name: SVG}}}, or None before step 6f.
     The company's own files draw its style; an open set's other styles come from its pinned release (the catalogue's
-    archive, fetched once), so that the founder sees them before she chooses one. A paid or own set has its one style."""
+    archive, fetched once), so that the founder sees them before the founder chooses one. A paid or own set has its one style."""
     spec = tokens.get("icons")
     if not isinstance(spec, dict) or not isinstance(spec.get("files"), str):
         return None
@@ -389,7 +389,7 @@ def build(company, candidates):
                 c["cands"] = [x for x in c["cands"] if x["id"] in icon_set["styles"]] or c["cands"]
         chosen = {**chosen, "icons": icon_set["style"]}
     start_comp = {c["id"]: chosen.get(c["id"]) if chosen.get(c["id"]) in [x["id"] for x in c["cands"]] else c["cands"][0]["id"] for c in components}
-    # the faces: her favourites and the ones she chose, embedded subset to the words shown
+    # the faces: the founder's favourites and the ones the founder chose, embedded subset to the words shown
     pool_spec = typepage.curated()
     by_id = {f["id"]: f for f in pool_spec["faces"]}
     saved_type = (choicepage.saved_choice(company, "type") or {}).get("result") or {}

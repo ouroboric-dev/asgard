@@ -3,9 +3,9 @@
     palettepage.py DIR
 
 Reads the latest checked round (brand.sh palette) and writes DIR/docs/7-branding/identity/choices/palette.html. The page
-has a card for the choice of a preset, one for each colour role (what it is for, candidate values one at a time, or her
+has a card for the choice of a preset, one for each colour role (what it is for, candidate values one at a time, or the founder's
 own), and a summary. A live panel shows the working palette in light and dark with the logo recoloured through masks of
-its own colours, and checks every pair with the company's own rules, in words. She confirms with a reason; the choice
+its own colours, and checks every pair with the company's own rules, in words. The founder confirms with a reason; the choice
 and the final palette are saved as choices/palette.json.
 """
 import base64

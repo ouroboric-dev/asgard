@@ -6,8 +6,8 @@ described.
 A card for each foundation (body size, type scale, line height, spacing, corners, depth, motion, focus, touch size,
 breakpoints), each with a few candidates; a look sets them all at once. One live sample shows every choice together: text
 at its sizes, a card with a button and a field, depth, motion played on a loop and still where the device asks for reduced
-motion, and a ruler of screen widths with the usual devices and a width slider. The company's rules are checked as she
-chooses, in words (the same minimums as brand.py, and the focus colour against her saved palette). Her choice and the
+motion, and a ruler of screen widths with the usual devices and a width slider. The company's rules are checked as the founder
+chooses, in words (the same minimums as brand.py, and the focus colour against the founder's saved palette). The founder's choice and the
 final foundations, with the keys of the token contract, are saved as choices/foundations.json.
 
 The default candidates are scripts/brand/foundations.json (ASGARD_FOUNDATIONS changes the file). CANDIDATES.json may replace the
@@ -214,7 +214,19 @@ def build(company, candidates):
     saved = choicepage.saved_choice(company, "foundations")
     choice = (saved or {}).get("choice") or {}
     palette = ((choicepage.saved_choice(company, "palette") or {}).get("result") or {})
-    colours = {m: {**NEUTRAL[m], **{k: v for k, v in (palette.get(m) or {}).items() if k in NEUTRAL[m]}} for m in ("light", "dark")}
+    try:
+        with open(os.path.join(company, brand.TOKENS), encoding="utf-8") as fh:
+            tokens = json.load(fh)
+    except (OSError, ValueError):
+        tokens = {}
+    # The founder's saved palette, else the palette the founder's tokens already hold: an adopted brand has no
+    # saved palette yet, and the defaults are not the founder's colours — the sample must not show another brand's accent.
+    colours = {}
+    for m in ("light", "dark"):
+        source = palette.get(m) or tokens.get(m) or {}
+        if not isinstance(source, dict):
+            source = {}
+        colours[m] = {**NEUTRAL[m], **{k: v for k, v in source.items() if k in NEUTRAL[m] and isinstance(v, str)}}
     e = htmllib.escape
     looks = [l for l in spec.get("looks", []) if all(any(str(c["id"]) == str(v) for c in next(f for f in spec["foundations"] if f["id"] == k)["cands"])
                                                      for k, v in l["pick"].items() if any(f["id"] == k for f in spec["foundations"]))]

@@ -524,7 +524,7 @@ def accepted_md(tokens):
     entries = [e for e in (tokens.get("accepted") or []) if isinstance(e, dict)]
     if not entries:
         return md + ["No exception is kept.", ""]
-    md += ["The founder chose to keep these, with her reasons. Each names one check on one value; if the value changes, "
+    md += ["The founder chose to keep these, with the founder's reasons. Each names one check on one value; if the value changes, "
            "the check applies again.", "", "| Check | Value | Reason | By | Date |", "| --- | --- | --- | --- | --- |"]
     md += [f"| {md_cell(e.get('check'))} | {md_cell(e.get('value'))} | {md_cell(e.get('reason'))} | "
            f"{md_cell(e.get('by'))} | {md_cell(e.get('date'))} |" for e in entries]

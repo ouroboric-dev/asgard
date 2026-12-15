@@ -48,7 +48,7 @@ looks in light and dark. -->
 
 ## Accepted exceptions
 
-<!-- A check the founder chose to keep failing: the check, her reason, who and when. Copy each entry from `accepted` in
+<!-- A check the founder chose to keep failing: the check, the founder's reason, who and when. Copy each entry from `accepted` in
 tokens.json. None is also an answer. -->
 
 ## Applications
