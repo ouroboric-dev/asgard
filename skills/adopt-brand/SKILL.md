@@ -112,9 +112,10 @@ any page:
 - `brand.sh check-page DIR PAGE` — check a choice page before relying on it.
 - `brand.sh logo-prep` and `brand.sh logo-proposals` — the logo.
 - `brand.sh palette-page` — the palette.
-- `brand.sh type-page` — the type, including the `base` = null question.
-- `brand.sh foundations-page` — space, radius, elevation, motion, focus,
-  target, and breakpoints.
+- `brand.sh type-page` — the type.
+- `brand.sh foundations-page` — body size, type scale, line height, space,
+  radius, elevation, motion, focus, target, and breakpoints, including the
+  `base` = null question.
 - `brand.sh icons-page` — the icon set.
 - `brand.sh playground` and `brand.sh playground-apply` — the assembled
   system, applied only as she directs.
