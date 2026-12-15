@@ -17,6 +17,7 @@ dm_only() { [ "${SHARD:-}" = "dm" ]; }
 ID_REL=docs/7-branding/identity
 REALPY="$(python3 -c 'import sys; print(sys.executable)')"
 check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
+# says FILE PATTERN greps with a basic regex (no -E or -F): patterns are regexes, so e.g. space[0] is a character class, not a literal.
 # shellcheck disable=SC2329 # these run through check
 says() { grep -q -- "$2" "$1"; }
 # shellcheck disable=SC2329
