@@ -8,15 +8,28 @@ BRAND="$HERE/../brand.sh"
 T="$(mktemp -d)"
 trap 'rm -rf -- "$T"' EXIT
 fail=0
-# SHARD=a,b runs only those sections (CI runs one job for each); unset runs them all.
+# SHARD=a,b runs only those sections (CI runs one job for each); unset runs them all; an unknown name fails.
 shard() { [ -z "${SHARD:-}" ] || [[ ",$SHARD," == *",$1,"* ]]; }
 # SHARD=dm is the fast cycle for the design-md block alone: the scaffold and the tools setup above still run,
 # the logo mass before the tools shard and the tools checks before design-md are skipped.
 # `SHARD=dm bash scripts/tests/brand.test.sh` while building design-md; CI runs the full suite.
 dm_only() { [ "${SHARD:-}" = "dm" ]; }
+# A SHARD name that matches no section fails, naming what was asked for and what is available; the setup
+# checks below the scaffold run on every path, so without this an unknown name would pass on those alone.
+SECTIONS="tools fonts proposals choice pages playground dm"
+if [ -n "${SHARD:-}" ]; then
+  IFS=, read -r -a wanted <<<"$SHARD"
+  for s in "${wanted[@]}"; do
+    case " $SECTIONS " in
+      *" $s "*) ;;
+      *) echo "SHARD=$SHARD: no section '$s'; available sections: $SECTIONS" >&2; exit 2 ;;
+    esac
+  done
+fi
+checks=0
 ID_REL=docs/7-branding/identity
 REALPY="$(python3 -c 'import sys; print(sys.executable)')"
-check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
+check() { checks=$((checks + 1)); local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
 # says FILE PATTERN greps with a basic regex (no -E or -F): patterns are regexes, so e.g. space[0] is a character class, not a literal.
 # shellcheck disable=SC2329 # these run through check
 says() { grep -q -- "$2" "$1"; }
@@ -2188,4 +2201,5 @@ check "the tools' wording names no trade: no booking, no photographs, no price c
 fi
 
 echo "end of suite: every check ran"
+if [ "$checks" -eq 0 ]; then echo "FAIL no checks ran" >&2; exit 1; fi
 exit "$fail"
