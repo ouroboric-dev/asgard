@@ -1,7 +1,8 @@
 """Copy an open icon set into the company (brand tools spec §3.2, §5.10).
 
     iconfetch.py fetch DIR SET    the minimum list of a catalogue set, from its pinned release, with its licence file
-    iconfetch.py add DIR NAME     one more icon of the company's set, from the same pinned release
+    iconfetch.py add DIR ROLE [NAME]
+                                  one more icon of the company's set, from the same pinned release, filed under ROLE
 
 `fetch` reads the set's release archive (refused, and the download removed, when its SHA-256 differs from the pin),
 cleans each icon to take the text colour, and writes them as identity/icons/<name>.svg, named as the minimum list names
@@ -9,6 +10,12 @@ them, with the licence file as LICENSE. The style is the one the founder saved o
 `components.icons` when the set has it, else outline. It then writes the set into tokens.json's `icons` and sets
 `components.icons` to the style. Icons added earlier with `add` are kept when the new set has them. Nothing is written
 until every icon has been read. A paid or own set is copied in by a person: the tools fetch only the catalogue's sets.
+
+`add` files its icon under the role the founder gives, reading the set's own name for that role (the third argument
+when the set's name differs from the role, else the role resolved through the set's `names` map), and records
+role → that name in `roles.json` beside the files (B-468). A product therefore names the role however the set calls
+the drawing, and a later fetch keeps an added icon by that role: through the new set's names map when it has the
+role, else by the name recorded beside the files, else it is dropped.
 Exit 0 done, 2 refused.
 """
 import json
@@ -22,6 +29,7 @@ import icons  # noqa: E402
 
 IDENTITY = "docs/7-branding/identity"
 FOLDER = "icons"
+ROLES = "roles.json"
 KEEP = ("README.md",)
 
 
@@ -79,6 +87,38 @@ def write_icons(folder, files, replace):
             fh.write(data)
 
 
+def load_roles(folder):
+    """The role map beside the files: each added role → the set's own name it was added under (B-468)."""
+    path = os.path.join(folder, ROLES)
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            roles = json.load(fh)
+    except (OSError, ValueError) as e:
+        raise icons.Refused(f"cannot read {FOLDER}/{ROLES} ({e})")
+    if not isinstance(roles, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in roles.items()):
+        raise icons.Refused(f"{FOLDER}/{ROLES} is not a role map (each role to its set's own name): refused")
+    return roles
+
+
+def write_roles(folder, roles):
+    path = os.path.join(folder, ROLES)
+    if not roles:
+        if os.path.isfile(path):
+            os.remove(path)
+        return
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(roles, fh, indent=2, sort_keys=True)
+        fh.write("\n")
+
+
+def archive_name(pattern, member):
+    """The set's own name inside an archive member path of a style's pattern."""
+    head, tail = pattern.split("{name}", 1)
+    return member[len(head):-len(tail)] if tail else member[len(head):]
+
+
 def fetch(company, set_id, style=None):
     """Copy the set; `style` (the playground's apply) overrides the saved choice."""
     cat = icons.catalogue()
@@ -91,17 +131,27 @@ def fetch(company, set_id, style=None):
     if os.path.isdir(folder):
         extra = sorted(n[:-4] for n in os.listdir(folder) if n.endswith(".svg") and n[:-4] not in cat["minimum"])
     arc = icons.Archive(icons.archive(entry["archive"]["url"], entry["archive"]["sha256"], entry["name"]))
-    files, dropped = {}, []
+    roles = load_roles(folder)
+    files, dropped, kept = {}, [], {}
     for n in cat["minimum"]:
         files[f"{n}.svg"] = icons.clean(arc.read(icons.member(entry, style, n))).encode()
+    pattern = icons.pattern(entry, style)
     for n in extra:
-        m = icons.member(entry, style, n)
-        if arc.has(m):
-            files[f"{n}.svg"] = icons.clean(arc.read(m)).encode()
+        candidates = [icons.member(entry, style, n)]
+        if roles.get(n):
+            named = pattern.replace("{name}", roles[n])
+            if named not in candidates:
+                candidates.append(named)
+        for m in candidates:
+            if arc.has(m):
+                files[f"{n}.svg"] = icons.clean(arc.read(m)).encode()
+                kept[n] = archive_name(pattern, m)
+                break
         else:
             dropped.append(n)
     files["LICENSE"] = licence_text(entry, arc)
     write_icons(folder, files, replace=True)
+    write_roles(folder, kept)
     tokens["icons"] = {"set": entry["id"], "path": "open", "version": entry["version"], "style": style, "files": FOLDER,
                        "licence": entry["licence"]["spdx"], "source": entry["source"]}
     tokens.setdefault("components", {})["icons"] = style
@@ -114,9 +164,11 @@ def fetch(company, set_id, style=None):
     return 0
 
 
-def add(company, name):
-    if not icons.NAME.match(name):
-        raise icons.Refused(f"{name!r} is not an icon name: lower-case letters, digits, - and _")
+def add(company, role, set_name=None):
+    if not icons.NAME.match(role):
+        raise icons.Refused(f"{role!r} is not an icon name: lower-case letters, digits, - and _")
+    if set_name is not None and not icons.NAME.match(set_name):
+        raise icons.Refused(f"{set_name!r} is not an icon name: lower-case letters, digits, - and _")
     tokens = load_tokens(company)
     spec = tokens.get("icons") if isinstance(tokens.get("icons"), dict) else None
     if not spec:
@@ -133,26 +185,34 @@ def add(company, name):
     style = spec.get("style")
     if style not in entry["styles"]:
         raise icons.Refused(f"{entry['name']} has no {style} style")
-    arc = icons.Archive(icons.archive(entry["archive"]["url"], entry["archive"]["sha256"], entry["name"]))
-    m = icons.member(entry, style, name)
-    if not arc.has(m):
-        raise icons.Refused(f"{entry['name']} {entry['version']} has no {style} icon {name}")
     folder = os.path.join(company, IDENTITY, spec.get("files") or FOLDER)
-    write_icons(folder, {f"{name}.svg": icons.clean(arc.read(m)).encode()}, replace=False)
-    print(f"{name} is added from {entry['name']} {entry['version']}, {style}: {IDENTITY}/{spec.get('files') or FOLDER}/{name}.svg")
+    roles = load_roles(folder)
+    arc = icons.Archive(icons.archive(entry["archive"]["url"], entry["archive"]["sha256"], entry["name"]))
+    if set_name is None:
+        set_name = (entry.get("names") or {}).get(role, role)
+        m = icons.member(entry, style, role)
+    else:
+        m = icons.pattern(entry, style).replace("{name}", set_name)
+    if not arc.has(m):
+        raise icons.Refused(f"{entry['name']} {entry['version']} has no {style} icon {set_name}")
+    roles[role] = set_name
+    write_icons(folder, {f"{role}.svg": icons.clean(arc.read(m)).encode()}, replace=False)
+    write_roles(folder, roles)
+    print(f"{set_name} is added from {entry['name']} {entry['version']}, {style}, as {role}: "
+          f"{IDENTITY}/{spec.get('files') or FOLDER}/{role}.svg")
     return 0
 
 
 def main(argv):
-    if len(argv) != 3 or argv[0] not in ("fetch", "add"):
-        print("usage: brand.sh icons-fetch DIR SET | icons-add DIR NAME", file=sys.stderr)
+    if argv[0] not in ("fetch", "add") or (argv[0] == "fetch" and len(argv) != 3) or (argv[0] == "add" and len(argv) not in (3, 4)):
+        print("usage: brand.sh icons-fetch DIR SET | icons-add DIR ROLE [NAME]", file=sys.stderr)
         return 2
-    command, company, arg = argv
+    command, company, arg = argv[0], argv[1], argv[2]
     if not os.path.isfile(tokens_path(company)):
         print(f"brand.sh icons-{command}: {company} is not a company folder: no {IDENTITY}/tokens.json", file=sys.stderr)
         return 2
     try:
-        return fetch(company, arg) if command == "fetch" else add(company, arg)
+        return fetch(company, arg) if command == "fetch" else add(company, arg, argv[3] if len(argv) > 3 else None)
     except icons.Refused as e:
         print(f"brand.sh icons-{command}: {e}", file=sys.stderr)
         return 2

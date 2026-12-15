@@ -11,7 +11,8 @@
 #   brand.sh icons-page DIR [--stage taste|depth]   the icons pages of step 6f, from Asgard's curated icon sets
 #   brand.sh icons-fetch DIR SET   copy a catalogue set's minimum list and licence into the company (uses the network for
 #                                  an archive not yet downloaded; refused when its SHA-256 differs from the pin)
-#   brand.sh icons-add DIR NAME    add one icon to the company's set, from the same pinned release
+#   brand.sh icons-add DIR ROLE [NAME]   add one icon to the company's set, from the same pinned release, filed
+#                                  under ROLE, its pairing recorded in roles.json beside the files
 #   brand.sh logo DIR              trace, recolour, derive, export and check the logo of the company in DIR
 #   brand.sh board [--check] DIR   write DIR/docs/7-branding/identity/board.md; --check fails when it is stale
 # The environment lives in ${XDG_CACHE_HOME:-$HOME/.cache}/asgard/brand/<key>, where <key> is a hash of
@@ -141,7 +142,7 @@ case "$cmd" in
     exec "$ENV/venv/bin/python" -I -B "$LIB/iconfetch.py" fetch "$@" ;;
   icons-add)
     need_env
-    [ $# -eq 2 ] || die "usage: brand.sh icons-add DIR NAME"
+    [ $# -ge 2 ] && [ $# -le 3 ] || die "usage: brand.sh icons-add DIR ROLE [NAME]"
     exec "$ENV/venv/bin/python" -I -B "$LIB/iconfetch.py" add "$@" ;;
   playground)
     need_env
@@ -183,5 +184,5 @@ case "$cmd" in
     [ -n "$PY" ] || PY=python3
     command -v "$PY" >/dev/null || die "design-md needs Python; install python3, python3.12 or python3.13"
     exec "$PY" -I -B "$LIB/designmd.py" "$1" ;;
-  *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR NAME | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR | design-md DIR" ;;
+  *) die "usage: brand.sh setup | adopt DIR | fonts DIR CANDIDATES.json | palette DIR ROUND.json | palette-page DIR | type-page DIR CANDIDATES.json [--stage S] | foundations-page DIR [CANDIDATES.json] | icons-page DIR [--stage S] | icons-fetch DIR SET | icons-add DIR ROLE [NAME] | playground DIR [CANDIDATES.json] | playground-apply DIR --by NAME | reference DIR | serve DIR [--port N] | check-page DIR PAGE.html | logo-prep [--mark] DIR IMAGE | logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]] | logo DIR | board [--check] DIR | design-md DIR" ;;
 esac
