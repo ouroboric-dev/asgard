@@ -63,6 +63,8 @@ CSS = """
 .note { color: var(--muted); font-size: .85rem; margin: 0; }
 .nav { display: flex; gap: 8px; }
 .nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+#chosen { margin: 0 0 12px; padding-left: 1.2rem; display: grid; gap: 4px; }
+[data-card="summary"] { position: sticky; top: 12px; z-index: 1; }
 #warnings { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 #warnings li { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 4px 8px; font-size: .85rem; }
 """
@@ -121,7 +123,18 @@ JS = """
     document.getElementById("width-words").textContent = "At " + w + " px the layout has " + cols + " column" + (cols === 1 ? "" : "s") + ".";
     var cells = document.getElementById("cells"); cells.style.setProperty("--cols", cols); cells.innerHTML = "";
     for (var i = 0; i < cols * 2; i += 1) { cells.appendChild(document.createElement("span")); }
+    chosenList();
     warnings(v);
+  }
+  function chosenList() {
+    var ul = document.getElementById("chosen"); ul.innerHTML = "";
+    d.foundations.forEach(function (f) {
+      var r = document.querySelector('input[name="f-' + f.id + '"]:checked');
+      var cand = f.cands.filter(function (c) { return String(c.id) === (r ? r.value : ""); })[0];
+      var li = document.createElement("li");
+      li.textContent = f.name + ": " + (cand ? cand.name : "—");
+      ul.appendChild(li);
+    });
   }
   function warnings(v) {
     var warn = document.getElementById("warnings"); warn.innerHTML = "";
@@ -225,7 +238,7 @@ def build(company, candidates):
                      f'<fieldset data-option-group="f-{e(f["id"])}"><div class="tabs">{opts}</div></fieldset>{notes}'
                      f'<p class="note">The sample above changes with each option.</p></section>')
     cards.append('<section class="card q" data-card="summary" hidden><h2>Your foundations</h2><p>These are the foundations as you have them now. '
-                 'Anything that breaks a rule is listed; you may keep it, and it is written down with your reason.</p><ul id="warnings"></ul></section>')
+                 'Every foundation is named as you chose it; anything that breaks a rule is listed after them, and you may keep it, and it is written down with your reason.</p><ul id="chosen"></ul><ul id="warnings"></ul></section>')
     sample = ('<div class="sample" id="sample"><p class="display">A big line</p><p class="h1">A large heading</p><p class="h2">A section title</p>'
               '<p class="h3">A smaller title</p><p class="body" id="sample-body">Everything people read is set at the body size, with room between the lines, '
               'so a paragraph like this one stays easy to follow from the first word to the last.</p><p class="small">A caption, a little smaller.</p>'

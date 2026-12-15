@@ -1685,6 +1685,10 @@ check "an accent ring that passes the page colours is warned about on the accent
   fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); const w = document.getElementById("warnings").textContent; return w.includes("light: the focus colour accent on accent") && w.includes("dark: the focus colour accent on accent") && !w.includes("focus colour accent on bg"); })()'
 check "and she may keep it: the kept list names the failing pair" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"16\"]").click(); document.querySelector("input[name=f-focus][value=accent]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("focus:light:accent"); })()'
+check "the summary lists every chosen foundation in words, then the breaks (B-466)" \
+  fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } const items = Array.from(document.querySelectorAll("#chosen li")).map(x => x.textContent); const w = document.getElementById("warnings"); return items.length === 10 && items.some(x => x.includes("Body size:")) && items.every(x => x.includes(": ")) && (document.getElementById("chosen").compareDocumentPosition(w) & 4) !== 0; })()'
+check "the summary card stays in place and sticks while it is read (B-466)" \
+  fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } return getComputedStyle(document.querySelector("[data-card=summary]")).position === "sticky"; })()'
 check "the pages build strictly and the names check passes" builds "$C"
 check "and the names check" names_pass "$C"
 printf '{"step": "foundations", "choice": {"f-radius": "round", "f-motion": "lively"}, "reason": "Playful"}' >"$CH/foundations.json"; foundpage "$C"
