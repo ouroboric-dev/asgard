@@ -1741,6 +1741,17 @@ check "a body size under the minimum is warned about, in words" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"15\"]").click(); return document.getElementById("warnings").textContent.includes("body text is 15 px, under the minimum 16"); })()'
 check "and she may keep it: the result says what she kept" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"15\"]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("type:body:size"); })()'
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["light"]["accent"] = "#FF4F00"
+d["dark"]["accent"] = "#FF4F00"
+json.dump(d, open(p, "w"), indent=2)
+PY
+foundpage "$C"
+check "with no saved palette, the sample uses the tokens palette, not the defaults (adopted brand)" \
+  fx browse "$FP" '(() => getComputedStyle(document.querySelector(".sample .btn")).backgroundColor === "rgb(255, 79, 0)")()'
 printf '{"step": "palette", "choice": {}, "reason": "", "result": {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#E8E8E8", "on-accent": "#111111"}, "dark": {"bg": "#121212", "surface": "#1E1E1E", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "on-accent": "#121212"}}}' >"$CH/palette.json"; foundpage "$C"
 check "the saved palette is used: a focus ring too faint against it is warned about" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-focus][value=accent]").click(); return document.getElementById("warnings").textContent.includes("light: the focus colour accent on bg"); })()'

@@ -214,7 +214,19 @@ def build(company, candidates):
     saved = choicepage.saved_choice(company, "foundations")
     choice = (saved or {}).get("choice") or {}
     palette = ((choicepage.saved_choice(company, "palette") or {}).get("result") or {})
-    colours = {m: {**NEUTRAL[m], **{k: v for k, v in (palette.get(m) or {}).items() if k in NEUTRAL[m]}} for m in ("light", "dark")}
+    try:
+        with open(os.path.join(company, brand.TOKENS), encoding="utf-8") as fh:
+            tokens = json.load(fh)
+    except (OSError, ValueError):
+        tokens = {}
+    # Her saved palette, else the palette her tokens already hold: an adopted brand has no saved palette yet,
+    # and the defaults are not her colours — the sample must not show another brand's accent.
+    colours = {}
+    for m in ("light", "dark"):
+        source = palette.get(m) or tokens.get(m) or {}
+        if not isinstance(source, dict):
+            source = {}
+        colours[m] = {**NEUTRAL[m], **{k: v for k, v in source.items() if k in NEUTRAL[m] and isinstance(v, str)}}
     e = htmllib.escape
     looks = [l for l in spec.get("looks", []) if all(any(str(c["id"]) == str(v) for c in next(f for f in spec["foundations"] if f["id"] == k)["cands"])
                                                      for k, v in l["pick"].items() if any(f["id"] == k for f in spec["foundations"]))]
