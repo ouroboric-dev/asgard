@@ -29,6 +29,7 @@ DEVICES = [[390, "phone"], [820, "tablet"], [1280, "laptop"], [1440, "desktop"]]
 CSS = """
 :root { --p-bg: __LBG__; --p-surface: __LSURFACE__; --p-border: __LBORDER__; --p-text: __LTEXT__; --p-muted: __LMUTED__; --p-accent: __LACCENT__; --p-on-accent: __LONACCENT__; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p-bg: __DBG__; --p-surface: __DSURFACE__; --p-border: __DBORDER__; --p-text: __DTEXT__; --p-muted: __DMUTED__; --p-accent: __DACCENT__; --p-on-accent: __DONACCENT__; } }
+:root[data-theme="dark"] { --p-bg: __DBG__; --p-surface: __DSURFACE__; --p-border: __DBORDER__; --p-text: __DTEXT__; --p-muted: __DMUTED__; --p-accent: __DACCENT__; --p-on-accent: __DONACCENT__; }
 .stage { display: grid; gap: 16px; }
 .sample { background: var(--p-bg); color: var(--p-text); border: 1px solid var(--line); border-radius: 12px; padding: var(--s4); display: grid; gap: var(--s3); }
 .sample .display { font-size: var(--fs-display); line-height: var(--lh-display); margin: 0; font-weight: 600; }

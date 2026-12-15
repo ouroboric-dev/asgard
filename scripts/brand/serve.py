@@ -115,6 +115,8 @@ def make_handler(company, token, port):
             record = {"step": step, "choice": choice, "reason": reason, "date": datetime.date.today().isoformat()}
             if result is not None:
                 record["result"] = result
+            if body.get("theme") in ("light", "dark", "system"):
+                record["theme"] = body["theme"]
             os.makedirs(folder, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=folder, suffix=".part")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:

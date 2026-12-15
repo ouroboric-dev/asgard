@@ -265,10 +265,7 @@ JS = r"""
   document.querySelectorAll("[data-width-button]").forEach(function (b) {
     b.addEventListener("click", function () { site.setAttribute("data-width", b.getAttribute("data-width-button")); document.querySelectorAll("[data-width-button]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); render(); });
   });
-  document.getElementById("mode-button").addEventListener("click", function () {
-    var now = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", now); render();
-  });
+  document.addEventListener("theme-change", function () { render(); });
   document.querySelectorAll("input").forEach(function (i) { i.addEventListener("change", render); i.addEventListener("input", render); });
   render();
 })();
@@ -496,7 +493,7 @@ def build(company, candidates):
             '<div><div class="sitebar"><button type="button" data-width-button="phone" aria-pressed="false">Phone</button>'
             '<button type="button" data-width-button="tablet" aria-pressed="false">Tablet</button>'
             '<button type="button" data-width-button="desktop" aria-pressed="true">Desktop</button>'
-            f'<button type="button" id="mode-button">Light / dark</button></div><div class="viewport">{site}</div></div></div>')
+            f'</div><div class="viewport">{site}</div></div></div>')
     page = choicepage.skeleton("playground", "Your design system, together",
                                "This is everything you chose, on a sample site. Change anything once more; the checks on the Checks tab say "
                                "what each change costs, and you may keep a failure with your reason.", body, data, saved,

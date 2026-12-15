@@ -42,6 +42,9 @@ h2 { font-family: var(--font-heading); font-size: var(--text-h2); line-height: v
 .ph { aspect-ratio: 4 / 3; background: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface)); }
 .logo-dark { display: none; }
 @media (prefers-color-scheme: dark) { .logo-light { display: none; } .logo-dark { display: inline-block; } }
+:root[data-theme="dark"] .logo-light { display: none; }
+:root[data-theme="dark"] .logo-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) { :root[data-theme="light"] .logo-light { display: inline-block; } :root[data-theme="light"] .logo-dark { display: none; } }
 .logo svg { height: var(--target); width: auto; }
 .small { font-size: var(--text-small); color: var(--color-muted); }
 """

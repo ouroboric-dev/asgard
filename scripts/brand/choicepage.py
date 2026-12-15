@@ -23,6 +23,7 @@ TOKEN_PLACEHOLDER = "__CHOICE_TOKEN__"
 CSS = """
 :root { --bg: #fff; --surface: #f4f4f4; --text: #1a1a1a; --muted: #555; --line: #d8d8d8; --accent: #0b5fcc; --on-accent: #fff; --warn-bg: #fdf0d8; --warn: #6b3d08; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: #6ea8fe; --on-accent: #121212; --warn-bg: #3a2a16; --warn: #f3d3a8; } }
+:root[data-theme="dark"] { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: #6ea8fe; --on-accent: #121212; --warn-bg: #3a2a16; --warn: #f3d3a8; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.1rem; margin: 0 0 4px; } h3 { font-size: .95rem; margin: 16px 0 4px; }
@@ -35,7 +36,19 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .save button.plain { background: transparent; color: var(--accent); }
 .save button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #status { color: var(--muted); }
+.theme-switch { display: flex; gap: 6px; margin: 0 0 16px; }
+.theme-switch button { font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.theme-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 """
+
+THEME_UI = """<div class="theme-switch" role="group" aria-label="Page mode">
+<button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+<button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+<button type="button" data-theme-choice="system" aria-pressed="false">System</button>
+</div>"""
+
+THEME_HEAD = """<script>(function () { try { var t = localStorage.getItem("brand-theme"); if (t === "light" || t === "dark") { document.documentElement.setAttribute("data-theme", t); } } catch (e) {} })();</script>"""
 
 SAVE_UI = """<section class="save" aria-label="Save your choice">
 <label for="reason">Why this choice? (optional)</label>
@@ -57,17 +70,27 @@ JS = """
   }
   window.__currentChoice = current;
   function result() { return window.__choiceResult ? window.__choiceResult() : undefined; }
+  function theme() { var a = document.documentElement.getAttribute("data-theme"); return a === "light" || a === "dark" ? a : "system"; }
+  function applyTheme(t) {
+    if (t === "light" || t === "dark") { document.documentElement.setAttribute("data-theme", t); } else { document.documentElement.removeAttribute("data-theme"); }
+    try { localStorage.setItem("brand-theme", t); } catch (e) {}
+    document.querySelectorAll("[data-theme-choice]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-theme-choice") === t ? "true" : "false"); });
+    document.dispatchEvent(new Event("theme-change"));
+  }
+  window.__applyTheme = applyTheme;
+  document.querySelectorAll("[data-theme-choice]").forEach(function (b) { b.addEventListener("click", function () { applyTheme(b.getAttribute("data-theme-choice")); }); });
+  applyTheme(theme());
   RESTORE
   var status = document.getElementById("status");
   document.getElementById("save").addEventListener("click", function () {
     if (!state.token) { status.textContent = "Saving needs the page your helper opened for you. Use Download instead and give the file to your helper."; return; }
     fetch("/save/" + state.step, { method: "POST", headers: { "Content-Type": "application/json", "X-Choice-Token": state.token },
-      body: JSON.stringify({ choice: current(), reason: document.getElementById("reason").value, result: result() }) })
+      body: JSON.stringify({ choice: current(), reason: document.getElementById("reason").value, result: result(), theme: theme() }) })
       .then(function (r) { if (!r.ok) { throw new Error(r.status); } status.textContent = "Saved. Your helper can see it."; })
       .catch(function () { status.textContent = "It could not be saved. Use Download instead."; });
   });
   document.getElementById("download").addEventListener("click", function () {
-    var blob = new Blob([JSON.stringify({ step: state.step, choice: current(), reason: document.getElementById("reason").value, result: result() }, null, 2)], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ step: state.step, choice: current(), reason: document.getElementById("reason").value, result: result(), theme: theme() }, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = state.step + ".json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -148,10 +171,12 @@ def skeleton(step, title, lead, body, data, saved, css="", js="", restore=True):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
+{THEME_HEAD}
 <style>{CSS}{css}</style>
 </head>
 <body>
 <main>
+{THEME_UI}
 <h1>{esc(title)}</h1>
 <p class="lead">{esc(lead)}</p>
 {body}
