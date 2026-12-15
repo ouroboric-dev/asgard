@@ -121,14 +121,19 @@ assemble that layout in the staging copy (copies only, never moves) from
 the located files, so `brand.sh adopt` and the pages can open there. The
 real folder keeps its own format, untouched.
 
-Hand the staging copy to the founder. She runs the full flow and can
-reselect everything; the prepared defaults are proposals she may overturn on
-any page:
+Hand the staging copy to the founder. She runs the full flow in order —
+logo, palette, type, foundations, icons, playground, brand stop — one page
+at a time, saving each page's choice before moving to the next. Do not
+subset the flow, reorder it, or substitute direct token edits for a page:
+a decision the flow has a page for is made on that page. The prepared
+defaults are proposals she may overturn on any page:
 
 - `brand.sh serve` — serve the choice pages so her choices are saved.
 - `brand.sh check-page DIR PAGE` — check a choice page before relying on it.
 - `brand.sh logo-prep` and `brand.sh logo-proposals` — the logo.
-- `brand.sh palette-page` — the palette.
+- `brand.sh palette-page` — the palette, copied as-is from her tokens as the
+  starting point. Asgard presents warnings (contrast, pairs) and leaves the
+  decision to her; it never changes a colour to silence a warning.
 - `brand.sh type-page` — the type.
 - `brand.sh foundations-page` — body size, type scale, line height, space,
   radius, elevation, motion, focus, target, and breakpoints, including the
