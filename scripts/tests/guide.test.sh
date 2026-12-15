@@ -117,4 +117,15 @@ step6_says_both_adopt_paths() { step6_says "script-led" && step6_says "brand.sh 
 check "step 6 says both adopt paths" step6_says_both_adopt_paths
 check "step 6 names the adopt-brand skill" step6_says "skills/adopt-brand/SKILL.md"
 check "step 6 says a foreign brand is not written to" step6_says "nothing is written to the real brand"
+SKILL="$ROOT/skills/adopt-brand/SKILL.md"
+# shellcheck disable=SC2329 # these run through check
+skill_bullet() { awk -v pat="$1" 'index($0, pat) {f=1; print; next} f && /^- `brand.sh/ {f=0} f' "$SKILL"; }
+# shellcheck disable=SC2329
+skill_foundations_has_base() { skill_bullet 'brand.sh foundations-page' | grep -q 'base.*null'; }
+# shellcheck disable=SC2329
+skill_type_page_has_no_base() { ! skill_bullet 'brand.sh type-page' | grep -q 'base.*null'; }
+check "the adopt-brand skill puts the base question on foundations, not type" skill_foundations_has_base
+check "and the type page bullet carries no base question" skill_type_page_has_no_base
+check "the skill enumerates the COLOURS set" grep -q 'COLOURS' "$SKILL"
+check "and the SIZES and LEADINGS sets" grep -q 'LEADINGS' "$SKILL"
 exit "$fail"
