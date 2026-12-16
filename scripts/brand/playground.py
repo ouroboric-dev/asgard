@@ -37,7 +37,8 @@ IDENTITY = "docs/7-branding/identity"
 ROLE_KEYS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent")
 MESSAGE_KEYS = ("ok", "warn", "crit")
 # What a role needs from its face is what the recipes use, not any one company's choice.
-NEEDS = {"wordmark": [400], "display": [400], "heading": [600], "body": [400, 700], "ui": [400, 500, 600]}
+NEEDS = {"wordmark": [400], "display": [400], "heading": [600], "body": [400, 700], "ui": [400, 500, 600],
+         "mono": [400, 600], "dropcap": [400], "ornament": [400]}
 CSS = r"""
 .pg { display: grid; gap: 16px; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); align-items: start; }
 @media (max-width: 900px) { .pg { grid-template-columns: 1fr; } }
@@ -84,6 +85,9 @@ CSS = r"""
 #site h3 { font: var(--weight-heading-strong) var(--fs-h3)/var(--lh-heading) var(--f-heading); margin: 0; }
 #site p { margin: 0; max-width: 62ch; }
 #site .small { font-size: var(--fs-small); color: var(--c-muted); }
+#site .mono { font: var(--weight-mono, 400) var(--fs-small)/1.5 var(--f-mono); margin: 0; }
+#site .drop { font: var(--weight-dropcap, 700) 2.4em/0.8 var(--f-dropcap); float: left; margin-right: .35rem; }
+#site .orn { font: var(--weight-ornament, 400) 1.4rem var(--f-ornament); color: var(--c-accent-text); text-align: center; margin: 0; }
 #site .ds-btn.focused, #site .ds-field input.focused { outline: var(--focus-w) solid var(--focus-c); outline-offset: var(--focus-o); }
 #site .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: var(--s2); }
 #site .ph { aspect-ratio: 1 / 1; background: linear-gradient(160deg, color-mix(in srgb, var(--c-accent) 30%, var(--c-surface)), color-mix(in srgb, var(--c-accent) 70%, var(--c-bg))); }
@@ -217,6 +221,11 @@ JS = r"""
     ["light", "dark"].forEach(function (m) { Object.keys(s.pal[m]).forEach(function (k) { t[m][k] = s.pal[m][k]; }); });
     t.type = { fonts: {}, scale: { base: s.base, ratio: s.ratio, minimum: d.min.body, sizes: s.sizes, lineHeight: { body: s.leading, heading: 1.25, display: 1.1 } } };
     d.roleNames.forEach(function (r) { var f = s.faces[r]; if (f) { t.type.fonts[r] = { family: f.family, fallback: d.fallback[f.kind], weights: shipped(r), weight: weightsOf(r).weight, strong: weightsOf(r).strong, files: "fonts/" + f.dir, licence: f.licence, source: f.source }; } });
+    // a font role Asgard does not know is the brand's own: it passes through verbatim, never silently dropped;
+    // the known optional roles follow the saved choice above, so one the founder declined stays declined
+    Object.keys(((d.tokens.type || {}).fonts) || {}).forEach(function (r) {
+      if (!t.type.fonts[r] && d.roleNames.indexOf(r) < 0 && ["dropcap", "ornament"].indexOf(r) < 0) { t.type.fonts[r] = JSON.parse(JSON.stringify(d.tokens.type.fonts[r])); }
+    });
     t.space = s.found.space.v; t.radius = s.found.radius.v; t.elevation = s.found.elevation.v;
     t.motion = { distance: s.found.motion.v.distance, duration: s.found.motion.v.duration, easing: s.found.motion.v.easing, reduced: "none" };
     t.focus = s.found.focus.v; t.target = s.found.target.v; t.breakpoints = s.found.breakpoints.v; t.components = s.comps; t.accepted = [];
@@ -414,7 +423,9 @@ def build(company, candidates):
                 raise Refused(str(e))
         for r in rows:
             r["dir"] = by_id[r["id"]]["dir"]
-    role_names = ["wordmark", "display", "heading", "body", "ui"]
+    # the core roles always; an optional role joins only when the type choice saved a face for it, so a
+    # founder who said the brand does not use one is not handed one again here
+    role_names = list(typepage.CORE_ROLES) + [r for r in typepage.OPTIONAL_ROLES if r in chosen_faces]
     start_face = {r: chosen_faces.get(r) or next((x["id"] for x in rows if r in x["suits"]), rows[0]["id"] if rows else None) for r in role_names}
     layers = palettepage.logo_layers(company)
     expected = brand.palette_rows(yours)
@@ -464,10 +475,10 @@ def build(company, candidates):
             f'<i style="background: var(--logo-{i}); -webkit-mask-image: url({l}); mask-image: url({l})"></i>' for i, l in enumerate(layers["layers"])) + "</span>"
     links = f'<span class="links"><a href="#a">Work</a><a href="#a">About</a><a href="#a">Contact</a>{ic("menu")}</span>'
     site = (f'<div id="site" data-width="desktop"><nav class="ds-nav" id="site-nav"><span class="logo">{logo}<span class="wm">{e(sample["name"])}</span></span>{links}</nav>'
-            f'<section id="site-hero"><p class="display">{e(sample["tagline"])}</p><p>{e(sample["about"])}</p>'
+            f'<section id="site-hero"><p class="display">{e(sample["tagline"])}</p><p>{e(sample["about"])}</p><p class="mono">run 4217 · 0123456789</p>'
             f'<a class="ds-btn" href="#a">Get in touch{ic("chevron-right")}</a></section>'
             '<section id="site-grid"><div class="grid"><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div></div></section>'
-            f'<section id="site-about"><h2>About us</h2><p>{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
+            f'<section id="site-about"><h2>About us</h2><p><span class="drop">A</span>{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
             '<p class="small">A caption, a little quieter.</p></section>'
             f'<section id="site-cards"><h2>What we offer</h2><div class="cards">'
             + "".join(f'<div class="ds-card">{ic(name, drawn_star)}<h3>Service {i}</h3><p class="small">A few words about it.</p></div>'
@@ -477,7 +488,7 @@ def build(company, candidates):
             f'<p class="ds-message" data-tone="ok">{ic("check")}Your message has been sent.</p><p class="ds-message" data-tone="crit">{ic("alert")}Something went wrong. Try again.</p>'
             '<div class="overlay">Something that floats above the page</div>'
             '<div class="small">Motion: <span id="motion-ball"></span> <span id="motion-words"></span></div></section>'
-            f'<footer id="site-footer"><span>{e(sample["name"])}</span><a class="ds-link" href="#a">Privacy</a></footer></div>')
+            f'<footer id="site-footer"><p class="orn">✦ ✦ ✦</p><span>{e(sample["name"])}</span><a class="ds-link" href="#a">Privacy</a></footer></div>')
     tabs = (("palette", "Palette", pal_html), ("type", "Type", type_html), ("foundations", "Foundations", found_html), ("components", "Components", comp_html),
             ("checks", "Checks", '<ul class="checklist" id="checklist"></ul>'))
     nav = "".join(f'<button type="button" data-tab-button="{k}" aria-selected="{"true" if k == "palette" else "false"}">{n}'

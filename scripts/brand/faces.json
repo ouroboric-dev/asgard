@@ -111,7 +111,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ]
     },
     {
@@ -126,7 +127,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ]
     },
     {
@@ -142,7 +144,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ]
     },
     {
@@ -158,7 +161,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ]
     },
     {
@@ -173,7 +177,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ]
     },
     {
@@ -187,7 +192,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ]
     },
     {
@@ -201,7 +207,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ]
     },
     {
@@ -215,7 +222,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ]
     },
     {
@@ -245,7 +253,8 @@
       "suits": [
         "ui",
         "display",
-        "wordmark"
+        "wordmark",
+        "mono"
       ]
     }
   ],
@@ -1223,7 +1232,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "A well-balanced serif for reading.",
       "licence": "OFL-1.1",
@@ -1257,7 +1267,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "A faithful Garamond: refined and bookish.",
       "licence": "OFL-1.1",
@@ -1291,7 +1302,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "A book face made for screens.",
       "licence": "OFL-1.1",
@@ -1325,7 +1337,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Very fine: for large sizes only.",
       "licence": "OFL-1.1",
@@ -1359,7 +1372,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Made for long reading online.",
       "licence": "OFL-1.1",
@@ -1393,7 +1407,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Sturdy and traditional.",
       "licence": "OFL-1.1",
@@ -1426,7 +1441,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Clear and contemporary.",
       "licence": "OFL-1.1",
@@ -1459,7 +1475,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Designed for reading books on screens.",
       "licence": "OFL-1.1",
@@ -1492,7 +1509,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "A Georgia lookalike.",
       "licence": "OFL-1.1",
@@ -1525,7 +1543,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "note": "Solid and legible.",
       "licence": "OFL-1.1",
@@ -1569,7 +1588,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "High contrast: delicate at small sizes.",
       "licence": "OFL-1.1",
@@ -1603,7 +1623,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "A modern Bodoni: sharp and fashionable.",
       "licence": "OFL-1.1",
@@ -1637,7 +1658,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "Bold and friendly at large sizes.",
       "licence": "OFL-1.1",
@@ -1671,7 +1693,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "A heavy poster face. It has no italic.",
       "licence": "OFL-1.1",
@@ -1700,7 +1723,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "Sturdy, with a high-contrast feel.",
       "licence": "OFL-1.1",
@@ -1729,7 +1753,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "A soft, old-style display serif with personality.",
       "licence": "OFL-1.1",
@@ -1763,7 +1788,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "Heavy, warm and friendly. It has no italic.",
       "licence": "OFL-1.1",
@@ -1792,7 +1818,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "note": "Condensed and graceful.",
       "licence": "OFL-1.1",
@@ -1825,7 +1852,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ],
       "note": "A slab made for reading on screens.",
       "licence": "OFL-1.1",
@@ -1858,7 +1886,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ],
       "note": "Tall, tight and friendly.",
       "licence": "OFL-1.1",
@@ -1891,7 +1920,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ],
       "note": "Soft, rounded slab serifs.",
       "licence": "OFL-1.1",
@@ -1924,7 +1954,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ],
       "note": "A heavy poster slab. It has no italic.",
       "licence": "OFL-1.1",
@@ -1951,7 +1982,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A flowing formal script.",
       "licence": "OFL-1.1",
@@ -1978,7 +2010,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A sporty, retro script.",
       "licence": "OFL-1.1",
@@ -2005,7 +2038,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "Engraver's script.",
       "licence": "OFL-1.1",
@@ -2032,7 +2066,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "Light and graceful.",
       "licence": "OFL-1.1",
@@ -2059,7 +2094,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "Slanted and romantic.",
       "licence": "OFL-1.1",
@@ -2086,7 +2122,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A brush-pen script.",
       "licence": "OFL-1.1",
@@ -2113,7 +2150,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A script: for the name and a few big words, never for reading. It has no italic.",
       "licence": "OFL-1.1",
@@ -2140,7 +2178,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A surf-brush script.",
       "licence": "OFL-1.1",
@@ -2167,7 +2206,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A thin monoline script.",
       "licence": "OFL-1.1",
@@ -2194,7 +2234,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "note": "A brush script with energy.",
       "licence": "OFL-1.1",
@@ -2221,7 +2262,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "note": "A casual handwriting.",
       "licence": "OFL-1.1",
@@ -2248,7 +2290,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "note": "Tidy, friendly handwriting.",
       "licence": "OFL-1.1",
@@ -2275,7 +2318,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "note": "Loose, light marker.",
       "licence": "OFL-1.1",
@@ -2302,7 +2346,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "note": "Round and cheerful.",
       "licence": "OFL-1.1",
@@ -2329,7 +2374,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "note": "A neat handwriting.",
       "licence": "OFL-1.1",
@@ -2512,7 +2558,8 @@
       "suits": [
         "ui",
         "display",
-        "wordmark"
+        "wordmark",
+        "mono"
       ],
       "note": "Made for code: very legible.",
       "licence": "OFL-1.1",
@@ -2545,7 +2592,8 @@
       "suits": [
         "ui",
         "display",
-        "wordmark"
+        "wordmark",
+        "mono"
       ],
       "note": "A neutral mono.",
       "licence": "OFL-1.1",
@@ -2578,7 +2626,8 @@
       "suits": [
         "ui",
         "display",
-        "wordmark"
+        "wordmark",
+        "mono"
       ],
       "note": "Geometric and retro.",
       "licence": "OFL-1.1",

@@ -64,9 +64,15 @@ Name these sets explicitly whenever a row is missing or extra:
 
 Source steps not in `SIZES` and flat keys with no source step become question
 rows. Extra font roles and missing palette roles become questions too, never
-silently dropped. The expected font roles are `wordmark`, `display`,
-`heading`, `body`, `ui` (from `type.fonts.<role>`); any other role in the
-source is a question row.
+silently dropped. The expected core font roles are `wordmark`, `display`,
+`heading`, `body`, `ui`, `mono` (from `type.fonts.<role>`), every one of them
+required. `dropcap` and `ornament` are expected optional roles: present only
+where the brand uses one, absent where it does not. A source role named
+`initial` is the drop cap under its source name — the stylised opening letter
+of newspaper and journal writing — and maps to `dropcap`, recorded as a
+rename row with the source value verbatim, never merged into `wordmark`. Any
+other role in the source is a question row, preserved verbatim if the founder
+keeps it.
 
 ## Mapping output
 

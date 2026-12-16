@@ -8,7 +8,8 @@ saved in the company's docs/7-branding/identity/choices/:
 - taste: one card for each style direction (geometric sans, old-style serif, a formal script, ...), with the two faces
   that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
 - depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
-- roles: a card for each role (wordmark, display, heading, body, interface), offering the founder's favourites that suit it.
+- roles: a card for each role (wordmark, display, heading, body, interface, mono, and the optional dropcap and
+  ornament), offering the founder's favourites that suit it.
 
 The stage is the next one after the last saved, or --stage. CANDIDATES.json: {"languages": ["pt"], "sample": {"name", "tagline",
 "about"}, "directions": [ids to offer; default all]}. The faces are Asgard's curated list (scripts/brand/faces.json, pinned by
@@ -27,11 +28,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import choicepage  # noqa: E402
 import fonts as library  # noqa: E402
 
-ROLES = ("wordmark", "display", "heading", "body", "ui")
+CORE_ROLES = ("wordmark", "display", "heading", "body", "ui", "mono")
+# Optional roles: present only where the brand uses one (a drop cap in long writing, an ornament on banners);
+# the founder may also say the brand does not use one, and then no font is chosen for it.
+OPTIONAL_ROLES = ("dropcap", "ornament")
+ROLES = CORE_ROLES + OPTIONAL_ROLES
 # The weight each role is set in and its strong weight, as the recipes use them (the contract's defaults).
-WEIGHTS = {"wordmark": [400, 400], "display": [400, 400], "heading": [400, 600], "body": [400, 700], "ui": [500, 600]}
+WEIGHTS = {"wordmark": [400, 400], "display": [400, 400], "heading": [400, 600], "body": [400, 700], "ui": [500, 600],
+           "mono": [400, 600], "dropcap": [700, 700], "ornament": [400, 400]}
 # The weights a role's preview shows, so the only ones offered: the others keep the default.
-OFFERED = {"wordmark": ("weight",), "display": ("weight",), "heading": ("strong",), "body": ("weight", "strong"), "ui": ("weight", "strong")}
+OFFERED = {"wordmark": ("weight",), "display": ("weight",), "heading": ("strong",), "body": ("weight", "strong"), "ui": ("weight", "strong"),
+           "mono": ("weight", "strong"), "dropcap": ("weight",), "ornament": ("weight",)}
 LADDER = (100, 200, 300, 400, 500, 600, 700, 800, 900)
 ROLE_INFO = {
     "wordmark": ("Wordmark", "The company's name in the logo.", "The logo, the favicon set, the signature.",
@@ -44,9 +51,18 @@ ROLE_INFO = {
              "All the time, and small.", [400, 700], True),
     "ui": ("Interface", "Buttons, labels, fields and menus.", "Navigation, forms, controls.",
            "All the time, and small.", [400, 500, 600], False),
+    "mono": ("Mono", "Fixed-width text: code, commands, logs and figures that must line up.",
+             "Code, terminals, data and identifiers.", "Wherever exactness matters, and small.", [400, 600], False),
+    "dropcap": ("Drop cap", "A large decorative first letter that opens a piece of writing.",
+                "Journal and article openings, stories.", "Rarely: at most one per piece, and never in reference text.",
+                [400], False),
+    "ornament": ("Ornament", "Decorative symbols and flourishes that are not words.",
+                 "Banners, title pages and the mark's own company.", "Rarely, and never carrying meaning on its own.",
+                 [400], False),
 }
 TITLES = {"wordmark": "Choose the wordmark", "display": "Choose the display face", "heading": "Choose the heading face",
-          "body": "Choose the body face", "ui": "Choose the interface face"}
+          "body": "Choose the body face", "ui": "Choose the interface face", "mono": "Choose the mono face",
+          "dropcap": "Choose the drop cap face", "ornament": "Choose the ornament face"}
 FALLBACK = {"sans": "Helvetica, Arial, sans-serif", "serif": "Georgia, 'Times New Roman', serif", "script": "cursive",
             "mono": "ui-monospace, monospace"}
 NEUTRAL = {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "text": "#1A1A1A", "muted": "#555555", "accent": "#0B5FCC",
@@ -102,6 +118,11 @@ CSS = """
 .panel .ui { font-weight: var(--w-ui, 500); font-family: var(--f-ui); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .panel .btn { background: var(--p-accent); color: var(--p-on-accent); border-radius: 6px; padding: 6px 14px; font-weight: 600; }
 .panel .small { color: var(--p-muted); font-size: .8rem; margin: 0; }
+.panel .mono { font-family: var(--f-mono); font-weight: var(--w-mono, 400); font-size: .9rem; margin: 0; }
+.panel .lede { margin: 0; }
+.panel .drop { font-family: var(--f-dropcap); font-weight: var(--w-dropcap, 700); font-size: 2.4rem; line-height: .8; margin-right: .35rem; }
+.panel .ornline { margin: 0; text-align: center; }
+.panel .orn { font-family: var(--f-ornament); font-weight: var(--w-ornament, 400); font-size: 1.4rem; color: var(--p-accent); }
 .favs { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; min-height: 2.4rem; }
 .favs .none { color: var(--muted); font-size: .9rem; }
 .favs span.chip { font-size: 1.3rem; }
@@ -184,7 +205,9 @@ JS = """
   function roles() {
     var p = picks(), stage = document.getElementById("stage");
     d.roles.forEach(function (r) {
-      var f = face(p[r]); if (f) { stage.style.setProperty("--f-" + r, stack(f)); weights(r, f, stage); }
+      var f = face(p[r]);
+      if (f) { stage.style.setProperty("--f-" + r, stack(f)); weights(r, f, stage); }
+      else { stage.style.removeProperty("--f-" + r); stage.style.removeProperty("--w-" + r); stage.style.removeProperty("--w-" + r + "-strong"); }
       document.querySelectorAll('[data-view="face-' + r + '"]').forEach(function (v) { v.hidden = v.getAttribute("data-face") !== p[r]; });
     });
     var warn = document.getElementById("warnings");
@@ -388,9 +411,15 @@ def build(company, candidates, wanted):
         picks = {}
         for r in ROLES:
             want = choice.get(f"type-{r}")
-            picks[r] = want if want in offered[r] else offered[r][0]
+            if r in OPTIONAL_ROLES:
+                picks[r] = want if want in offered[r] else "none"
+            else:
+                picks[r] = want if want in offered[r] else offered[r][0]
             name, job, where, seen, _, _ = ROLE_INFO[r]
             radios = "".join(f'<label><input type="radio" name="type-{r}" value="{e(i)}"{" checked" if i == picks[r] else ""}> {e(row[i]["family"])}</label>' for i in offered[r])
+            if r in OPTIONAL_ROLES:
+                radios += (f'<label><input type="radio" name="type-{r}" value="none"{" checked" if picks[r] == "none" else ""}> '
+                           f'The brand does not use one</label>')
             views = "".join(
                 f'<div data-view="face-{r}" data-face="{e(i)}"{"" if i == picks[r] else " hidden"}><h3>{e(row[i]["family"])}</h3><p>{e(row[i]["note"])}</p>'
                 f'<ul class="facts"><li>Weights: {", ".join(("%g" % w["min"]) if w["min"] == w["max"] else ("%g to %g" % (w["min"], w["max"])) for w in row[i]["weights"])}</li>'
@@ -404,8 +433,9 @@ def build(company, candidates, wanted):
                 keep = int(want) if str(want).isdigit() and int(want) in LADDER and near(int(want)) == int(want) else near(WEIGHTS[r][i])
                 return "".join(f'<label><input type="radio" name="{kind}-{r}" value="{x}"{" checked" if x == keep else ""}> {x}</label>' for x in LADDER)
             asked = {"weight": ('Regular weight: what the text of this role is set in.', 0), "strong": ('Strong weight: for emphasis and headings.', 1)}
-            weight_groups = "".join(f'<p>{asked[k][0]}</p><fieldset data-option-group="{k}-{r}"><div class="tabs">{ladder(k, asked[k][1])}</div></fieldset>'
-                                    for k in OFFERED[r])
+            weight_groups = "" if picks[r] == "none" else "".join(
+                f'<p>{asked[k][0]}</p><fieldset data-option-group="{k}-{r}"><div class="tabs">{ladder(k, asked[k][1])}</div></fieldset>'
+                for k in OFFERED[r])
             note = ('<p class="tag">None of your favourites suit this role, so these are faces that do.</p>' if fallback.get(r) else "")
             cards.append(f'<section class="card" data-card="role-{r}" hidden><h2>{e(TITLES[r])}</h2><p><strong>{e(job)}</strong></p>'
                          f'<p>Where it appears: {e(where)} How often the founder sees it: {e(seen)}</p>{note}'
@@ -422,15 +452,19 @@ def build(company, candidates, wanted):
     style = ""
     live = ""
     if stage == "roles":
-        style = "; ".join(f"--f-{r}: {choicepage.quote_family(row[picks[r]]['family'])}, {FALLBACK[row[picks[r]]['kind']]}" for r in ROLES)
-        style += "; " + "; ".join(f"--w-{r}: {WEIGHTS[r][0]}; --w-{r}-strong: {WEIGHTS[r][1]}" for r in ROLES)
+        style = "; ".join(f"--f-{r}: {choicepage.quote_family(row[picks[r]]['family'])}, {FALLBACK[row[picks[r]]['kind']]}"
+                          for r in ROLES if picks[r] in row)
+        style += "; " + "; ".join(f"--w-{r}: {WEIGHTS[r][0]}; --w-{r}-strong: {WEIGHTS[r][1]}" for r in ROLES if picks[r] in row)
         panel = lambda mode: (f'<div class="panel" style="--p-bg: {colours[mode]["bg"]}; --p-text: {colours[mode]["text"]}; '
                               f'--p-muted: {colours[mode]["muted"]}; --p-accent: {colours[mode]["accent"]}; '
                               f'--p-on-accent: {colours[mode]["on-accent"]}"><p class="wm">{e(sample["name"])}</p>'
                               f'<p class="disp">{e(sample["tagline"])}</p><p class="head">About us</p>'
                               f'<p class="body">{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
                               f'<div class="ui"><span class="btn">Get in touch</span><span>Work</span><span>About</span><span>Contact</span></div>'
-                              f'<p class="small">{mode.capitalize()}</p></div>')
+                              f'<p class="mono">run 4217 · 0123456789</p>'
+                               f'<p class="lede"><span class="drop">A</span>A short opening, in the way long writing begins.</p>'
+                               f'<p class="ornline"><span class="orn">✦ ✦ ✦</span></p>'
+                               f'<p class="small">{mode.capitalize()}</p></div>')
         live = f'<div class="live">{panel("light")}{panel("dark")}</div>'
     else:
         live = '<div class="favs" id="favs" aria-live="polite"></div>'

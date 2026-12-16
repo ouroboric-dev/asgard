@@ -14,9 +14,12 @@ TOKENS = os.path.join("docs", "7-branding", "identity", "tokens.json")
 README = "README.md"
 DESIGN = os.path.join("docs", "7-branding", "DESIGN.md")
 COLOURS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent", "ok", "warn", "crit")
-ROLES = ("wordmark", "display", "heading", "body", "ui")
+CORE_ROLES = ("wordmark", "display", "heading", "body", "ui", "mono")
+OPTIONAL_ROLES = ("dropcap", "ornament")
+ROLES = CORE_ROLES
 SCALE_FOR = {"wordmark": ("display", "display"), "display": ("display", "display"), "heading": ("h2", "heading"),
-             "body": ("body", "body"), "ui": ("small", "body")}
+             "body": ("body", "body"), "ui": ("small", "body"), "mono": ("small", "body"),
+             "dropcap": ("display", "display"), "ornament": ("display", "display")}
 RADIUS = ("sm", "md", "lg", "button")
 ELEVATION = ("card", "overlay")
 SIZES = ("small", "body", "h2", "display")
@@ -87,12 +90,19 @@ def findings_for(tokens):
     else:
         fonts = group(findings, type_, "fonts", "type.fonts")
         if fonts is not None:
-            for role in ROLES:
+            for role in CORE_ROLES:
                 role_font = fonts.get(role)
                 for field in ("family", "fallback", "weight"):
                     step(findings, role_font, f"type.fonts.{role}", field)
                 if isinstance(role_font, dict) and role_font.get("weight") is not None:
                     num(findings, f"type.fonts.{role}.weight", role_font["weight"])
+            for role in OPTIONAL_ROLES:  # optional: stepped only where the brand uses the role
+                role_font = fonts.get(role)
+                if isinstance(role_font, dict) and role_font.get("family"):
+                    for field in ("family", "fallback", "weight"):
+                        step(findings, role_font, f"type.fonts.{role}", field)
+                    if role_font.get("weight") is not None:
+                        num(findings, f"type.fonts.{role}.weight", role_font["weight"])
         scale = type_.get("scale")
         if not isinstance(scale, dict):
             findings.append(f"{TOKENS}: type.scale is missing")
@@ -145,13 +155,14 @@ def document(tokens, name, description):
     sizes = tokens["type"]["scale"]["sizes"]
     leading = tokens["type"]["scale"]["lineHeight"]
     fonts = tokens["type"]["fonts"]
+    roles = list(CORE_ROLES) + [r for r in OPTIONAL_ROLES if (fonts.get(r) or {}).get("family")]
     lines = ["---", f"name: {json.dumps(name)}", f"description: {json.dumps(description)}", "colors:"]
     for mode in ("light", "dark"):
         lines.append(f"  {mode}:")
         for key in COLOURS:
             lines.append(f"    {key}: {json.dumps(tokens[mode][key])}")
     lines.append("typography:")
-    for role in ROLES:
+    for role in roles:
         size_key, lead_key = SCALE_FOR[role]
         lines.append(f"  {role}:")
         lines.append(f"    family: {json.dumps(fonts[role]['family'])}")
@@ -176,7 +187,7 @@ def document(tokens, name, description):
     lines += ["", "### Named Rules", ""]
     lines += ["## Typography", "", "| Role | Family | Fallback | Size | Weight | Leading |",
               "| --- | --- | --- | --- | --- | --- |"]
-    for role in ROLES:
+    for role in roles:
         size_key, lead_key = SCALE_FOR[role]
         lines.append(f"| {role} | {fonts[role]['family']} | {fonts[role]['fallback']} | {n(sizes[size_key])} | "
                      f"{n(fonts[role]['weight'])} | {n(leading[lead_key])} |")

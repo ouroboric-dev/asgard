@@ -12,10 +12,11 @@ import subprocess
 from PIL import Image
 
 COLOURS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent")
-ROLES = ("wordmark", "display", "heading", "body", "ui")
+ROLES = ("wordmark", "display", "heading", "body", "ui", "mono", "dropcap", "ornament")
 # The scale size each type role is set at on the board, and the line height it takes.
 SCALE_FOR = {"wordmark": ("display", "display"), "display": ("display", "display"), "heading": ("h2", "heading"),
-             "body": ("body", "body"), "ui": ("small", "body")}
+             "body": ("body", "body"), "ui": ("small", "body"), "mono": ("small", "body"),
+             "dropcap": ("display", "display"), "ornament": ("display", "display")}
 LOGO_MIN_PX, MARK_MIN_PX = 96, 16
 OFF_PALETTE = "#00B050"
 
