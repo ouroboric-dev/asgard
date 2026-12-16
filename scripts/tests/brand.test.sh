@@ -1722,7 +1722,7 @@ check "foundations-page builds the page with its own default candidates" fpcode 
 check "in the choices folder, ignored by git" test -f "$FP"
 check "the page passes the page check: every candidate of every foundation changes it, light and dark" check_page "$FP"
 check "each foundation has its own card, with why it matters in plain words" \
-  fx page "$FP" 'all(x in html for x in ("Body size", "Type scale", "Line height", "Spacing", "Corners", "Depth", "Motion", "Focus", "Touch size", "Breakpoints"))'
+  fx page "$FP" 'all(x in html for x in ("Body size", "Type scale", "Line height", "Spacing", "Corners", "Depth", "Motion", "Focus", "Pointer size", "Touch size", "Breakpoints"))'
 check "and the cards are shown one at a time" fx browse "$FP" 'Array.from(document.querySelectorAll("[data-card]")).filter(c => getComputedStyle(c).display !== "none").length === 1'
 check "every candidate is shown on the page at once, not described: the body size changes the text" \
   fx browse "$FP" '(() => { const s = () => getComputedStyle(document.querySelector("#sample-body")).fontSize; const a = s(); document.querySelector("input[name=f-base][value=\"18\"]").click(); return a !== s(); })()'
@@ -1735,12 +1735,12 @@ check "the breakpoints are a ruler with the usual devices marked and a width sli
   fx browse "$FP" '(() => { document.querySelector("input[name=f-breakpoints][value=fine]").click(); return document.getElementById("ruler").textContent.includes("1440") && document.getElementById("width-slider").type === "range"; })()'
 check "a look sets every foundation at once" \
   fx browse "$FP" '(() => { document.querySelector("input[name=look][value=playful]").click(); return document.querySelector("input[name=f-radius][value=round]").checked && document.querySelector("input[name=f-motion][value=lively]").checked; })()'
-check "a look sets the answers of a tool at once: sharp, hairline, precise and 32 px" \
-  fx browse "$FP" '(() => { document.querySelector("input[name=look][value=tool]").click(); return document.querySelector("input[name=f-radius][value=sharp]").checked && document.querySelector("input[name=f-elevation][value=hairline]").checked && document.querySelector("input[name=f-motion][value=precise]").checked && document.querySelector("input[name=f-target][value=\"32\"]").checked; })()'
-check "a tool may pick the WCAG floor for a value button: 24 px is offered" \
-  fx browse "$FP" '(() => { document.querySelector("input[name=f-target][value=\"24\"]").click(); return window.__choiceResult().target === 24; })()'
+check "a look sets the answers of a tool at once: sharp, hairline, precise, a 24 px pointer and a 44 px touch size" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=look][value=tool]").click(); return document.querySelector("input[name=f-radius][value=sharp]").checked && document.querySelector("input[name=f-elevation][value=hairline]").checked && document.querySelector("input[name=f-motion][value=precise]").checked && document.querySelector("input[name=f-target][value=\"24\"]").checked && document.querySelector("input[name=f-target-touch][value=\"44\"]").checked; })()'
+check "a tool may pick the WCAG floor for a value button: 24 px is offered, and the result carries both sizes" \
+  fx browse "$FP" '(() => { document.querySelector("input[name=f-target][value=\"24\"]").click(); const r = window.__choiceResult(); return r.target === 24 && r["target-touch"] === 44; })()'
 check "the final choice has the keys of the token contract" \
-  fx browse "$FP" '(() => { const r = window.__choiceResult(); return Array.isArray(r.space) && r.radius.button !== undefined && r.elevation.card !== undefined && r.motion.duration > 0 && r.focus.width >= 2 && r.target >= 24 && Array.isArray(r.breakpoints) && r.type.scale.sizes.body >= 16 && r.type.scale.lineHeight.body >= 1.5; })()'
+  fx browse "$FP" '(() => { const r = window.__choiceResult(); return Array.isArray(r.space) && r.radius.button !== undefined && r.elevation.card !== undefined && r.motion.duration > 0 && r.focus.width >= 2 && r.target >= 24 && r["target-touch"] >= 44 && Array.isArray(r.breakpoints) && r.type.scale.sizes.body >= 16 && r.type.scale.lineHeight.body >= 1.5; })()'
 check "the type scale sizes follow the base and the ratio" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"16\"]").click(); document.querySelector("input[name=f-ratio][value=\"1.25\"]").click(); const s = window.__choiceResult().type.scale.sizes; return s.body === 16 && s.h3 === 20 && s.h2 === 25; })()'
 printf '{"foundations": {"base": [{"id": "15", "name": "15 px", "note": "Too small.", "v": 15}, {"id": "16", "name": "16 px", "note": "The usual.", "v": 16}]}}' >"$T/found-cands.json"; foundpage "$C" "$T/found-cands.json"
@@ -1769,7 +1769,7 @@ check "an accent ring that passes the page colours is warned about on the accent
 check "and the founder may keep it: the kept list names the failing pair" \
   fx browse "$FP" '(() => { document.querySelector("input[name=f-base][value=\"16\"]").click(); document.querySelector("input[name=f-focus][value=accent]").click(); document.querySelector("#warnings input[type=checkbox]").click(); return window.__choiceResult().kept.includes("focus:light:accent"); })()'
 check "the summary lists every chosen foundation in words, then the breaks (B-466)" \
-  fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } const items = Array.from(document.querySelectorAll("#chosen li")).map(x => x.textContent); const w = document.getElementById("warnings"); return items.length === 10 && items.some(x => x.includes("Body size:")) && items.every(x => x.includes(": ")) && (document.getElementById("chosen").compareDocumentPosition(w) & 4) !== 0; })()'
+  fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } const items = Array.from(document.querySelectorAll("#chosen li")).map(x => x.textContent); const w = document.getElementById("warnings"); return items.length === 11 && items.some(x => x.includes("Body size:")) && items.some(x => x.includes("Pointer size:")) && items.some(x => x.includes("Touch size:")) && items.every(x => x.includes(": ")) && (document.getElementById("chosen").compareDocumentPosition(w) & 4) !== 0; })()'
 check "the summary card stays in place and sticks while it is read (B-466)" \
   fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } return getComputedStyle(document.querySelector("[data-card=summary]")).position === "sticky"; })()'
 check "the pages build strictly and the names check passes" builds "$C"
@@ -1850,7 +1850,7 @@ elif what == "spacing-only":
     rules = [(s.strip(), b) for s, b in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if re.search(r"\.ds-(page|stack|row|grid)\b", s)]
     bad = [f"no rule for {c}" for c in names if not any(re.search(rf"\.{c}\b", s) for s, _ in rules)]
     for selector, block in rules:
-        bad += [f"{selector}: {v}" for v in re.findall(r"var\((--[a-z0-9-]+)", block) if not re.fullmatch(r"--space-[0-9]+|--target", v)]
+        bad += [f"{selector}: {v}" for v in re.findall(r"var\((--[a-z0-9-]+)", block) if not re.fullmatch(r"--space-[0-9]+|--target|--target-touch", v)]
         bad += [f"{selector}: {p}" for p in re.findall(r"(?:^|;)\s*([a-z-]+)\s*:", block) if re.search(r"color|background|font", p)]
 elif what == "gaps":
     steps = sorted(set(re.findall(r"--space-([0-9]+)\s*:", tokens)), key=int)
@@ -1861,7 +1861,7 @@ sys.exit(1 if bad else 0)
 PY
 }
 check "components.css holds the four layout classes: ds-page, ds-stack, ds-row and ds-grid" layout classes
-check "their rules name the spacing scale and the target only: no colour, face, weight or text size" layout spacing-only
+check "their rules name the spacing scale and the targets only: no colour, face, weight or text size" layout spacing-only
 check "data-gap takes each step of the spacing scale, and no other" layout gaps
 LAY="$T/layout.html"
 cat >"$LAY" <<HTML
@@ -1886,7 +1886,7 @@ cat >"$LAY" <<HTML
 <p><input type="checkbox" id="bare-checkbox"><input type="radio" id="bare-radio"></p>
 <script>
 const q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect(), root = getComputedStyle(document.documentElement);
-const steps = [], target = parseFloat(root.getPropertyValue("--target"));
+const steps = [], target = parseFloat(root.getPropertyValue("--target-touch"));
 for (let i = 1; root.getPropertyValue("--space-" + i); i++) { steps.push(parseFloat(root.getPropertyValue("--space-" + i))); }
 const isStep = d => steps.includes(Math.round(d * 10) / 10);
 const apart = s => { const k = Array.from(q(s).children).map(c => c.getBoundingClientRect()); return k.slice(1).map((r, i) => r.top - k[i].bottom); };
@@ -2032,6 +2032,7 @@ fonts["body"].update({"weight": 400, "strong": 600})
 json.dump({"step": "type-depth", "choice": {}, "reason": "", "result": {"favourites": ["plain", "slant", "bold", "pen"]}}, open(ch + "/type-depth.json", "w"))
 json.dump({"step": "type", "choice": {}, "reason": "", "result": {"fonts": fonts, "kept": []}}, open(ch + "/type.json", "w"))
 t = json.load(open(tk)); t["type"]["fonts"]["signature"] = {"family": "Pen Face", "fallback": "cursive", "weights": [400]}
+t["type"]["scale"]["display-xl"] = {"size": "3.5rem", "leading": 1.05, "role": "display"}
 json.dump(t, open(tk, "w"), indent=2)
 PY
 play "$C"
@@ -2057,7 +2058,7 @@ check "it opens on the founder's saved choices: the palette is the saved one" \
 check "and the saved typefaces: the body is the one the founder chose" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.family === "Slant Face" && window.__choiceResult().tokens.type.fonts.wordmark.family === "Pen Face"'
 check "mono and the saved optional roles are exported, and a role of the brand's own passes through verbatim" \
-  fx browse "$PGP" '(() => { const f = window.__choiceResult().tokens.type.fonts; return f.mono.family === "Slant Face" && f.dropcap.family === "Slant Face" && f.ornament.family === "Pen Face" && f.signature.family === "Pen Face" && f.signature.fallback === "cursive" && !("files" in f.signature); })()'
+  fx browse "$PGP" '(() => { const t = window.__choiceResult().tokens; return t.type.fonts.mono.family === "Slant Face" && t.type.fonts.dropcap.family === "Slant Face" && t.type.fonts.ornament.family === "Pen Face" && t.type.fonts.signature.family === "Pen Face" && t.type.fonts.signature.fallback === "cursive" && !("files" in t.type.fonts.signature) && t.type.scale["display-xl"].size === "3.5rem" && t.type.scale["display-xl"].role === "display"; })()'
 check "the export carries each role's regular and strong weights, both among those it ships" \
   fx browse "$PGP" 'Object.entries(window.__choiceResult().tokens.type.fonts).filter(([k]) => k !== "signature").map(([, f]) => f).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
 check "the weights saved on the roles page are the playground's: a body strong of 600, not the default 700" \
@@ -2067,7 +2068,7 @@ check "the sample site's button takes the ui role's strong weight" \
 check "the sample site's button answers hover and press" pressable "$PGP" '#site #site-hero .ds-btn'
 check "and its navigation links" pressable "$PGP" '#site .ds-nav a'
 check "and its link" pressable "$PGP" '#site footer .ds-link'
-check "and the foundations of the tokens" fx browse "$PGP" 'window.__choiceResult().tokens.target === 44 && window.__choiceResult().tokens.space.length === 7'
+check "and the foundations of the tokens" fx browse "$PGP" 'window.__choiceResult().tokens.target === 24 && window.__choiceResult().tokens["target-touch"] === 44 && window.__choiceResult().tokens.space.length === 7'
 check "the page's rules give brand.py's ratio and result for every contrast pair of the palette" \
   fx browse "$PGP" 'window.__rules && window.__data().expected.every(r => { const x = window.__rules.rows(window.__data().palette.light, window.__data().palette.dark).find(y => y.mode === r.mode && y.fg === r.fg && y.bg === r.bg); return x && x.result === r.result && Math.abs(x.ratio - r.ratio) < 0.001; })'
 check "the checks tab lists every check with its id" fx browse "$PGP" 'window.__checks().some(c => c.id === "contrast:light:text/bg") && window.__checks().some(c => c.id === "type:body:italic") && window.__checks().some(c => c.id === "focus:light:bg")'

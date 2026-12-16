@@ -29,7 +29,8 @@
   --focus-color: var(--color-accent);
   --focus-width: 2px;
   --focus-offset: 2px;
-  --target: 44px;
+  --target: 24px;
+  --target-touch: 44px;
   --bp-1: 640px;
   --bp-2: 960px;
   --bp-3: 1280px;

@@ -331,7 +331,7 @@ has_keys() {
   python3 - "$TOKENS" <<'PY'
 import json, sys
 t = json.load(open(sys.argv[1]))
-need = ["space", "radius", "elevation", "motion", "focus", "target", "breakpoints", "components", "accepted", "languages"]
+need = ["space", "radius", "elevation", "motion", "focus", "target", "target-touch", "breakpoints", "components", "accepted", "languages"]
 missing = [k for k in need if k not in t]
 roles = t["type"]["fonts"]
 missing += [f"type.fonts.{r}" for r in ("wordmark", "display", "heading", "body", "ui", "mono") if r not in roles]
@@ -344,7 +344,7 @@ check "tokens.css carries the spacing, radius and shadow variables" says_all "$C
   "--space-1: 8px;" "--space-7: 64px;" "--radius-sm:" "--radius-md:" "--radius-lg:" "--radius-button:" "--shadow-card:" "--shadow-overlay:"
 check "the motion, focus, target and breakpoint variables" says_all "$CSS" \
   "--motion-distance: 16px;" "--motion-duration: 240ms;" "--motion-easing: cubic-bezier" \
-  "--focus-color: var(--color-accent);" "--focus-width: 2px;" "--focus-offset: 2px;" "--target: 44px;" "--bp-1: 640px;" "--bp-3: 1280px;"
+  "--focus-color: var(--color-accent);" "--focus-width: 2px;" "--focus-offset: 2px;" "--target: 24px;" "--target-touch: 44px;" "--bp-1: 640px;" "--bp-3: 1280px;"
 check "the type scale variables" says_all "$CSS" "--text-body: 16px;" "--text-small:" "--text-display:" "--leading-body: 1.5;" "--leading-heading:"
 check "reduced motion removes the distance and the duration" says_all "$CSS" "prefers-reduced-motion: reduce" "--motion-duration: 0ms;"
 python3 - "$TOKENS" <<'PY'
@@ -443,7 +443,7 @@ if shard foundations; then
 # Foundations: presence, minimum body size, line height, focus indicator, touch target.
 fresh; brand foundations
 check "foundations: the template's starting set passes" code 0
-for k in space radius elevation motion focus target breakpoints; do
+for k in space radius elevation motion focus target target-touch breakpoints; do
   fresh; tweak "del t['$k']"; brand foundations
   check "a missing $k fails" code 1
   check "and names it" says "$T/out" "tokens.json: $k is missing"
@@ -462,8 +462,11 @@ fresh; tweak "t['focus']['width'] = 1"; brand foundations
 check "a focus indicator under 2 px fails" code 1
 check "and says so" says "$T/out" "tokens.json: the focus indicator is 1 px thick, under the minimum 2 px"
 fresh; tweak "t['target'] = 20"; brand foundations
-check "a touch target under 24 px fails" code 1
-check "and says so" says "$T/out" "tokens.json: the touch target is 20 px, under the minimum 24 px"
+check "a pointer target under 24 px fails" code 1
+check "and says so" says "$T/out" "tokens.json: the pointer target is 20 px, under the minimum 24 px"
+fresh; tweak "t['target-touch'] = 36"; brand foundations
+check "a touch target under 44 px fails" code 1
+check "and says so" says "$T/out" "tokens.json: the touch target is 36 px, under the minimum 44 px"
 palette "${GOOD[@]}"; brand foundations
 check "a focus colour that passes bg and surface still fails on the accent fill (B-464)" code 1
 check "and names the failing pair" says "$T/out" "tokens.json: light: the focus colour accent on accent is 1.00:1, under the minimum 3:1"

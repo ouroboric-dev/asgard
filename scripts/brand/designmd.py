@@ -106,7 +106,9 @@ def findings_for(tokens):
         scale = type_.get("scale")
         if not isinstance(scale, dict):
             findings.append(f"{TOKENS}: type.scale is missing")
-        elif any(isinstance(value, dict) and "size" in value for value in scale.values()):
+        elif "sizes" not in scale and any(isinstance(value, dict) and "size" in value for value in scale.values()):
+            # a flat scale with extra steps beside it (a display-xl) is still the flat shape: the extras pass
+            # through in tokens.json and design-md reads only the flat keys
             findings.append(f"{TOKENS}: type.scale has the per-role shape; design-md reads the flat scale")
         else:
             for name, keys in (("sizes", SIZES), ("lineHeight", LEADING)):

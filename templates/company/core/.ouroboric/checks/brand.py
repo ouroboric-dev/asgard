@@ -20,7 +20,7 @@ A failure the founder keeps is an accepted exception: an entry of `accepted` in 
 value that fails, the founder's reason, who and when. A failure whose id and value match is reported as accepted and does not
 fail the check. An entry whose value no longer matches is stale: the check fails again. The ids are
 `contrast:<mode>:<fg>/<bg>`, `type:<role>:glyphs`, `type:<role>:weights`, `type:<role>:weight`, `type:<role>:strong`, `type:body:italic`, `type:body:size`,
-`type:scale:minimum`, `type:body:leading`, `focus:width`, `focus:<mode>:<bg>`, `target`, `icons:missing`, `icons:svg`,
+`type:scale:minimum`, `type:body:leading`, `focus:width`, `focus:<mode>:<bg>`, `target`, `target-touch`, `icons:missing`, `icons:svg`,
 `icons:licence` and `icons:style`.
 
 Each finding prints as `path: what is wrong`. Exit codes: 0 when every check passes, 1 when a check has a finding,
@@ -403,7 +403,7 @@ def fonts(as_json=False):
     return 1 if findings else 0
 
 
-MIN_BODY, MIN_LEADING, MIN_FOCUS, MIN_FOCUS_CONTRAST, MIN_TARGET = 16, 1.5, 2, 3.0, 24
+MIN_BODY, MIN_LEADING, MIN_FOCUS, MIN_FOCUS_CONTRAST, MIN_TARGET, MIN_TOUCH_TARGET = 16, 1.5, 2, 3.0, 24, 44
 SIZES = ("small", "body", "h3", "h2", "h1", "display")
 LEADINGS = ("body", "heading", "display")
 RADII = ("sm", "md", "lg", "button")
@@ -455,6 +455,7 @@ def missing_foundations(tokens):
         need("focus.width", is_number(focus.get("width")))
         need("focus.offset", is_number(focus.get("offset")))
     need("target", is_number(tokens.get("target")))
+    need("target-touch", is_number(tokens.get("target-touch")))
     need("breakpoints", numbers(tokens.get("breakpoints")))
     need("components", isinstance(tokens.get("components"), dict))
     need("accepted", isinstance(tokens.get("accepted"), list))
@@ -485,7 +486,9 @@ def foundations():
     minimum("focus:width", focus.get("width"), MIN_FOCUS,
             f"the focus indicator is {focus.get('width', 0):g} px thick, under the minimum {MIN_FOCUS} px")
     minimum("target", tokens.get("target"), MIN_TARGET,
-            f"the touch target is {tokens.get('target', 0):g} px, under the minimum {MIN_TARGET} px")
+            f"the pointer target is {tokens.get('target', 0):g} px, under the minimum {MIN_TARGET} px")
+    minimum("target-touch", tokens.get("target-touch"), MIN_TOUCH_TARGET,
+            f"the touch target is {tokens.get('target-touch', 0):g} px, under the minimum {MIN_TOUCH_TARGET} px")
     role = focus.get("role")
     if role in COLOURS:
         for mode in ("light", "dark"):
@@ -805,6 +808,7 @@ def foundation_declarations(tokens):
     add("focus-width", px(focus.get("width")))
     add("focus-offset", px(focus.get("offset")))
     add("target", px(tokens.get("target")))
+    add("target-touch", px(tokens.get("target-touch")))
     bps = tokens.get("breakpoints")
     for i, value in enumerate(bps if isinstance(bps, list) else [], 1):
         add(f"bp-{i}", px(value))

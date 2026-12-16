@@ -208,9 +208,9 @@ less, without location data, under neutral names.
 
 **Write** nothing by hand.
 
-**Run** `brand.sh foundations-page DIR`: ten cards, one foundation each (body size, type scale, line height, spacing, corners,
-depth, motion, focus, touch size, breakpoints), four looks that set them all, and one live sample where motion plays and the
-breakpoints are a ruler with a width slider. A look is a named set of ten answers, not a theme: it sets every foundation at
+**Run** `brand.sh foundations-page DIR`: eleven cards, one foundation each (body size, type scale, line height, spacing, corners,
+depth, motion, focus, pointer size, touch size, breakpoints), four looks that set them all, and one live sample where motion plays and the
+breakpoints are a ruler with a width slider. A look is a named set of eleven answers, not a theme: it sets every foundation at
 once, and the founder may change any of them afterwards. The minimums are checked as the founder chooses.
 
 **Approve** each foundation, and any minimum the founder keeps with the founder's reason.

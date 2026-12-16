@@ -40,9 +40,10 @@ CSS = """
 .sample .small { font-size: var(--fs-small); color: var(--p-muted); margin: 0; }
 .sample .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s4); align-items: start; }
 .sample .card { background: var(--p-surface); border: 1px solid var(--p-border); border-radius: var(--r-lg); padding: var(--s4); box-shadow: var(--sh-card); display: grid; gap: var(--s3); }
-.sample .btn { background: var(--p-accent); color: var(--p-on-accent); border: 0; border-radius: var(--r-button); min-height: var(--target); padding: 0 var(--s4); font: 600 var(--fs-small) system-ui, sans-serif; width: max-content; }
+.sample .btn { background: var(--p-accent); color: var(--p-on-accent); border: 0; border-radius: var(--r-button); min-height: var(--target-touch); padding: 0 var(--s4); font: 600 var(--fs-small) system-ui, sans-serif; width: max-content; }
+.sample .ptr { display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); min-height: var(--target); border: 1px solid var(--p-border); border-radius: var(--r-sm); background: var(--p-surface); color: var(--p-text); font-size: var(--fs-small); vertical-align: middle; }
 .sample .btn.focused, .sample .field.focused { outline: var(--focus-w) solid var(--focus-c); outline-offset: var(--focus-o); }
-.sample .field { min-height: var(--target); border: 1px solid var(--p-border); border-radius: var(--r-md); background: var(--p-bg); color: var(--p-muted); display: flex; align-items: center; padding: 0 var(--s3); font-size: var(--fs-small); }
+.sample .field { min-height: var(--target-touch); border: 1px solid var(--p-border); border-radius: var(--r-md); background: var(--p-bg); color: var(--p-muted); display: flex; align-items: center; padding: 0 var(--s3); font-size: var(--fs-small); }
 .sample .overlay { background: var(--p-surface); border-radius: var(--r-lg); padding: var(--s3) var(--s4); box-shadow: var(--sh-overlay); width: max-content; font-size: var(--fs-small); }
 .motion { display: grid; gap: 6px; }
 .track { height: 36px; position: relative; background: var(--p-surface); border-radius: 8px; overflow: hidden; }
@@ -93,7 +94,7 @@ JS = """
     var mo = cand("motion").v, fo = cand("focus").v, bp = cand("breakpoints");
     return { sizes: sizes, leading: lead, space: cand("space").v, radius: cand("radius").v, elevation: cand("elevation").v,
              motion: { distance: mo.distance, duration: mo.duration, easing: mo.easing, reduced: "none" }, focus: fo,
-             target: cand("target").v, breakpoints: bp.v, cols: bp.cols, base: base, ratio: r };
+             target: cand("target").v, touch: cand("target-touch").v, breakpoints: bp.v, cols: bp.cols, base: base, ratio: r };
   }
   function curve(easing) {
     var m = /cubic-bezier\\(([^)]+)\\)/.exec(easing);
@@ -110,7 +111,7 @@ JS = """
     s.setProperty("--m-dist", px(v.motion.distance)); s.setProperty("--m-ease", v.motion.easing); s.setProperty("--m-loop", Math.max(v.motion.duration * 4, 800) + "ms");
     s.setProperty("--focus-w", px(v.focus.width)); s.setProperty("--focus-o", px(v.focus.offset));
     s.setProperty("--focus-c", v.focus.role === "text" ? "var(--p-text)" : "var(--p-" + v.focus.role + ")");
-    s.setProperty("--target", px(v.target));
+    s.setProperty("--target", px(v.target)); s.setProperty("--target-touch", px(v.touch));
     document.getElementById("motion-words").textContent = "An entrance moves " + v.motion.distance + " px over " + v.motion.duration + " ms, easing " + v.motion.easing + ". Where the device asks for reduced motion, nothing moves.";
     document.getElementById("curve-path").setAttribute("d", curve(v.motion.easing));
     var ruler = document.getElementById("ruler");
@@ -147,7 +148,8 @@ JS = """
     if (v.sizes.body < d.min.body) { add("type:body:size", v.sizes.body, "The body text is " + v.sizes.body + " px, under the minimum " + d.min.body + " px, so it is harder to read."); }
     if (v.leading < d.min.leading) { add("type:body:leading", v.leading, "The body line height is " + v.leading + ", under the minimum " + d.min.leading + "."); }
     if (v.focus.width < d.min.focus) { add("focus:width", v.focus.width, "The focus indicator is " + v.focus.width + " px thick, under the minimum " + d.min.focus + " px."); }
-    if (v.target < d.min.target) { add("target", v.target, "The touch target is " + v.target + " px, under the minimum " + d.min.target + " px."); }
+    if (v.target < d.min.target) { add("target", v.target, "The pointer target is " + v.target + " px, under the minimum " + d.min.target + " px."); }
+    if (v.touch < d.min.touch) { add("target-touch", v.touch, "The touch target is " + v.touch + " px, under the minimum " + d.min.touch + " px."); }
     ["light", "dark"].forEach(function (mode) {
       var p = d.palette[mode], fg = v.focus.role === "text" ? p.text : p[v.focus.role];
       ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
@@ -160,7 +162,7 @@ JS = """
     var v = values();
     return { type: { scale: { base: v.base, ratio: v.ratio, minimum: d.min.body, sizes: v.sizes, lineHeight: { body: v.leading, heading: 1.25, display: 1.1 } } },
              space: v.space, radius: v.radius, elevation: v.elevation, motion: v.motion,
-             focus: v.focus, target: v.target, breakpoints: v.breakpoints, kept: Object.keys(kept).filter(function (k) { return kept[k]; }) };
+             focus: v.focus, target: v.target, "target-touch": v.touch, breakpoints: v.breakpoints, kept: Object.keys(kept).filter(function (k) { return kept[k]; }) };
   };
   document.querySelectorAll("input[name=look]").forEach(function (l) {
     l.addEventListener("change", function () {
@@ -255,7 +257,7 @@ def build(company, candidates):
               '<p class="h3">A smaller title</p><p class="body" id="sample-body">Everything people read is set at the body size, with room between the lines, '
               'so a paragraph like this one stays easy to follow from the first word to the last.</p><p class="small">A caption, a little smaller.</p>'
               '<div class="grid"><div class="card" id="sample-card"><p class="h3">A card</p><p class="body">With a button and a field.</p>'
-              '<button type="button" class="btn focused">Get in touch</button><div class="field focused">Your name</div></div>'
+              '<button type="button" class="btn focused">Get in touch</button><span class="ptr" aria-hidden="true">›</span><div class="field focused">Your name</div></div>'
               '<div class="motion"><p class="small">Motion, played on a loop</p><div class="track"><div id="motion-ball"></div></div>'
               '<p class="small" id="motion-words"></p><svg id="curve" viewBox="0 0 120 60" aria-label="The easing curve"><path id="curve-path" d="M0,60 L120,0" fill="none" stroke="currentColor" stroke-width="2"></path></svg></div></div>'
               '<div class="overlay">Something that floats above the page</div>'
@@ -264,7 +266,7 @@ def build(company, candidates):
               '<div class="cells" id="cells"></div></div>')
     data = {"foundations": spec["foundations"], "looks": looks, "devices": DEVICES, "palette": colours,
             "min": {"body": brand.MIN_BODY, "leading": brand.MIN_LEADING, "focus": brand.MIN_FOCUS, "target": brand.MIN_TARGET,
-                    "contrast": brand.MIN_FOCUS_CONTRAST}}
+                    "touch": brand.MIN_TOUCH_TARGET, "contrast": brand.MIN_FOCUS_CONTRAST}}
     body = (f'<div class="stage" id="stage" data-preview>{sample}<p class="progress" id="progress"></p>' + "".join(cards) +
             '<div class="nav"><button type="button" id="back">Back</button><button type="button" id="next">Next</button></div></div>')
     css = CSS
