@@ -9,8 +9,8 @@ saved in the company's docs/7-branding/identity/choices/:
   that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
   The brand's own fonts, when the brand names any in its tokens.json, are always there first, marked as the brand's current fonts.
   A family it names that the curated list does not hold is fetched from the library's listing (ASGARD_FONTS_LISTING when it is set,
-  else the library's API at the pool's ref); a family the library cannot offer is shown by name only, with a note that the page
-  cannot preview it, and the reason is said on stderr.
+  else the library's API at the pool's ref); a family the library cannot offer — or one whose folder holds more font files than a
+  face takes — is shown by name only, with the note for its reason, and the reason is said on stderr.
 - depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
 - roles: a card for each role (wordmark, display, heading, body, interface, mono, and the optional dropcap and
   ornament), offering the founder's favourites that suit it.
@@ -303,16 +303,27 @@ def brand_fonts(company):
 
 def note(text):
     """A line on stderr about a family the library cannot offer as a face: the build carries on, and the page shows the
-    family by name only (NAME_ONLY_NOTE) unless resolve says it is LEFT_OUT."""
+    family by name only, with the note for its reason, unless resolve says it is LEFT_OUT."""
     print(f"NOTE: {text}", file=sys.stderr)
 
 
 # The note a name-only specimen carries: a family the library cannot offer is still named on the page, never dropped
 # in silence, but the page has no file to preview it with, and the brand keeps the family as it is.
 NAME_ONLY_NOTE = "not available in the library — the page cannot preview it; it stays as the brand has it"
+# The note an over-cap family's name-only specimen carries: the library holds the family, but its folder has more font
+# files than a face takes, so the page cannot build one face from it; the brand keeps the family as it is.
+OVERCAP_NOTE = "too heavy for a face — its library folder holds more font files than a face takes; it stays as the brand has it"
 # resolve's reason when a family cannot be shown by name either: its name gives no library folder, or the folder is
 # already a face on the page, where a second card under the same id would say nothing.
 LEFT_OUT = "left out"
+# resolve's reason when the library holds the family but its folder has more font files than a face takes.
+TOO_HEAVY = "the folder holds more font files than a face takes"
+
+
+def name_note(why):
+    """The note a name-only specimen carries for a reason resolve returned: an over-cap family says it is too heavy
+    for a face; every other reason says the library cannot offer it."""
+    return OVERCAP_NOTE if why == TOO_HEAVY else NAME_ONLY_NOTE
 
 
 def folder_of(family):
@@ -347,8 +358,8 @@ _LISTINGS = {}  # the API listing, fetched once per build and ref
 def resolve(family, by_id, ref, base, pool_dirs=None):
     """A brand family the curated pool does not hold, as (candidate, None) with its files as the library lists them and no
     pinned hashes, or (None, reason) after a NOTE line when the library cannot offer it. The reason says why, and the
-    taste page shows such a family by name only, with NAME_ONLY_NOTE — unless the reason is LEFT_OUT, which are left out
-    of the page. The listing is ASGARD_FONTS_LISTING when it is set, else the library's API at the pool's ref; a local
+    taste page shows such a family by name only, with the note for its reason — unless the reason is LEFT_OUT, which are
+    left out of the page. The listing is ASGARD_FONTS_LISTING when it is set, else the library's API at the pool's ref; a local
     library without a listing never calls the API. A listing the API cannot give — offline, rate-limited, an error body
     — is said on stderr and the family is shown by name only. A folder of more than four font files is not a face
     either, and the variable files of a family are the ones the face is built from. pool_dirs maps the pool faces'
@@ -392,7 +403,7 @@ def resolve(family, by_id, ref, base, pool_dirs=None):
     if len(names) > 4:
         note(f"{family}: its library folder holds {len(names)} font files, more than the 4 a face takes; "
              "the family is shown by name only on the page")
-        return None, "the folder holds more font files than a face takes"
+        return None, TOO_HEAVY
     names = [n for n in names if "[wght]" in n] or names
     return {"id": folder, "family": family, "dir": folder, "files": [{"name": n} for n in names]}, None
 
@@ -474,6 +485,7 @@ def build(company, candidates, wanted):
 
     cards, data, ids = [], {"mode": stage, "fallback": FALLBACK}, []
     brand_ids, deferred = [], []  # deferred: brand families the library cannot offer, shown by name only
+    deferred_ids = set()  # the folders already deferred: two family strings for one folder show one card, not two
     extra_body = ""
     if stage == "taste":
         shown = [d for d in directions if start[d["id"]]]
@@ -488,10 +500,11 @@ def build(company, candidates, wanted):
             if cand:
                 by_id[cand["id"]] = cand
                 brand_ids.append(cand["id"])
-            elif why != LEFT_OUT:
+            elif why != LEFT_OUT and folder_of(fam) not in deferred_ids:
                 # No face for it, but never dropped in silence: the page names it with the note, as no face — it has
                 # no facts, no files and no @font-face, and gather() and the refusal below never see it.
-                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": NAME_ONLY_NOTE})
+                deferred_ids.add(folder_of(fam))
+                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": name_note(why)})
         if brand_ids:
             ids = list(dict.fromkeys(brand_ids + ids))
     elif stage == "depth":
@@ -540,7 +553,7 @@ def build(company, candidates, wanted):
                 taken.add(folder_of(fam))
                 seen[fam] = folder_of(fam)
                 brand_of[r] = folder_of(fam)
-                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": NAME_ONLY_NOTE,
+                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": name_note(why),
                                  "glyphs": {}, "weights": [], "files": [], "licence": "unknown", "source": None})
         # The filter runs after the brand loop, not before: a face the founder liked on taste that is not a pool face
         # — one the loop fetched from the library for a brand family — is not dropped for being unknown to the pool
@@ -570,7 +583,7 @@ def build(company, candidates, wanted):
         if brand_ids or deferred:
             cards.append(f'<section class="card" data-card="brand" hidden><h2>The brand\'s own fonts</h2>'
                          f'<p>These are the fonts the brand uses today, shown beside the styles to choose from. '
-                         f'The ones the library cannot offer are shown by name only, without a preview.</p>'
+                         f'The ones the library cannot offer — or holds more font files for — are shown by name only, without a preview.</p>'
                          f'<div class="specimens">{"".join(specimen(row[i], " (the brand\'s current font)") for i in brand_ids)}'
                          f'{"".join(name_only(f) for f in deferred)}</div></section>')
         for d in shown:
@@ -661,9 +674,9 @@ def build(company, candidates, wanted):
         intro = "Choose how the company sounds on the page, one role at a time, from the faces you liked."
         title = "Your typefaces"
         step = "type"
-    # The deferred entries are name-only: brand families the library cannot offer, no facts invented for them. On taste
-    # they carry four keys; on roles they carry the full record a role's pick needs, with empty files and weights,
-    # licence unknown and source null. Fetched by no one either way.
+    # The deferred entries are name-only: brand families the library cannot offer or holds too heavy for a face, no
+    # facts invented for them. On taste they carry four keys; on roles they carry the full record a role's pick needs,
+    # with empty files and weights, licence unknown and source null. Fetched by no one either way.
     data["faces"] = rows + deferred
     palette = ((choicepage.saved_choice(company, "palette") or {}).get("result") or {})
     colours = {m: {**NEUTRAL[m], **{k: v for k, v in (palette.get(m) or {}).items() if k in NEUTRAL[m]}} for m in ("light", "dark")}

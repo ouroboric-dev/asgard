@@ -1802,8 +1802,8 @@ json.dump(d, open(p, "w"), indent=2)
 PY
 ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
 check "the listing caps a heavy family" says_all "$C.tp.out" "Heavy One" "font files"
-check "and shows it name-only on a page that still builds" \
-  fx page "$TDF" 'any(f == {"id": "heavyone", "family": "Heavy One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Heavy One" in html'
+check "and shows it name-only on a page that still builds, with a note that says it is too heavy, not that the library lacks it" \
+  fx page "$TDF" 'any(f == {"id": "heavyone", "family": "Heavy One", "kind": "sans", "note": "too heavy for a face — its library folder holds more font files than a face takes; it stays as the brand has it"} for f in d["faces"]) and "Heavy One" in html'
 check "and the name-only card registers no font" check_page "$TDF"
 python3 - "$C/$ID_REL/tokens.json" <<'PY'
 import json, sys
@@ -1870,6 +1870,26 @@ check "with no listing set it is shown name-only too, and the page still builds"
 check "and the page still names it with the note" \
   fx page "$TNF" '"Nope Sans" in html and "not available in the library" in html'
 C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-4): two family strings that normalize to the same folder are shown once, not twice: the taste
+# page registers each deferred folder, so "Fjalla One" and "fjalla one" — one folder, both unresolvable — add one
+# name-only card and one face, not two cards under the same id. It works in its own fresh copy; $C and $CH go back to
+# the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandtwice
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "fjalla one"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+check "two family strings that normalize to one folder are both said on stderr" says_all "$C.tp.out" "Fjalla One" "fjalla one"
+check "and the deferred folder is shown once on the page, not twice" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  '[f["id"] for f in d["faces"]].count("fjallaone") == 1 and html.count("data-face=\"fjallaone\"") == 1'
+C="$TP_C"; CH="$TP_CH"
 # A brand font liked on taste carries into depth (type-brand-T004): the depth stage resolves the brand's families
 # again, as the taste stage did, so a liked brand font — the brand's own pool face or one fetched from the library —
 # shows on the depth page with facts read from its files, like any liked face. A family the library cannot offer was
@@ -1928,7 +1948,7 @@ check "and it is offered first, for every role the tokens name one" \
 check "the body role starts on the brand's font too" \
   fx browse "$R5" 'window.__choiceResult().fonts.body.family === "Plain Face"'
 check "a role whose brand font the library cannot offer shows it by name only, with the note and no invented facts" \
-  fx page "$R5" 'any(f["id"] == "heavyone" and f["family"] == "Heavy One" and f["files"] == [] and f["weights"] == [] and f["licence"] == "unknown" and f["source"] is None and "not available in the library" in f["note"] for f in d["faces"]) and "not available in the library" in html'
+  fx page "$R5" 'any(f["id"] == "heavyone" and f["family"] == "Heavy One" and f["files"] == [] and f["weights"] == [] and f["licence"] == "unknown" and f["source"] is None and "too heavy for a face" in f["note"] for f in d["faces"]) and "too heavy for a face" in html'
 check "and its record in the result has no facts invented for it" \
   fx browse "$R5" '(() => { const w = window.__choiceResult().fonts.wordmark; return w.id === "heavyone" && w.family === "Heavy One" && w.files.length === 0 && w.weights.length === 0 && w.licence === "unknown" && w.source === null; })()'
 check "the name-only face raises no weight or italic warning it cannot back with facts" \
