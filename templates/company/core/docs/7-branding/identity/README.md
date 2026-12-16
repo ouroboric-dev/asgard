@@ -25,8 +25,9 @@ form. The [brand board](board.md) shows it all together.
 
 ## Typography
 
-<!-- Each role (wordmark, display, heading, body, interface): its font, where its licence allows this use, the weights
-it ships, and the reason for the choice. Then the type scale, with its minimum body size. -->
+<!-- Each role (wordmark, display, heading, body, interface, mono; and, where the brand uses them, a drop cap and an
+ornament): its font, where its licence allows this use, the weights it ships, and the reason for the choice. Then the
+type scale, with its minimum body size. -->
 
 ## Logo
 

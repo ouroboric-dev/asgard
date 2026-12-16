@@ -49,7 +49,18 @@ PAIRS = (
 ENHANCED = 7.0
 
 IDENTITY = "docs/7-branding/identity"
-ROLES = ("wordmark", "display", "heading", "body", "ui")
+CORE_ROLES = ("wordmark", "display", "heading", "body", "ui", "mono")
+OPTIONAL_ROLES = ("dropcap", "ornament")
+ROLES = CORE_ROLES
+
+
+def present_roles(tokens):
+    """Every font role the tokens hold, in a stable order: the core roles, then the optional roles the brand
+    uses, then any role of the brand's own. A role outside the known sets is checked and generated like any
+    other; it is never required and never silently dropped."""
+    fonts = ((tokens.get("type") or {}).get("fonts") or {})
+    known = CORE_ROLES + OPTIONAL_ROLES
+    return [r for r in known if r in fonts] + sorted(r for r in fonts if r not in known)
 FONT_FILES = (".ttf", ".otf", ".woff", ".woff2")
 CLOSING = "This check compares licence files and font data. It is not legal advice."
 # The licences the font check knows by their text: the licences of the Google Fonts library's ofl/, apache/ and ufl/.
@@ -352,7 +363,7 @@ def fonts(as_json=False):
     tokens = load_tokens()
     roles = ((tokens.get("type") or {}).get("fonts") or {})
     findings, report, rows = [], [], []
-    for role in ROLES:
+    for role in present_roles(tokens):
         spec = roles.get(role) or {}
         family = spec.get("family")
         if not family:
@@ -696,7 +707,7 @@ def type_checks():
                   findings, report)
         else:
             lists[str(lang)] = chars
-    for role in ROLES:
+    for role in present_roles(tokens):
         spec = ((tokens.get("type") or {}).get("fonts") or {}).get(role) or {}
         family, files = spec.get("family"), spec.get("files")
         if not family or not files:
@@ -823,7 +834,7 @@ def tokens_css(tokens):
     light, dark = tokens.get("light") or {}, tokens.get("dark") or {}
     keys = list(COLOURS) + sorted({k for p in (light, dark) for k in p if BRAND.match(k)}, key=lambda k: int(k[6:]))
     fonts_ = []
-    for role in ROLES:
+    for role in present_roles(tokens):
         spec = ((tokens.get("type") or {}).get("fonts") or {}).get(role) or {}
         if spec.get("family"):
             stack = f'"{spec["family"]}"' + (f", {spec['fallback']}" if spec.get("fallback") else "")
@@ -869,7 +880,7 @@ def web_characters(tokens):
 def shipped_fonts(tokens):
     """(spec, source path, web path) for each shipped font file, once."""
     seen = set()
-    for role in ROLES:
+    for role in present_roles(tokens):
         spec = ((tokens.get("type") or {}).get("fonts") or {}).get(role) or {}
         files = spec.get("files")
         if not spec.get("family") or not files:
@@ -943,7 +954,7 @@ def web_fonts(tokens, write):
 def fonts_css(tokens):
     out = ["/* Generated from tokens.json and the font files: do not edit. One @font-face for each shipped font file. */"]
     seen = set()
-    for role in ROLES:
+    for role in present_roles(tokens):
         spec = ((tokens.get("type") or {}).get("fonts") or {}).get(role) or {}
         files = spec.get("files")
         if not spec.get("family") or not files:
@@ -1117,7 +1128,7 @@ def readiness_items():
     need("RB-21", made, "the brand board is not made")
     passes("RB-21", "board-fresh")
     roles = (tokens.get("type") or {}).get("fonts") or {}
-    empty = [r for r in ROLES if not (roles.get(r) or {}).get("family")]
+    empty = [r for r in CORE_ROLES if not (roles.get(r) or {}).get("family")]
     need("RB-22", not empty, f"no family for {', '.join(empty)}")
     passes("RB-22", "fonts")
     passes("RB-22", "type")

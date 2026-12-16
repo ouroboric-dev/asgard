@@ -283,7 +283,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "start": [
         [
@@ -332,7 +333,8 @@
       "suits": [
         "body",
         "heading",
-        "display"
+        "display",
+        "dropcap"
       ],
       "start": [
         [
@@ -372,7 +374,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "start": [
         [
@@ -417,7 +420,8 @@
       "suits": [
         "display",
         "heading",
-        "wordmark"
+        "wordmark",
+        "dropcap"
       ],
       "start": [
         [
@@ -451,7 +455,8 @@
       "suits": [
         "display",
         "heading",
-        "body"
+        "body",
+        "dropcap"
       ],
       "start": [
         [
@@ -489,7 +494,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "start": [
         [
@@ -537,7 +543,8 @@
       ],
       "suits": [
         "wordmark",
-        "display"
+        "display",
+        "ornament"
       ],
       "start": [
         [
@@ -575,7 +582,8 @@
       ],
       "suits": [
         "display",
-        "wordmark"
+        "wordmark",
+        "ornament"
       ],
       "start": [
         [
@@ -663,7 +671,8 @@
       "suits": [
         "ui",
         "display",
-        "wordmark"
+        "wordmark",
+        "mono"
       ],
       "start": [
         [

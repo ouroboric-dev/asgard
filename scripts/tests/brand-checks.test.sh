@@ -129,7 +129,7 @@ import json, sys
 path, role, family, files, licence = sys.argv[1:6]
 by = sys.argv[6] if len(sys.argv) > 6 else None
 t = json.load(open(path))
-f = t["type"]["fonts"][role]
+f = t["type"]["fonts"].setdefault(role, {"family": None, "fallback": None, "weights": [], "files": None, "licence": None, "source": None})
 f.update({"family": family, "fallback": "serif", "weights": [400],
           "files": None if files == "null" else files, "licence": None if licence == "null" else licence,
           "source": "https://example.org/fonts"})
@@ -334,7 +334,7 @@ t = json.load(open(sys.argv[1]))
 need = ["space", "radius", "elevation", "motion", "focus", "target", "breakpoints", "components", "accepted", "languages"]
 missing = [k for k in need if k not in t]
 roles = t["type"]["fonts"]
-missing += [f"type.fonts.{r}" for r in ("wordmark", "display", "heading", "body", "ui") if r not in roles]
+missing += [f"type.fonts.{r}" for r in ("wordmark", "display", "heading", "body", "ui", "mono") if r not in roles]
 missing += [f"type.scale.{k}" for k in ("base", "ratio", "minimum", "sizes", "lineHeight") if k not in t["type"]["scale"]]
 sys.exit(1 if missing else 0)
 PY
@@ -356,10 +356,32 @@ check "a foundation change makes tokens.css stale" code 1
 brand tokens --write
 check "and --write brings only the changed values: two spacing steps, the new radius" says_all "$CSS" "--space-2: 8px;" "--radius-lg: 12px;"
 check "a spacing step that is gone is not left behind" quiet_about "$CSS" "--space-3:"
-for r in wordmark display heading body ui; do
+for r in wordmark display heading body ui mono; do
   fresh; ofl_font "Test Serif"; role "$r" "Test Serif" fonts/test OFL-1.1; brand tokens --write
   check "the $r role gets a font stack" says "$CSS" "--font-$r: \"Test Serif\", serif;"
 done
+fresh; FONT_CHARS="$ASCII$TYPO" ofl_font "Test Serif"
+for r in wordmark display heading body ui mono; do role "$r" "Test Serif" fonts/test OFL-1.1; done
+python3 - "$TOKENS" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["accepted"] = [{'check': 'type:body:italic', 'value': 'Test Serif', 'reason': 'No italics; emphasis in bold.', 'by': 'Alex', 'date': '2026-10-28'}]
+json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+brand tokens --write; brand readiness
+check "with every core role chosen and no optional role, RB-22 is met" says "$T/out" "RB-22: met"
+python3 - "$TOKENS" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1])); t["type"]["fonts"]["mono"]["family"] = None; json.dump(t, open(sys.argv[1], "w"), indent=2)
+PY
+brand readiness
+check "mono is a core role: without it RB-22 is missing and says so" says_all "$T/out" "RB-22: missing" "no family for mono"
+role mono "Test Serif" fonts/test OFL-1.1; role dropcap "Test Serif" fonts/test OFL-1.1
+role ornament "Test Serif" fonts/test OFL-1.1; role signature "Test Serif" fonts/test OFL-1.1
+brand tokens --write
+check "the optional roles and a role of the brand's own get font stacks too, never silently dropped" \
+  says_all "$CSS" '--font-dropcap: "Test Serif", serif;' '--font-ornament: "Test Serif", serif;' '--font-signature: "Test Serif", serif;'
+brand readiness
+check "and RB-22 stays met with them present" says "$T/out" "RB-22: met"
 check "the identity page has the foundations, components, accepted exceptions and applications sections" \
   says_all "$T/a/docs/7-branding/identity/README.md" "^## Foundations" "^## Components" "^## Accepted exceptions" "^## Applications"
 fresh

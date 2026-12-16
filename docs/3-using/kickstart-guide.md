@@ -182,8 +182,9 @@ instead of offering a fourth.
 
 **Run** `brand.sh type-page DIR CANDIDATES.json`, three times, each page after the founder saved the one before. Taste: one style at a
 time (geometric sans, humanist, old-style serif, a script, and so on), two faces each, in the founder's own words; the founder says which the founder
-likes. Depth: only the styles the founder liked, with more faces there. Roles: the wordmark, display, heading, body and interface
-roles, each with its job, where it appears and how often it is seen. The facts shown (weights, italic, licence, glyph
+likes. Depth: only the styles the founder liked, with more faces there. Roles: the wordmark, display, heading, body, interface and
+mono roles, each with its job, where it appears and how often it is seen; then the two roles a brand may or may not use, a drop cap
+and an ornament, each of which the founder may also decline. The facts shown (weights, italic, licence, glyph
 coverage) are read from the font files. The curated list is pinned by file hash; `brand.sh fonts DIR CANDIDATES.json` fetches
 any other family.
 

@@ -158,14 +158,14 @@ def face(i, fam, kind, direction, tier, suits, files):
     return {"id": i, "family": fam, "dir": i + "face", "kind": kind, "direction": direction, "tier": tier, "voices": ["calm"], "suits": suits,
             "note": f"{fam} for the test.", "licence": "OFL-1.1",
             "files": [{"name": n, "sha256": hashlib.sha256(open(os.path.join(lib, i + "face", n), "rb").read()).hexdigest()} for n in files]}
-SANS, SERIF, SCRIPT = ["body", "heading", "ui"], ["body", "heading", "display"], ["wordmark", "display"]
+SANS, SERIF, SCRIPT = ["body", "heading", "ui", "mono"], ["body", "heading", "display", "dropcap"], ["wordmark", "display", "ornament"]
 json.dump({"library": "test", "ref": "0" * 40,
   "directions": [{"id": "clean", "name": "Clean sans", "text": "Plain and neutral.", "voices": ["calm"], "suits": SANS},
                  {"id": "book", "name": "Book serif", "text": "Warm and classic.", "voices": ["warm"], "suits": SERIF},
                  {"id": "pen", "name": "Pen script", "text": "Written by hand.", "voices": ["personal"], "suits": SCRIPT}],
   "faces": [face("plain", "Plain Face", "sans", "clean", "start", SANS, ["PlainFace-Regular.ttf"]),
             face("round", "Round Face", "sans", "clean", "start", SANS, ["RoundFace-Regular.ttf"]),
-            face("slant", "Slant Face", "serif", "book", "start", SERIF + ["ui"], ["SlantFace[wght].ttf", "SlantFace-Italic[wght].ttf"]),
+            face("slant", "Slant Face", "serif", "book", "start", SERIF + ["ui", "mono"], ["SlantFace[wght].ttf", "SlantFace-Italic[wght].ttf"]),
             face("bold", "Bold Face", "serif", "book", "start", SERIF, ["BoldFace-Regular.ttf"]),
             face("soft", "Soft Face", "serif", "book", "deeper", SERIF, ["SoftFace-Regular.ttf"]),
             face("pen", "Pen Face", "script", "pen", "start", SCRIPT, ["PenFace-Regular.ttf"]),
@@ -451,7 +451,7 @@ B="$C/$ID_REL/board.md"; BD="$C/$ID_REL/board"; AP="$C/$ID_REL/applications"
 check "the board with the design system is written" bcode 0
 check "its parts stay in order, the new ones before the open items" \
   in_order "$B" Palette Type Logo "Sample images" Foundations Components Applications "Accepted exceptions" "Open items"
-for r in wordmark display heading body ui; do
+for r in wordmark display heading body ui mono; do
   check "the $r role has a specimen drawn from its font" fx ink "$BD/type-$r.png"
 done
 check "each role is shown at its scale size" says_all "$B" "Set at 39 px" "Set at 25 px" "Set at 16 px" "Set at 14 px"
@@ -631,14 +631,14 @@ check "design-md refuses an existing DESIGN.md" [ "$(cat "$C.dm.code")" = 2 ]
 check "and says it is written once, then edited by hand" [ "$(cat "$C.dm.out")" = "docs/7-branding/DESIGN.md: exists; it is written once, then edited by hand" ]
 check "and leaves the existing file and the folder alone" [ "$(git -C "$C" status --porcelain)" = "$snap" ]
 # The writer: a fully valid company gets DESIGN.md, and nothing else. dmvalid gives the tokens a full palette and
-# five complete font roles (the chosen weight, heading's 700, beside the shipped [400] list), so each break below is
+# six complete core font roles (the chosen weight, heading's 700, beside the shipped [400] list), so each break below is
 # the only finding of its class.
 dmvalid() {
   fx palette "$C/$ID_REL/tokens.json"
   python3 - "$C/$ID_REL/tokens.json" <<'PY'
 import json, sys
 t = json.load(open(sys.argv[1], encoding="utf-8"))
-for role, weight in (("wordmark", 700), ("display", 700), ("heading", 700), ("body", 400), ("ui", 400)):
+for role, weight in (("wordmark", 700), ("display", 700), ("heading", 700), ("body", 400), ("ui", 400), ("mono", 400)):
     t["type"]["fonts"][role].update({"family": "Probe", "fallback": "serif", "weights": [400], "weight": weight})
 json.dump(t, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
 PY
@@ -687,13 +687,13 @@ assert list(c["light"]) == keys and list(c["dark"]) == keys
 assert c["light"]["accent"] == "\"#0B5FCC\""
 assert c["dark"]["accent"] == "\"#6EA8FE\"" and c["light"]["crit"] == "\"#B00020\"" and c["dark"]["bg"] == "\"#121212\""
 t = levels(sub("typography"))
-assert list(t) == ["wordmark", "display", "heading", "body", "ui"]
+assert list(t) == ["wordmark", "display", "heading", "body", "ui", "mono"]
 for r in t:
     assert list(t[r]) == ["family", "fallback", "size", "weight", "leading"], r
 assert t["wordmark"]["size"] == "39" and t["display"]["size"] == "39"
-assert t["heading"]["size"] == "25" and t["body"]["size"] == "16" and t["ui"]["size"] == "14"
+assert t["heading"]["size"] == "25" and t["body"]["size"] == "16" and t["ui"]["size"] == "14" and t["mono"]["size"] == "14"
 assert t["wordmark"]["leading"] == "1.1" and t["heading"]["leading"] == "1.25"
-assert t["body"]["leading"] == "1.5" and t["ui"]["leading"] == "1.5"
+assert t["body"]["leading"] == "1.5" and t["ui"]["leading"] == "1.5" and t["mono"]["leading"] == "1.5"
 assert t["heading"]["weight"] == "700" and t["body"]["weight"] == "400"
 assert t["heading"]["family"] == "\"Probe\""
 rounded = dict(l.strip().split(": ", 1) for l in sub("rounded") if l)
@@ -1643,8 +1643,8 @@ ROLES="$CH/type.html"
 check "with the depth saved, type-page builds the roles page" tpcode 0
 check "which says so" says "$C.tp.out" "roles"
 check "the roles page passes the page check" check_page "$ROLES"
-check "each role offers the weights its preview shows: regular for the wordmark and display, strong for headings, both for body and interface" \
-  fx page "$ROLES" 'd["offered"] == {"wordmark": ["weight"], "display": ["weight"], "heading": ["strong"], "body": ["weight", "strong"], "ui": ["weight", "strong"]} and all(("data-option-group=\"%s-%s\"" % (k, r)) in html for r, ks in d["offered"].items() for k in ks)'
+check "each role offers the weights its preview shows: regular for the wordmark and display, strong for headings, both for body, interface and mono, regular for the optional drop cap and ornament" \
+  fx page "$ROLES" 'd["offered"] == {"wordmark": ["weight"], "display": ["weight"], "heading": ["strong"], "body": ["weight", "strong"], "ui": ["weight", "strong"], "mono": ["weight", "strong"], "dropcap": ["weight"], "ornament": ["weight"]} and all(("data-option-group=\"%s-%s\"" % (k, r)) in html for r in ("wordmark", "display", "heading", "body", "ui", "mono") for k in d["offered"][r]) and "data-option-group=\"weight-dropcap\"" not in html and "data-option-group=\"weight-ornament\"" not in html'
 check "they start at the contract's weights, lowered to the face's, and the result carries both" \
   fx browse "$ROLES" '(() => { const f = window.__choiceResult().fonts; return Object.values(f).every(x => Number.isInteger(x.weight) && x.strong >= x.weight) && f.wordmark.weight === 400 && f.display.weight === 400; })()'
 check "a weight the face lacks cannot be chosen: it is offered but disabled" \
@@ -1653,8 +1653,16 @@ check "what a role needs from its face is what the recipes use, not any one comp
   fx page "$ROLES" 'd["needs"]["wordmark"]["weights"] == [400] and d["needs"]["display"]["weights"] == [400]'
 check "semibold for headings, regular and bold with an italic for the body, regular, medium and semibold for the interface" \
   fx page "$ROLES" 'd["needs"]["heading"]["weights"] == [600] and d["needs"]["body"] == {"weights": [400, 700], "italic": True} and d["needs"]["ui"]["weights"] == [400, 500, 600]'
+check "regular and semibold for mono, one weight for the optional drop cap and ornament" \
+  fx page "$ROLES" 'd["needs"]["mono"]["weights"] == [400, 600] and d["needs"]["dropcap"]["weights"] == [400] and d["needs"]["ornament"]["weights"] == [400]'
 check "every role has its own card, with its job, where it appears and how often it is seen" \
-  fx page "$ROLES" 'all(x in html for x in ("name in the logo", "The few big words", "Section titles", "Everything people read", "Buttons, labels"))'
+  fx page "$ROLES" 'all(x in html for x in ("name in the logo", "The few big words", "Section titles", "Everything people read", "Buttons, labels", "Fixed-width text", "large decorative first letter", "Decorative symbols"))'
+check "an optional role starts unused, and says the brand may not use one" \
+  fx page "$ROLES" 'html.count("does not use one") == 2 and d["roles"] == ["wordmark", "display", "heading", "body", "ui", "mono", "dropcap", "ornament"]'
+check "with nothing picked for them, the optional roles are absent from the result and mono is present" \
+  fx browse "$ROLES" '(() => { const f = window.__choiceResult().fonts; return !("dropcap" in f) && !("ornament" in f) && !!f.mono && !!f.mono.id; })()'
+check "and picking a face for an optional role puts it in the result" \
+  fx browse "$ROLES" '(() => { document.querySelector("input[name=type-dropcap][value=slant]").click(); document.querySelector("input[name=type-ornament][value=pen]").click(); const f = window.__choiceResult().fonts; return f.dropcap.family === "Slant Face" && f.ornament.family === "Pen Face"; })()'
 check "a role is offered the founder's favourites that suit it: the script face the founder did not like is not offered" \
   fx page "$ROLES" 'sorted(f["id"] for f in d["roleFaces"]["wordmark"]) == sorted(set(f["id"] for f in d["roleFaces"]["wordmark"]))'
 check "the body is offered the faces that suit it" fx page "$ROLES" '"plain" in [f["id"] for f in d["roleFaces"]["body"]] and "pen" not in [f["id"] for f in d["roleFaces"]["body"]]'
@@ -2012,16 +2020,19 @@ use playbare; play "$C"
 check "the playground without a saved palette or a palette in the tokens is refused" plcode 2
 check "and says what to do first" says "$C.pl.out" "palette"
 use play; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"; fx draw mark "$SRC/logo.png"
-python3 - "$CH" <<'PY'
+python3 - "$CH" "$TK" <<'PY'
 import json, sys
-ch = sys.argv[1]
+ch, tk = sys.argv[1], sys.argv[2]
 good = {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "border": "#DDDDDD", "text": "#1A1A1A", "muted": "#555555", "accent": "#0B5FCC", "accent-text": "#0B5FCC", "on-accent": "#FFFFFF", "ok": "#1B6E20", "warn": "#8A5A00", "crit": "#B00020"},
         "dark": {"bg": "#121212", "surface": "#1E1E1E", "border": "#333333", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#6EA8FE", "accent-text": "#6EA8FE", "on-accent": "#121212", "ok": "#81C784", "warn": "#FFB74D", "crit": "#EF9A9A"}}
 json.dump({"step": "palette", "choice": {"preset": "calm"}, "reason": "Calm", "result": {"preset": "calm", **good, "kept": []}}, open(ch + "/palette.json", "w"))
-fonts = {r: {"id": i} for r, i in (("wordmark", "pen"), ("display", "slant"), ("heading", "slant"), ("body", "slant"), ("ui", "plain"))}
+fonts = {r: {"id": i} for r, i in (("wordmark", "pen"), ("display", "slant"), ("heading", "slant"), ("body", "slant"), ("ui", "plain"),
+                                  ("mono", "slant"), ("dropcap", "slant"), ("ornament", "pen"))}
 fonts["body"].update({"weight": 400, "strong": 600})
 json.dump({"step": "type-depth", "choice": {}, "reason": "", "result": {"favourites": ["plain", "slant", "bold", "pen"]}}, open(ch + "/type-depth.json", "w"))
 json.dump({"step": "type", "choice": {}, "reason": "", "result": {"fonts": fonts, "kept": []}}, open(ch + "/type.json", "w"))
+t = json.load(open(tk)); t["type"]["fonts"]["signature"] = {"family": "Pen Face", "fallback": "cursive", "weights": [400]}
+json.dump(t, open(tk, "w"), indent=2)
 PY
 play "$C"
 check "with the choices saved, the playground is built" plcode 0
@@ -2045,8 +2056,10 @@ check "it opens on the founder's saved choices: the palette is the saved one" \
   fx browse "$PGP" 'window.__choiceResult().tokens.light.accent === "#0B5FCC" && window.__choiceResult().tokens.dark.bg === "#121212"'
 check "and the saved typefaces: the body is the one the founder chose" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.family === "Slant Face" && window.__choiceResult().tokens.type.fonts.wordmark.family === "Pen Face"'
+check "mono and the saved optional roles are exported, and a role of the brand's own passes through verbatim" \
+  fx browse "$PGP" '(() => { const f = window.__choiceResult().tokens.type.fonts; return f.mono.family === "Slant Face" && f.dropcap.family === "Slant Face" && f.ornament.family === "Pen Face" && f.signature.family === "Pen Face" && f.signature.fallback === "cursive" && !("files" in f.signature); })()'
 check "the export carries each role's regular and strong weights, both among those it ships" \
-  fx browse "$PGP" 'Object.values(window.__choiceResult().tokens.type.fonts).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
+  fx browse "$PGP" 'Object.entries(window.__choiceResult().tokens.type.fonts).filter(([k]) => k !== "signature").map(([, f]) => f).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
 check "the weights saved on the roles page are the playground's: a body strong of 600, not the default 700" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.strong === 600 && window.__choiceResult().tokens.type.fonts.body.weight === 400'
 check "the sample site's button takes the ui role's strong weight" \
@@ -2133,7 +2146,7 @@ good = {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "border": "#DDDDDD", "t
 fonts = {r: {"id": i, "family": f, "licence": "OFL-1.1", "source": "https://example.org/" + i, "files": files, "weights": [{"min": 400, "max": 400}], "dir": i + "face"}
          for r, i, f, files in (("wordmark", "plain", "Plain Face", ["PlainFace-Regular.ttf"]), ("display", "plain", "Plain Face", ["PlainFace-Regular.ttf"]),
                                 ("heading", "plain", "Plain Face", ["PlainFace-Regular.ttf"]), ("body", "slant", "Slant Face", ["SlantFace[wght].ttf", "SlantFace-Italic[wght].ttf"]),
-                                ("ui", "plain", "Plain Face", ["PlainFace-Regular.ttf"]))}
+                                ("ui", "plain", "Plain Face", ["PlainFace-Regular.ttf"]), ("mono", "slant", "Slant Face", ["SlantFace[wght].ttf", "SlantFace-Italic[wght].ttf"]))}
 t.update({"light": good["light"], "dark": good["dark"]})
 t["languages"] = ["en"]
 focus_pairs = [("focus:light:accent", "#0B5FCC/#0B5FCC"), ("focus:light:ok", "#0B5FCC/#1B6E20"),

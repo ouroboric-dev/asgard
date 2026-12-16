@@ -142,7 +142,7 @@ def font(tokens, folder, family, flavor):
         fh.write("SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n")
     t = load(tokens)
     rel = os.path.relpath(folder, os.path.dirname(tokens))
-    for role in ("wordmark", "display", "heading", "body", "ui"):
+    for role in ("wordmark", "display", "heading", "body", "ui", "mono"):
         t["type"]["fonts"][role].update({"family": family, "fallback": "serif", "weights": [400], "files": rel,
                                          "licence": "OFL-1.1", "source": "https://example.org/fonts"})
     save(tokens, t)
