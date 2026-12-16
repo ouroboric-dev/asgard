@@ -1,11 +1,14 @@
 """Palette rounds for step 6b (brand tools spec §3.2): every preset is checked with the company's own contrast rules
-before it is shown, and a failing preset refuses the round.
+before it is shown. A preset that fails is written and shown too, with its shortfall named: the palette page presents
+it and the founder decides — a kept failure becomes an accepted exception (a `contrast:<mode>:<fg>/<bg>` entry in
+tokens.json), never a silent colour change.
 
     palette.py DIR ROUND.json
 
 ROUND.json: {"round": 1, "presets": [{"id": "calm", "name": "Calm blue", "light": {...}, "dark": {...}}]}. Each mode
 holds every colour token (#RRGGBB) and, for each brand token (brand-1, ...), a value in both modes. The result is
-DIR/docs/7-branding/identity/choices/palette-round-<round>.json, which the palette page reads; nothing is written for a refused round.
+DIR/docs/7-branding/identity/choices/palette-round-<round>.json, which the palette page reads. A round with a shape
+problem is refused and nothing is written; a round whose presets fail contrast is written and presented with warnings.
 """
 import json
 import os
@@ -121,20 +124,22 @@ def main(argv):
         results.append({**{k: v for k, v in preset.items() if k not in ("light", "dark")},
                         "light": preset["light"], "dark": preset["dark"], "contrast": rows,
                         "result": "fails" if fails else "passes"})
-    if failing:
-        print("brand.sh palette: the round is refused: a preset fails the company's contrast rules. Change its "
-              "colours, then run the round again.", file=sys.stderr)
-        for line in failing:
-            print(f"  {line}", file=sys.stderr)
-        return 2
     out = os.path.join(company, OUT.format(rnd))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         json.dump({"round": rnd, "presets": results, **({"roles": roles} if roles else {})}, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
     for r in results:
-        text = [row["ratio"] for row in r["contrast"] if row["kind"] == "text"]
-        print(f"{r['id']}: passes (lowest text contrast {brand.shown(min(text))})")
+        if r["result"] == "fails":
+            print(f"{r['id']}: fails — the palette page shows it with its warnings; the founder decides")
+        else:
+            text = [row["ratio"] for row in r["contrast"] if row["kind"] == "text"]
+            print(f"{r['id']}: passes (lowest text contrast {brand.shown(min(text))})")
+    for line in failing:
+        print(f"  warning: {line}")
+    if failing:
+        print("The founder keeps a failure as an accepted exception (a contrast:<mode>:<fg>/<bg> entry in tokens.json "
+              "with the reason, by and date); no colour is changed to silence a warning.")
     print(f"The round is written: {OUT.format(rnd)}")
     return 0
 
