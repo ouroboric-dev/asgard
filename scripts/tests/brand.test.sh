@@ -1991,6 +1991,28 @@ check "a face the founder liked on taste, fetched from the library for a brand f
 check "and it joins the body role's offering, not only the role the tokens name a family for" \
   fx page "$C/$ID_REL/choices/type.html" '"fjallaone" in [f["id"] for f in d["roleFaces"]["body"]]'
 C="$TP_C"; CH="$TP_CH"
+# Round-2 fix (spec-5): a role the tokens name a brand face for, and none of the founder's favourites suit, is still
+# offered the start-tier faces that do — the offering gains the brand face, it does not replace the rest (plan T005).
+# It works in its own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandr2
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["body"]["family"] = "Round Face"
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+typage "$C" "$T/type-cands.json" --stage roles
+check "a role with the brand's face and no liked face suited to it still offers the start-tier faces that do, the brand's first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["body"]][0] == "round" and "plain" in [f["id"] for f in d["roleFaces"]["body"]] and len(d["roleFaces"]["body"]) >= 2'
+check "and the brand's face is preselected on it" \
+  fx browse "$C/$ID_REL/choices/type.html" '(() => { const el = document.querySelector("input[name=type-body]:checked"); const r = window.__choiceResult(); return el.value === "round" && r.fonts.body.family === "Round Face"; })()'
+check "the page says none of the favourites suit the role" \
+  fx page "$C/$ID_REL/choices/type.html" '"of your favourites suit this role" in html'
+check "and the roles page passes the page check" check_page "$C/$ID_REL/choices/type.html"
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"

@@ -574,13 +574,14 @@ def build(company, candidates, wanted):
         for r in ROLES:
             # A face the library fetched for a brand family carries no curated suits, and suits every role as gather()
             # already defaults it; a pool face keeps its own suits.
-            mine = [i for i in favourites if r in by_id[i].get("suits", list(ROLES))]
+            liked = [i for i in favourites if r in by_id[i].get("suits", list(ROLES))]
             head = brand_of.get(r)
-            if head and head not in mine:
-                mine.insert(0, head)
-            if not mine and not head:
+            mine = ([head] if head else []) + liked
+            if not liked:
+                # No liked face suits this role, so the start-tier faces that do are offered — even when the role has a
+                # brand face: the offering gains the brand face, it does not replace the rest.
                 fallback[r] = True
-                mine = [i for i in allstart if r in by_id[i].get("suits", [])]
+                mine += [i for i in allstart if r in by_id[i].get("suits", []) and i not in mine]
             offered[r] = mine
         ids = list(dict.fromkeys(i for r in ROLES for i in offered[r] if i in by_id))
         shown = []
