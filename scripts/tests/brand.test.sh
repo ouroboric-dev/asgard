@@ -544,6 +544,17 @@ check "and still nothing copied" [ ! -e "$C/.ouroboric" ]
 use roley; fx palette "$C/$ID_REL/tokens.json"; fx role "$C/$ID_REL/tokens.json"
 "$BRAND" adopt "$C" >"$C.ad7.out" 2>&1
 check "adopt names the type scale the checks cannot read: the per-role shape" says "$C.ad7.out" "per-role shape"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]; t = json.load(open(p))
+t["type"]["scale"] = {"base": 16, "ratio": 1.25, "minimum": 16,
+                     "sizes": {"small": 14, "body": 16, "h3": 20, "h2": 25, "h1": 31, "display": 39, "display-xl": 49},
+                     "lineHeight": {"body": 1.5, "heading": 1.25, "display": 1.1},
+                     "display-xl": {"size": "3.5rem", "leading": 1.05, "role": "display"}}
+json.dump(t, open(p, "w"), indent=2)
+PY
+"$BRAND" adopt "$C" >"$C.ad8.out" 2>&1
+check "adopt does not call a flat scale with a preserved step record the per-role shape" [ "$(grep -c 'per-role shape' "$C.ad8.out")" = 0 ]
 
 # The two shapes of the scale, read the way the pages read them (B-462): the flat shape carries sizes — or base, when
 # it holds no sizes — and the role shape carries neither; nothing is invented for the role shape.
@@ -1774,6 +1785,16 @@ check "the summary card stays in place and sticks while it is read (B-466)" \
   fx browse "$FP" '(() => { for (let i = 0; i < 12; i++) { document.getElementById("next").click(); } return getComputedStyle(document.querySelector("[data-card=summary]")).position === "sticky"; })()'
 check "the pages build strictly and the names check passes" builds "$C"
 check "and the names check" names_pass "$C"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]; t = json.load(open(p))
+t["space"] = [8, 16, 24, 32, 48, 72, 96]; t["radius"] = {"sm": 6, "md": 10, "lg": 16, "button": 10}
+t["target-touch"] = 48; t["type"]["scale"]["lineHeight"]["heading"] = 1.2; t["type"]["scale"]["lineHeight"]["display"] = 1.05
+json.dump(t, open(p, "w"), indent=2)
+PY
+foundpage "$C"
+check "with no saved choice, the candidate the tokens already hold opens checked, and the seeded leadings carry through" \
+  fx browse "$FP" '(() => { const r = window.__choiceResult(); return document.querySelector("input[name=f-space][value=roomy]").checked && document.querySelector("input[name=f-radius][value=soft]").checked && document.querySelector("input[name=f-target-touch][value=\"48\"]").checked && r.type.scale.lineHeight.heading === 1.2 && r.type.scale.lineHeight.display === 1.05; })()'
 printf '{"step": "foundations", "choice": {"f-radius": "round", "f-motion": "lively"}, "reason": "Playful"}' >"$CH/foundations.json"; foundpage "$C"
 check "a saved choice is restored" check_page "$FP"
 check "and says so" says "$C.cp.out" "reopens on the saved choice"
@@ -2034,6 +2055,7 @@ json.dump({"step": "type", "choice": {}, "reason": "", "result": {"fonts": fonts
 t = json.load(open(tk)); t["type"]["fonts"]["signature"] = {"family": "Pen Face", "fallback": "cursive", "weights": [400]}
 t["type"]["scale"]["display-xl"] = {"size": "3.5rem", "leading": 1.05, "role": "display"}
 t["focus"]["on-accent-role"] = "on-accent"
+t["type"]["scale"].setdefault("lineHeight", {}).update({"heading": 1.2, "display": 1.05})
 json.dump(t, open(tk, "w"), indent=2)
 PY
 play "$C"
@@ -2059,7 +2081,7 @@ check "it opens on the founder's saved choices: the palette is the saved one" \
 check "and the saved typefaces: the body is the one the founder chose" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.family === "Slant Face" && window.__choiceResult().tokens.type.fonts.wordmark.family === "Pen Face"'
 check "mono and the saved optional roles are exported, and a role of the brand's own passes through verbatim" \
-  fx browse "$PGP" '(() => { const t = window.__choiceResult().tokens; return t.type.fonts.mono.family === "Slant Face" && t.type.fonts.dropcap.family === "Slant Face" && t.type.fonts.ornament.family === "Pen Face" && t.type.fonts.signature.family === "Pen Face" && t.type.fonts.signature.fallback === "cursive" && !("files" in t.type.fonts.signature) && t.type.scale["display-xl"].size === "3.5rem" && t.type.scale["display-xl"].role === "display" && t.focus["on-accent-role"] === "on-accent" && t.type.scale.sizes["display-xl"] > t.type.scale.sizes.display; })()'
+  fx browse "$PGP" '(() => { const t = window.__choiceResult().tokens; return t.type.fonts.mono.family === "Slant Face" && t.type.fonts.dropcap.family === "Slant Face" && t.type.fonts.ornament.family === "Pen Face" && t.type.fonts.signature.family === "Pen Face" && t.type.fonts.signature.fallback === "cursive" && !("files" in t.type.fonts.signature) && t.type.scale["display-xl"].size === "3.5rem" && t.type.scale["display-xl"].role === "display" && t.focus["on-accent-role"] === "on-accent" && t.type.scale.sizes["display-xl"] > t.type.scale.sizes.display && t.type.scale.lineHeight.heading === 1.2 && t.type.scale.lineHeight.display === 1.05; })()'
 check "the export carries each role's regular and strong weights, both among those it ships" \
   fx browse "$PGP" 'Object.entries(window.__choiceResult().tokens.type.fonts).filter(([k]) => k !== "signature").map(([, f]) => f).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
 check "the weights saved on the roles page are the playground's: a body strong of 600, not the default 700" \
