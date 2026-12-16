@@ -1633,6 +1633,72 @@ check "what the founder likes is gathered as the founder chooses" \
 check "and shown in a strip that is always on the page" \
   fx browse "$TASTE" '(() => { document.querySelector("input[name=like-pen][value=ink]").click(); return document.getElementById("favs").textContent.includes("Ink Face"); })()'
 check "nothing liked gives an empty result" fx browse "$TASTE" 'window.__choiceResult().likes.length === 0'
+# The brand's own fonts on the taste page (type-brand-T001): every family the brand names in its tokens.json is shown
+# there, marked as the brand's current font; a company with no fonts of its own is unchanged. Each works in its own
+# fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandfonts
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["wordmark"]["family"] = "Soft Face"
+d["type"]["fonts"]["display"]["family"] = "Plain Face"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TBF="$C/$ID_REL/choices/type-taste.html"
+check "with the brand's fonts in its tokens the taste page builds" tpcode 0
+check "the brand's own fonts are always on the taste page, marked" \
+  fx page "$TBF" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 2 and html.index('data-card=\"brand\"') < html.index('data-card=\"like-')"
+check "a deeper pool font the brand uses appears too" \
+  fx page "$TBF" "\"soft\" in [f[\"id\"] for f in d[\"faces\"]]"
+check "and the taste page still passes the page check" check_page "$TBF"
+use brandnone
+typage "$C" "$T/type-cands.json"
+check "a company with no fonts of its own is unchanged" \
+  fx page "$C/$ID_REL/choices/type-taste.html" "\"The brand's own fonts\" not in html and sorted(f[\"id\"] for f in d[\"faces\"]) == [\"bold\", \"ink\", \"pen\", \"plain\", \"round\", \"slant\"]"
+C="$TP_C"; CH="$TP_CH"
+# Round-1 fixes (spec-1, quality-3): a brand family that differs from a pool family only in case or spacing still
+# matches the pool face. Round-2 (spec-6): a brand family whose library folder is a pool face's folder is shown as that
+# pool face, marked as the brand's current font — never left out, never fetched and shown under a second id. Each works
+# in its own fresh copy; $C and $CH go back to the typography company.
+TP_C="$C"; TP_CH="$CH"
+use brandcase
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "  PLAIN FACE  "
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TCF="$C/$ID_REL/choices/type-taste.html"
+check "a brand family that differs from a pool family only in case and spacing matches the pool face" tpcode 0
+check "and is shown as the brand's current font, not fetched and shown a second time under its folder" \
+  fx page "$TCF" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 1 and \"plain\" in [f[\"id\"] for f in d[\"faces\"]] and not any(f[\"id\"] == \"plainface\" for f in d[\"faces\"])"
+check "and no NOTE is said about it" lacks_text "$C.tp.out" "PLAIN FACE"
+check "and the taste page still passes the page check" check_page "$TCF"
+typage "$C" "$T/type-cands.json" --stage roles
+check "the roles page matches it too, and offers the pool face to its role first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["display"]][0] == "plain" and not any(f["id"] == "plainface" for f in d["faces"])'
+use brandcollision
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Plainface"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TCO="$C/$ID_REL/choices/type-taste.html"
+check "a brand family whose library folder is a pool face's folder is shown as that pool face, marked as the brand's current font, and never fetched under a second id" \
+  fx page "$TCO" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 1 and \"plain\" in [f[\"id\"] for f in d[\"faces\"]] and \"Plainface\" not in html and not any(f[\"id\"] == \"plainface\" for f in d[\"faces\"])"
+check "and no note is said about it, the pool face standing in for the family" lacks_text "$C.tp.out" "Plainface"
+typage "$C" "$T/type-cands.json" --stage roles
+check "and the roles page offers the pool face to its role first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["display"]][0] == "plain" and not any(f["id"] == "plainface" for f in d["faces"])'
+C="$TP_C"; CH="$TP_CH"
 typage "$C" "$T/type-cands.json" --stage depth
 check "the depth page needs the taste saved first" tpcode 2
 check "and says what to do" says "$C.tp.out" "taste"
@@ -1696,6 +1762,293 @@ PY
 ASGARD_FACES="$T/faces-bad.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$T/typedl2" "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
 check "a face whose file does not match its pinned hash is refused" tpcode 2
 check "and named" says "$C.tp.out" "Plain Face"
+# Round-1 fix (quality-5): a curated pool face whose file has no pinned hash is refused by name, not built unverified:
+# gather()'s pin filter must not turn a missing pin — a hand-edited faces.json — into a silent unverified fetch.
+python3 - "$T/faces.json" "$T/faces-nopin.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); del d["faces"][0]["files"][0]["sha256"]; json.dump(d, open(sys.argv[2], "w"))
+PY
+ASGARD_FACES="$T/faces-nopin.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a curated face whose file has no pinned hash is refused" tpcode 2
+check "and the face is named in the refusal" says "$C.tp.out" "Plain Face"
+# Round-2 fix (quality-9): a curated pool whose two faces share a family name apart from case is refused, not matched
+# arbitrarily — the case-insensitive family match would silently pick one of them at every stage.
+python3 - "$T/faces.json" "$T/faces-dupfam.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["faces"][1]["family"] = "plain face"; json.dump(d, open(sys.argv[2], "w"))
+PY
+ASGARD_FACES="$T/faces-dupfam.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a curated pool whose two faces share a family name apart from case is refused" tpcode 2
+check "and both faces are named in the refusal" says_all "$C.tp.out" "Plain Face" "(round)"
+# The brand's fonts the curated pool does not hold (type-brand-T002): a family the brand names in its tokens.json but
+# the pool has not reviewed is fetched from the library through a listing (ASGARD_FONTS_LISTING) and shown on the taste
+# page with facts read from its files; a family the library cannot offer is shown by name only with a note, and said so.
+# Each works in its own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+fx face "$TLIB/fjallaone" "Fjalla One" "FjallaOne-Regular.ttf" "$ALL" 400 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Regular.ttf" "$ALL" 400 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Bold.ttf" "$ALL" 700 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Light.ttf" "$ALL" 300 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Extra.ttf" "$ALL" 800 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Black.ttf" "$ALL" 900 0 - ofl
+python3 - "$T/brand-listing.json" "$TLIB" <<'PY'
+import json, os, sys
+listing, lib = sys.argv[1:]
+json.dump({d: [[n, os.path.getsize(os.path.join(lib, d, n))] for n in sorted(os.listdir(os.path.join(lib, d))) if n.endswith(".ttf")]
+           for d in sorted(os.listdir(lib)) if os.path.isdir(os.path.join(lib, d))}, open(listing, "w"))
+PY
+use branddyn
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+TDF="$C/$ID_REL/choices/type-taste.html"
+check "a brand font not in the curated pool is fetched from the library and offered" \
+  fx page "$TDF" '"fjallaone" in [f["id"] for f in d["faces"]] and "Fjalla One" in html'
+check "its facts are read from the fetched files" \
+  fx page "$TDF" 'any(f["id"] == "fjallaone" and f["weights"] == [{"min": 400, "max": 400}] and f["italic"] is False for f in d["faces"])'
+check "it is embedded in the page, and the page fetches nothing" \
+  fx page "$TDF" "\"font-family: 'Fjalla One'\" in html and \"src=\\\"http\" not in html and \"url(http\" not in html"
+check "and the taste page passes the page check" check_page "$TDF"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Heavy One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+check "the listing caps a heavy family" says_all "$C.tp.out" "Heavy One" "font files"
+check "and shows it name-only on a page that still builds, with a note that says it is too heavy, not that the library lacks it" \
+  fx page "$TDF" 'any(f == {"id": "heavyone", "family": "Heavy One", "kind": "sans", "note": "too heavy for a face — its library folder holds more font files than a face takes; it stays as the brand has it"} for f in d["faces"]) and "Heavy One" in html'
+check "and the name-only card registers no font" check_page "$TDF"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+check "with no listing set and a local library, the family is shown name-only, and said so" \
+  says_all "$C.tp.out" "Fjalla One" "listing"
+check "and the page names it without a face" \
+  fx page "$TDF" 'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
+C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-1): when the library's API cannot be reached — offline, rate-limited, an error body — the
+# build does not die with a traceback: it says so on stderr and shows the family name-only, as the listing file's
+# failure does. The proxy points at a dead port, so the call fails at once without touching the network.
+TP_C="$C"; TP_CH="$CH"
+use brandapi
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="https://127.0.0.1:1/" ASGARD_FONTS_DIR="$TDL" \
+  https_proxy="http://127.0.0.1:1/" http_proxy="http://127.0.0.1:1/" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a brand family whose listing the API cannot give still builds the page" tpcode 0
+check "no traceback is said" lacks_text "$C.tp.out" "Traceback"
+check "and the family is said on stderr, and shown name-only on the page" \
+  says_all "$C.tp.out" "Fjalla One" "could not be fetched"
+check "the page names it without a face" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
+C="$TP_C"; CH="$TP_CH"
+# Round-2 fix (quality-8): a failed listing fetch is cached per ref like a successful one — the API is not retried
+# per family, and the reason is said on stderr once; every such family is still shown by name only. The dead port
+# fails at once, so the count of the reason lines is what the check reads.
+TP_C="$C"; TP_CH="$CH"
+use brandapifail
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "Nope Sans"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="https://127.0.0.1:1/" ASGARD_FONTS_DIR="$TDL" \
+  https_proxy="http://127.0.0.1:1/" http_proxy="http://127.0.0.1:1/" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "two brand families the API cannot give a listing for still build the page" tpcode 0
+check "the failed listing is not retried per family: the reason is said once on stderr" \
+  [ "$(grep -c 'could not be fetched' "$C.tp.out")" = 1 ]
+check "and every such family is still shown by name only on the page" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  '{"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"] and {"id": "nopesans", "family": "Nope Sans", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"]'
+C="$TP_C"; CH="$TP_CH"
+# A brand font the library cannot provide (type-brand-T003): the family the brand names but the listing does not hold
+# is shown on the taste card as a name-only specimen with a note, never dropped in silence, and it is no face: no
+# @font-face, no facts. Each works in its own fresh copy; $C and $CH go back to the typography company so the checks
+# below run on it.
+TP_C="$C"; TP_CH="$CH"
+use branddefer
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+fonts = d.setdefault("type", {}).setdefault("fonts", {})
+if isinstance(fonts.get("body"), dict):
+    fonts["body"]["family"] = "Nope Sans"
+else:
+    fonts["body"] = {"family": "Nope Sans"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+TNF="$C/$ID_REL/choices/type-taste.html"
+check "a brand font the library cannot provide is shown with a note, not dropped" tpcode 0
+check "the page names it with the note, as a name-only entry of the brand's fonts and no face" \
+  fx page "$TNF" '"Nope Sans" in html and "not available in the library — the page cannot preview it; it stays as the brand has it" in html and {"id": "nopesans", "family": "Nope Sans", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"] and not any(f["id"] == "nopesans" and "weights" in f for f in d["faces"])'
+check "the name-only card registers no font: the page still passes the page check" check_page "$TNF"
+check "and the build says why on stderr, naming the family and its folder" says_all "$C.tp.out" "Nope Sans" "nopesans"
+typage "$C" "$T/type-cands.json"
+check "with no listing set it is shown name-only too, and the page still builds" tpcode 0
+check "and the page still names it with the note" \
+  fx page "$TNF" '"Nope Sans" in html and "not available in the library" in html'
+C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-4): two family strings that normalize to the same folder are shown once, not twice: the taste
+# page registers each deferred folder, so "Fjalla One" and "fjalla one" — one folder, both unresolvable — add one
+# name-only card and one face, not two cards under the same id. It works in its own fresh copy; $C and $CH go back to
+# the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandtwice
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "fjalla one"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+check "two family strings that normalize to one folder are both said on stderr" says_all "$C.tp.out" "Fjalla One" "fjalla one"
+check "and the deferred folder is shown once on the page, not twice" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  '[f["id"] for f in d["faces"]].count("fjallaone") == 1 and html.count("data-face=\"fjallaone\"") == 1'
+C="$TP_C"; CH="$TP_CH"
+# A brand font liked on taste carries into depth (type-brand-T004): the depth stage resolves the brand's families
+# again, as the taste stage did, so a liked brand font — the brand's own pool face or one fetched from the library —
+# shows on the depth page with facts read from its files, like any liked face. A family the library cannot offer was
+# never loadable, so it carries nothing and no facts are invented for it. It works in its own fresh copy; $C and $CH
+# go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandcarry
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+fonts = d.setdefault("type", {}).setdefault("fonts", {})
+if isinstance(fonts.get("display"), dict):
+    fonts["display"]["family"] = "Fjalla One"
+else:
+    fonts["display"] = {"family": "Fjalla One"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+printf '{"step": "type-taste", "choice": {"like-clean": "plain"}, "reason": "Calm and warm", "result": {"likes": ["plain", "fjallaone"], "directions": ["clean"]}}' >"$C/$ID_REL/choices/type-taste.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+BCD="$C/$ID_REL/choices/type-depth.html"
+check "with the taste saved, the depth page builds" tpcode 0
+check "a brand font liked on taste carries into depth" \
+  fx page "$BCD" '"fjallaone" in [f["id"] for f in d["faces"]]'
+check "with facts read from its fetched files, like any face" \
+  fx page "$BCD" 'any(f["id"] == "fjallaone" and f["family"] == "Fjalla One" and f["weights"] == [{"min": 400, "max": 400}] and f["italic"] is False for f in d["faces"])'
+check "and it counts among the founder's liked faces" \
+  fx page "$BCD" '"fjallaone" in d["likes"] and "Fjalla One" in html'
+check "the depth page passes the page check" check_page "$BCD"
+C="$TP_C"; CH="$TP_CH"
+# The roles page offers the brand's current fonts (type-brand-T005): every role whose tokens.json names a family offers
+# that face first — a pool face, one fetched from the library, or a name-only entry when the library cannot offer it —
+# and starts on it, unless a saved choice names the role. A name-only entry carries no invented facts: no files, no
+# weights, licence unknown, no source. Each works in its own fresh copy; $C and $CH go back to the typography company
+# so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandroles
+CH="$C/$ID_REL/choices"; mkdir -p "$CH"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "Round Face"
+d["type"]["fonts"]["wordmark"]["family"] = "Heavy One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+R5="$C/$ID_REL/choices/type.html"
+check "the roles page builds with the brand's fonts in its tokens" tpcode 0
+check "each role offers the brand's current font, preselected" \
+  fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "fjallaone" && r.fonts.display.family === "Fjalla One"; })()'
+check "and it is offered first, for every role the tokens name one" \
+  fx page "$R5" '[f["id"] for f in d["roleFaces"]["display"]][0] == "fjallaone" and [f["id"] for f in d["roleFaces"]["body"]][0] == "round" and [f["id"] for f in d["roleFaces"]["wordmark"]][0] == "heavyone"'
+check "the body role starts on the brand's font too — a face the pool would not offer first on its own, so the check proves the brand font leads" \
+  fx browse "$R5" 'window.__choiceResult().fonts.body.family === "Round Face"'
+check "a role whose brand font the library cannot offer shows it by name only, with the note and no invented facts" \
+  fx page "$R5" 'any(f["id"] == "heavyone" and f["family"] == "Heavy One" and f["files"] == [] and f["weights"] == [] and f["licence"] == "unknown" and f["source"] is None and "too heavy for a face" in f["note"] for f in d["faces"]) and "too heavy for a face" in html'
+check "and its record in the result has no facts invented for it" \
+  fx browse "$R5" '(() => { const w = window.__choiceResult().fonts.wordmark; return w.id === "heavyone" && w.family === "Heavy One" && w.files.length === 0 && w.weights.length === 0 && w.licence === "unknown" && w.source === null; })()'
+check "the name-only face raises no weight or italic warning it cannot back with facts" \
+  fx browse "$R5" '(() => { const t = document.getElementById("warnings").textContent; return !t.includes("Heavy One has no weight") && !t.includes("Heavy One has no italic"); })()'
+check "and the roles page passes the page check" check_page "$R5"
+printf '{"step": "type-taste", "choice": {"like-book": "slant"}, "reason": "Warm", "result": {"likes": ["slant"], "directions": ["book"]}}' >"$CH/type-taste.json"
+printf '{"step": "type", "choice": {"type-display": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+check "a saved choice still overrides it" \
+  fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "slant" && r.fonts.display.family === "Slant Face"; })()'
+check "and the page still passes the page check" check_page "$R5"
+C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-2): a face the founder liked on taste that is not a pool face — one the library fetched for a
+# brand family — is not dropped from the roles page: the favourites filter runs after the brand loop has resolved the
+# brand's families, so a liked fetched face joins the offering of every role it suits. It works in its own fresh
+# copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandfav
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+printf '{"step": "type-taste", "choice": {"like-clean": "plain"}, "reason": "Calm", "result": {"likes": ["plain", "fjallaone"], "directions": ["clean"]}}' >"$C/$ID_REL/choices/type-taste.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+check "a face the founder liked on taste, fetched from the library for a brand family, is offered on the roles page" tpcode 0
+check "and it joins the body role's offering, not only the role the tokens name a family for" \
+  fx page "$C/$ID_REL/choices/type.html" '"fjallaone" in [f["id"] for f in d["roleFaces"]["body"]]'
+C="$TP_C"; CH="$TP_CH"
+# Round-2 fix (spec-5): a role the tokens name a brand face for, and none of the founder's favourites suit, is still
+# offered the start-tier faces that do — the offering gains the brand face, it does not replace the rest (plan T005).
+# It works in its own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandr2
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["body"]["family"] = "Round Face"
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+typage "$C" "$T/type-cands.json" --stage roles
+check "a role with the brand's face and no liked face suited to it still offers the start-tier faces that do, the brand's first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["body"]][0] == "round" and "plain" in [f["id"] for f in d["roleFaces"]["body"]] and len(d["roleFaces"]["body"]) >= 2'
+check "and the brand's face is preselected on it" \
+  fx browse "$C/$ID_REL/choices/type.html" '(() => { const el = document.querySelector("input[name=type-body]:checked"); const r = window.__choiceResult(); return el.value === "round" && r.fonts.body.family === "Round Face"; })()'
+check "the page says none of the favourites suit the role" \
+  fx page "$C/$ID_REL/choices/type.html" '"of your favourites suit this role" in html'
+check "and the roles page passes the page check" check_page "$C/$ID_REL/choices/type.html"
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"
