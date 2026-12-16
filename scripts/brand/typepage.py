@@ -225,6 +225,7 @@ JS = """
     }
     d.roles.forEach(function (r) {
       var f = face(p[r]); if (!f) { return; }
+      if (f.source === null) { return; }  // a name-only entry: no facts to warn from, and none are invented for it
       var need = d.needs[r];
       need.weights.forEach(function (w) {
         if (!f.weights.some(function (x) { return x.min <= w && w <= x.max; })) { add("type:" + r + ":weights", w, f.family + " has no weight " + w + ", which the " + d.names[r].toLowerCase() + " needs."); }
@@ -272,26 +273,31 @@ def pick_stage(company, wanted):
     return "depth" if saved("type-taste") else "taste"
 
 
-def brand_fonts(company):
-    """The families the brand names for its own type roles, in ROLES order, each once. A role the tokens do not name,
-    a null family and a family that is not text are skipped; a company without readable tokens has no brand fonts."""
+def role_families(company):
+    """The family each role's tokens.json names, in ROLES order: {role: family}. A role the tokens do not name, a null
+    family and a family that is not text are skipped; a company without readable tokens has none."""
     path = os.path.join(company, "docs", "7-branding", "identity", "tokens.json")
     try:
         with open(path, encoding="utf-8") as fh:
             tokens = json.load(fh)
     except (OSError, ValueError):
-        return []
+        return {}
     typ = tokens.get("type") if isinstance(tokens, dict) else None
     fonts = typ.get("fonts") if isinstance(typ, dict) else None
     if not isinstance(fonts, dict):
-        return []
-    out = []
+        return {}
+    out = {}
     for r in ROLES:
         entry = fonts.get(r)
         fam = entry.get("family") if isinstance(entry, dict) else None
-        if isinstance(fam, str) and fam.strip() and fam not in out:
-            out.append(fam)
+        if isinstance(fam, str) and fam.strip():
+            out[r] = fam
     return out
+
+
+def brand_fonts(company):
+    """The families the brand names for its own type roles, in ROLES order, each once: the families of role_families."""
+    return list(dict.fromkeys(role_families(company).values()))
 
 
 def note(text):
@@ -496,14 +502,45 @@ def build(company, candidates, wanted):
         favourites = (depth.get("result") or {}).get("favourites") or likes
         favourites = [i for i in dict.fromkeys(favourites) if i in by_id]
         allstart = [f["id"] for f in pool["faces"] if f.get("tier") == "start"]
+        # The roles page offers the brand's current fonts (type-brand-T005): every role whose tokens.json names a family
+        # offers that face first, and starts on it, unless a saved choice names the role. The family resolves as the
+        # taste page resolved it — a pool face by its family name, else its library folder from the same listing — and a
+        # family the library cannot offer is a name-only entry: the full record a role's pick needs, but no facts
+        # invented for it, and gather() never sees it. A role with no brand face keeps today's behaviour.
+        seen, taken, brand_of = {}, set(), {}
+        for r, fam in role_families(company).items():
+            if fam in seen:
+                brand_of[r] = seen[fam]
+                continue
+            hit = next((f["id"] for f in pool["faces"] if f["family"] == fam), None)
+            if hit:
+                seen[fam] = hit
+                brand_of[r] = hit
+                continue
+            cand, why = resolve(fam, by_id, ref, base)
+            if cand and cand["id"] not in taken:
+                by_id[cand["id"]] = cand
+                seen[fam] = cand["id"]
+                brand_of[r] = cand["id"]
+            elif why != LEFT_OUT and folder_of(fam) not in taken:
+                # No face for it, but never dropped in silence: the role still offers the brand's font, by name only.
+                # resolve already said why on stderr.
+                taken.add(folder_of(fam))
+                seen[fam] = folder_of(fam)
+                brand_of[r] = folder_of(fam)
+                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": NAME_ONLY_NOTE,
+                                 "glyphs": {}, "weights": [], "files": [], "licence": "unknown", "source": None})
         offered, fallback = {}, {}
         for r in ROLES:
             mine = [i for i in favourites if r in by_id[i].get("suits", [])]
-            if not mine:
+            head = brand_of.get(r)
+            if head and head not in mine:
+                mine.insert(0, head)
+            if not mine and not head:
                 fallback[r] = True
                 mine = [i for i in allstart if r in by_id[i].get("suits", [])]
             offered[r] = mine
-        ids = list(dict.fromkeys(i for r in ROLES for i in offered[r]))
+        ids = list(dict.fromkeys(i for r in ROLES for i in offered[r] if i in by_id))
         shown = []
     if not ids:
         raise Refused("there are no faces to show: check the candidates file's directions")
@@ -556,6 +593,7 @@ def build(company, candidates, wanted):
         if not likes:
             intro = "You did not pick a face on the taste page. Go back to it, or go on to the roles with the faces to start with."
     else:
+        allrow = {**row, **{f["id"]: f for f in deferred}}  # a name-only entry stands in for the face it is not
         data.update({"roles": list(ROLES), "names": {r: ROLE_INFO[r][0] for r in ROLES},
                      "needs": {r: {"weights": ROLE_INFO[r][4], "italic": ROLE_INFO[r][5]} for r in ROLES},
                      "ladder": list(LADDER), "defaults": WEIGHTS, "offered": {r: list(OFFERED[r]) for r in ROLES},
@@ -568,19 +606,26 @@ def build(company, candidates, wanted):
             else:
                 picks[r] = want if want in offered[r] else offered[r][0]
             name, job, where, seen, _, _ = ROLE_INFO[r]
-            radios = "".join(f'<label><input type="radio" name="type-{r}" value="{e(i)}"{" checked" if i == picks[r] else ""}> {e(row[i]["family"])}</label>' for i in offered[r])
+            radios = "".join(f'<label><input type="radio" name="type-{r}" value="{e(i)}"{" checked" if i == picks[r] else ""}> {e(allrow[i]["family"])}</label>' for i in offered[r])
             if r in OPTIONAL_ROLES:
                 radios += (f'<label><input type="radio" name="type-{r}" value="none"{" checked" if picks[r] == "none" else ""}> '
                            f'The brand does not use one</label>')
-            views = "".join(
-                f'<div data-view="face-{r}" data-face="{e(i)}"{"" if i == picks[r] else " hidden"}><h3>{e(row[i]["family"])}</h3><p>{e(row[i]["note"])}</p>'
-                f'<ul class="facts"><li>Weights: {", ".join(("%g" % w["min"]) if w["min"] == w["max"] else ("%g to %g" % (w["min"], w["max"])) for w in row[i]["weights"])}</li>'
-                f'<li>Italic: {"yes" if row[i]["italic"] else "no"}</li><li>Licence: {e(row[i]["licence"])}</li>'
-                + "".join(f'<li>{e(l)}: {"covers every character" if g["covers"] else ("not checked" if g["covers"] is None else str(g["missing"]) + " characters missing")}</li>'
-                          for l, g in row[i]["glyphs"].items()) + '</ul></div>' for i in offered[r])
+            def view(i):
+                f = allrow[i]
+                head = (f'<div data-view="face-{r}" data-face="{e(i)}"{"" if i == picks[r] else " hidden"}>'
+                        f'<h3>{e(f["family"])}</h3><p>{e(f["note"])}</p>')
+                if i not in row:
+                    # A name-only pick: its name and the note, no facts — there is no file to read them from, and none
+                    # are invented for it.
+                    return head + "</div>"
+                return (head + f'<ul class="facts"><li>Weights: {", ".join(("%g" % w["min"]) if w["min"] == w["max"] else ("%g to %g" % (w["min"], w["max"])) for w in f["weights"])}</li>'
+                        f'<li>Italic: {"yes" if f["italic"] else "no"}</li><li>Licence: {e(f["licence"])}</li>'
+                        + "".join(f'<li>{e(l)}: {"covers every character" if g["covers"] else ("not checked" if g["covers"] is None else str(g["missing"]) + " characters missing")}</li>'
+                                  for l, g in f["glyphs"].items()) + '</ul></div>')
+            views = "".join(view(i) for i in offered[r])
             def ladder(kind, i):
                 want = choice.get(f"{kind}-{r}")
-                face = row[picks[r]]
+                face = allrow[picks[r]]
                 near = lambda w: min((x for x in LADDER if any(a["min"] <= x <= a["max"] for a in face["weights"])), key=lambda x: (abs(x - w), x), default=w)
                 keep = int(want) if str(want).isdigit() and int(want) in LADDER and near(int(want)) == int(want) else near(WEIGHTS[r][i])
                 return "".join(f'<label><input type="radio" name="{kind}-{r}" value="{x}"{" checked" if x == keep else ""}> {x}</label>' for x in LADDER)
@@ -598,7 +643,10 @@ def build(company, candidates, wanted):
         intro = "Choose how the company sounds on the page, one role at a time, from the faces you liked."
         title = "Your typefaces"
         step = "type"
-    data["faces"] = rows + deferred  # the deferred entries are name-only: four keys, no facts, no files, fetched by no one
+    # The deferred entries are name-only: brand families the library cannot offer, no facts invented for them. On taste
+    # they carry four keys; on roles they carry the full record a role's pick needs, with empty files and weights,
+    # licence unknown and source null. Fetched by no one either way.
+    data["faces"] = rows + deferred
     palette = ((choicepage.saved_choice(company, "palette") or {}).get("result") or {})
     colours = {m: {**NEUTRAL[m], **{k: v for k, v in (palette.get(m) or {}).items() if k in NEUTRAL[m]}} for m in ("light", "dark")}
     style = ""

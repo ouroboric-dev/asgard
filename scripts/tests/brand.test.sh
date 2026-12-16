@@ -1841,6 +1841,46 @@ check "and it counts among the founder's liked faces" \
   fx page "$BCD" '"fjallaone" in d["likes"] and "Fjalla One" in html'
 check "the depth page passes the page check" check_page "$BCD"
 C="$TP_C"; CH="$TP_CH"
+# The roles page offers the brand's current fonts (type-brand-T005): every role whose tokens.json names a family offers
+# that face first — a pool face, one fetched from the library, or a name-only entry when the library cannot offer it —
+# and starts on it, unless a saved choice names the role. A name-only entry carries no invented facts: no files, no
+# weights, licence unknown, no source. Each works in its own fresh copy; $C and $CH go back to the typography company
+# so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandroles
+CH="$C/$ID_REL/choices"; mkdir -p "$CH"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "Plain Face"
+d["type"]["fonts"]["wordmark"]["family"] = "Heavy One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+R5="$C/$ID_REL/choices/type.html"
+check "the roles page builds with the brand's fonts in its tokens" tpcode 0
+check "each role offers the brand's current font, preselected" \
+  fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "fjallaone" && r.fonts.display.family === "Fjalla One"; })()'
+check "and it is offered first, for every role the tokens name one" \
+  fx page "$R5" '[f["id"] for f in d["roleFaces"]["display"]][0] == "fjallaone" and [f["id"] for f in d["roleFaces"]["body"]][0] == "plain" and [f["id"] for f in d["roleFaces"]["wordmark"]][0] == "heavyone"'
+check "the body role starts on the brand's font too" \
+  fx browse "$R5" 'window.__choiceResult().fonts.body.family === "Plain Face"'
+check "a role whose brand font the library cannot offer shows it by name only, with the note and no invented facts" \
+  fx page "$R5" 'any(f["id"] == "heavyone" and f["family"] == "Heavy One" and f["files"] == [] and f["weights"] == [] and f["licence"] == "unknown" and f["source"] is None and "not available in the library" in f["note"] for f in d["faces"]) and "not available in the library" in html'
+check "and its record in the result has no facts invented for it" \
+  fx browse "$R5" '(() => { const w = window.__choiceResult().fonts.wordmark; return w.id === "heavyone" && w.family === "Heavy One" && w.files.length === 0 && w.weights.length === 0 && w.licence === "unknown" && w.source === null; })()'
+check "the name-only face raises no weight or italic warning it cannot back with facts" \
+  fx browse "$R5" '(() => { const t = document.getElementById("warnings").textContent; return !t.includes("Heavy One has no weight") && !t.includes("Heavy One has no italic"); })()'
+check "and the roles page passes the page check" check_page "$R5"
+printf '{"step": "type-taste", "choice": {"like-book": "slant"}, "reason": "Warm", "result": {"likes": ["slant"], "directions": ["book"]}}' >"$CH/type-taste.json"
+printf '{"step": "type", "choice": {"type-display": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+check "a saved choice still overrides it" \
+  fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "slant" && r.fonts.display.family === "Slant Face"; })()'
+check "and the page still passes the page check" check_page "$R5"
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"
