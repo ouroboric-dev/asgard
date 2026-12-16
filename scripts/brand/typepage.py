@@ -8,6 +8,8 @@ saved in the company's docs/7-branding/identity/choices/:
 - taste: one card for each style direction (geometric sans, old-style serif, a formal script, ...), with the two faces
   that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
   The brand's own fonts, when the brand names any in its tokens.json, are always there first, marked as the brand's current fonts.
+  A family it names that the curated list does not hold is fetched from the library's listing (ASGARD_FONTS_LISTING when it is set,
+  else the library's API at the pool's ref); a family the library cannot offer is left out, and the reason is said on stderr.
 - depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
 - roles: a card for each role (wordmark, display, heading, body, interface, mono, and the optional dropcap and
   ornament), offering the founder's favourites that suit it.
@@ -23,6 +25,7 @@ import os
 import re
 import sys
 import tempfile
+import urllib.request
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -290,13 +293,83 @@ def brand_fonts(company):
     return out
 
 
+def note(text):
+    """A line on stderr about a family the page does not show: the build carries on without it."""
+    print(f"NOTE: {text}", file=sys.stderr)
+
+
+def listing_from_api(ref):
+    """The library's folder listing at one ref, as pin_faces.py reads it: {folder: [[name, bytes], ...]}."""
+
+    def get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "asgard", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.read()
+
+    root = json.loads(get(f"https://api.github.com/repos/google/fonts/git/trees/{ref}"))
+    ofl = next(t for t in root["tree"] if t["path"] == "ofl")
+    tree = json.loads(get(f"https://api.github.com/repos/google/fonts/git/trees/{ofl['sha']}?recursive=1"))
+    if tree.get("truncated"):
+        raise Refused("the library's listing was truncated")
+    out = {}
+    for t in tree["tree"]:
+        if t["type"] == "blob" and t["path"].endswith(".ttf"):
+            folder, _, name = t["path"].partition("/")
+            out.setdefault(folder, []).append([name, t["size"]])
+    return out
+
+
+_LISTINGS = {}  # the API listing, fetched once per build and ref
+
+
+def resolve(family, by_id, ref, base):
+    """A brand family the curated pool does not hold, as a candidate with its files as the library lists them and no
+    pinned hashes, or None after a NOTE line when the family cannot be offered. The listing is ASGARD_FONTS_LISTING
+    when it is set, else the library's API at the pool's ref; a local library without a listing is left out, so an
+    offline build never calls the API. A folder of more than four font files is left out too, and the variable files
+    of a family are the ones the face is built from."""
+    folder = re.sub(r"[^a-z0-9]", "", family.lower())
+    if not folder:
+        note(f"{family}: its name gives no library folder; the family is left out of the page")
+        return None
+    if folder in by_id:
+        note(f"{family}: its library folder {folder} is already a face on the page; the family is left out")
+        return None
+    path = os.environ.get("ASGARD_FONTS_LISTING")
+    if path:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                listing = json.load(fh)
+        except (OSError, ValueError) as e:
+            note(f"{family}: the listing {path} cannot be read ({e}); the family is left out of the page")
+            return None
+    elif base.startswith("https://"):
+        if ref not in _LISTINGS:
+            _LISTINGS[ref] = listing_from_api(ref)
+        listing = _LISTINGS[ref]
+    else:
+        note(f"{family}: no listing is set (ASGARD_FONTS_LISTING) and the library is local ({base}); "
+             "the family is left out of the page")
+        return None
+    names = sorted(n for n, _ in listing.get(folder, []) if isinstance(n, str) and n.endswith(".ttf"))
+    if not names:
+        note(f"{family}: the library has no {folder} folder with font files; the family is left out of the page")
+        return None
+    if len(names) > 4:
+        note(f"{family}: its library folder holds {len(names)} font files, more than the 4 a face takes; "
+             "the family is left out of the page")
+        return None
+    names = [n for n in names if "[wght]" in n] or names
+    return {"id": folder, "family": family, "dir": folder, "files": [{"name": n} for n in names]}
+
+
 def gather(brand, ids, by_id, ref, base, root, languages, keep, work):
     """Facts read from the files of the faces, and the @font-face rules that embed them."""
     rows, embeds = [], []
     for i in ids:
         c = by_id[i]
         cand = {"id": i, "family": c["family"], "dir": c["dir"], "files": [f["name"] for f in c["files"]],
-                "sha256": {f["name"]: f["sha256"] for f in c["files"]}}
+                "sha256": {f["name"]: f["sha256"] for f in c["files"] if "sha256" in f}}
         try:
             facts = library.facts_for(brand, cand, base, root, languages)
         except library.Refused as e:
@@ -365,10 +438,15 @@ def build(company, candidates, wanted):
         shown = [d for d in directions if start[d["id"]]]
         ids = [i for d in shown for i in start[d["id"]]]
         for fam in brand_fonts(company):
-            for f in pool["faces"]:
-                if f["family"] == fam and f["id"] not in brand_ids:
-                    brand_ids.append(f["id"])
-                    break
+            hit = next((f["id"] for f in pool["faces"] if f["family"] == fam), None)
+            if hit:
+                if hit not in brand_ids:
+                    brand_ids.append(hit)
+                continue
+            cand = resolve(fam, by_id, ref, base)  # a family the pool does not hold: its library folder, if the library has one
+            if cand:
+                by_id[cand["id"]] = cand
+                brand_ids.append(cand["id"])
         if brand_ids:
             ids = list(dict.fromkeys(brand_ids + ids))
     elif stage == "depth":

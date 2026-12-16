@@ -1722,6 +1722,62 @@ PY
 ASGARD_FACES="$T/faces-bad.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$T/typedl2" "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
 check "a face whose file does not match its pinned hash is refused" tpcode 2
 check "and named" says "$C.tp.out" "Plain Face"
+# The brand's fonts the curated pool does not hold (type-brand-T002): a family the brand names in its tokens.json but
+# the pool has not reviewed is fetched from the library through a listing (ASGARD_FONTS_LISTING) and shown on the taste
+# page with facts read from its files; a family the library cannot offer is left out, and said so. Each works in its
+# own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+fx face "$TLIB/fjallaone" "Fjalla One" "FjallaOne-Regular.ttf" "$ALL" 400 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Regular.ttf" "$ALL" 400 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Bold.ttf" "$ALL" 700 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Light.ttf" "$ALL" 300 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Extra.ttf" "$ALL" 800 0 - ofl
+fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Black.ttf" "$ALL" 900 0 - ofl
+python3 - "$T/brand-listing.json" "$TLIB" <<'PY'
+import json, os, sys
+listing, lib = sys.argv[1:]
+json.dump({d: [[n, os.path.getsize(os.path.join(lib, d, n))] for n in sorted(os.listdir(os.path.join(lib, d))) if n.endswith(".ttf")]
+           for d in sorted(os.listdir(lib)) if os.path.isdir(os.path.join(lib, d))}, open(listing, "w"))
+PY
+use branddyn
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+TDF="$C/$ID_REL/choices/type-taste.html"
+check "a brand font not in the curated pool is fetched from the library and offered" \
+  fx page "$TDF" '"fjallaone" in [f["id"] for f in d["faces"]] and "Fjalla One" in html'
+check "its facts are read from the fetched files" \
+  fx page "$TDF" 'any(f["id"] == "fjallaone" and f["weights"] == [{"min": 400, "max": 400}] and f["italic"] is False for f in d["faces"])'
+check "it is embedded in the page, and the page fetches nothing" \
+  fx page "$TDF" "\"font-family: 'Fjalla One'\" in html and \"src=\\\"http\" not in html and \"url(http\" not in html"
+check "and the taste page passes the page check" check_page "$TDF"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Heavy One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+check "the listing caps a heavy family" says_all "$C.tp.out" "Heavy One" "font files"
+check "and leaves it out of a page that still builds" check_page "$TDF"
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+check "with no listing set and a local library, the family is left out, and said so" \
+  says_all "$C.tp.out" "Fjalla One" "listing"
+check "and the page builds without it" fx page "$TDF" '"fjallaone" not in [f["id"] for f in d["faces"]]'
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"
