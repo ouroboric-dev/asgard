@@ -70,6 +70,7 @@ CSS = r"""
   --color-accent: var(--c-accent); --color-accent-text: var(--c-accent-text); --color-on-accent: var(--c-on-accent); --color-ok: var(--m-ok); --color-warn: var(--m-warn); --color-crit: var(--m-crit);
   --space-1: var(--s1); --space-2: var(--s2); --space-3: var(--s3); --space-4: var(--s4); --radius-md: var(--r-md); --radius-lg: var(--r-lg); --radius-button: var(--r-button);
   --shadow-card: var(--sh-card); --focus-width: var(--focus-w); --focus-offset: var(--focus-o); --focus-color: var(--focus-c);
+  --focus-color-on-accent: var(--focus-c-on-accent, var(--focus-c));
   --font-ui: var(--f-ui); --font-body: var(--f-body); --font-heading: var(--f-heading); --text-small: var(--fs-small); --text-body: var(--fs-body); --text-h3: var(--fs-h3);
   --leading-heading: var(--lh-heading); }
 #site[data-width="phone"] { max-width: 390px; } #site[data-width="tablet"] { max-width: 820px; } #site[data-width="desktop"] { max-width: 1200px; }
@@ -90,6 +91,7 @@ CSS = r"""
 #site .drop { font: var(--weight-dropcap, 700) 2.4em/0.8 var(--f-dropcap); float: left; margin-right: .35rem; }
 #site .orn { font: var(--weight-ornament, 400) 1.4rem var(--f-ornament); color: var(--c-accent-text); text-align: center; margin: 0; }
 #site .ds-btn.focused, #site .ds-field input.focused { outline: var(--focus-w) solid var(--focus-c); outline-offset: var(--focus-o); }
+#site .ds-btn.focused { outline-color: var(--focus-c-on-accent, var(--focus-c)); }
 #site .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: var(--s2); }
 #site .ph { aspect-ratio: 1 / 1; background: linear-gradient(160deg, color-mix(in srgb, var(--c-accent) 30%, var(--c-surface)), color-mix(in srgb, var(--c-accent) 70%, var(--c-bg))); }
 #site .cards { display: grid; grid-template-columns: repeat(var(--ccols, 1), minmax(0, 1fr)); gap: var(--s3); }
@@ -136,13 +138,17 @@ JS = r"""
     });
     var found = {};
     d.foundations.forEach(function (f) { found[f.id] = pick("f-" + f.id, f.cands, checked("f-" + f.id)) || f.cands[0]; });
+    var oaRole = ((d.tokens.focus || {})["on-accent-role"]);
+    if (typeof oaRole === "string" && found.focus && !found.focus.v["on-accent-role"]) {
+      found.focus = { id: found.focus.id, v: Object.assign({}, found.focus.v, { "on-accent-role": oaRole }) };
+    }
     var comps = {};
     d.components.forEach(function (c) { comps[c.id] = checked("c-" + c.id) || c.cands[0].id; });
     var faces = {};
     d.roleNames.forEach(function (r) { var id = checked("t-" + r); faces[r] = d.faces.filter(function (f) { return f.id === id; })[0] || null; });
     var base = found.base.v, rt = found.ratio.v;
     function step(n) { return Math.round(base * Math.pow(rt, n) * 10) / 10; }
-    var sizes = { small: Math.max(14, step(-1)), body: base, h3: step(1), h2: step(2), h1: step(3), display: step(4) };
+    var sizes = { small: Math.max(14, step(-1)), body: base, h3: step(1), h2: step(2), h1: step(3), display: step(4), "display-xl": step(5) };
     return { pal: pal, preset: preset, found: found, comps: comps, faces: faces, sizes: sizes, base: base, ratio: rt, leading: found.leading.v };
   }
   function checks(s) {
@@ -172,8 +178,12 @@ JS = r"""
     add("target", target, target >= d.min.target, "The pointer target is " + target + " px, the minimum is " + d.min.target + " px.");
     add("target-touch", touch, touch >= d.min.touch, "The touch target is " + touch + " px, the minimum is " + d.min.touch + " px.");
     ["light", "dark"].forEach(function (mode) {
-      var p = s.pal[mode], fg = fo.role === "text" ? p.text : p[fo.role];
-      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) { var r = ratio(fg, p[fill]); add("focus:" + mode + ":" + fill, (fg + "/" + p[fill]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fo.role + " on " + fill + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1."); });
+      var p = s.pal[mode];
+      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
+        var fr = fill === "accent" && fo["on-accent-role"] ? fo["on-accent-role"] : fo.role;
+        var fg = fr === "text" ? p.text : p[fr];
+        var r = ratio(fg, p[fill]); add("focus:" + mode + ":" + fill, (fg + "/" + p[fill]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fr + " on " + fill + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1.");
+      });
       function low(id, fg2, bg2, min, text) { var r = ratio(fg2, bg2); add(id + ":" + mode, (fg2 + "/" + bg2).toUpperCase(), r >= min, mode + ": " + text + " " + shown(r) + ":1, the minimum is " + min + ":1."); }
       if (s.comps.button === "soft") { low("components:button:soft", p["accent-text"], mix(p.accent, p.bg, 16), 4.5, "the soft button's accent text on its tint is"); }
       if (s.comps.button === "outlined") { low("components:button:outlined", p["accent-text"], p.bg, 4.5, "the outlined button's accent text on the background is"); }
@@ -198,13 +208,14 @@ JS = r"""
     Object.keys(p).forEach(function (k) { v.setProperty("--m-" + k, p[k]); });
     v.setProperty("--c-tint", mix(p.accent, p.bg, 16));
     v.setProperty("--logo-0", p.text); v.setProperty("--logo-1", p.accent); v.setProperty("--logo-2", p.muted);
-    ["small", "body", "h3", "h2", "h1", "display"].forEach(function (k) { v.setProperty("--fs-" + k, s.sizes[k] + "px"); });
+    ["small", "body", "h3", "h2", "h1", "display", "display-xl"].forEach(function (k) { v.setProperty("--fs-" + k, s.sizes[k] + "px"); });
     v.setProperty("--lh-body", s.leading); v.setProperty("--lh-heading", 1.25); v.setProperty("--lh-display", 1.1);
     s.found.space.v.forEach(function (n, i) { v.setProperty("--s" + (i + 1), n + "px"); });
     ["sm", "md", "lg", "button"].forEach(function (k) { v.setProperty("--r-" + k, s.found.radius.v[k] + "px"); });
     v.setProperty("--sh-card", s.found.elevation.v.card); v.setProperty("--sh-overlay", s.found.elevation.v.overlay);
     var mo = s.found.motion.v; v.setProperty("--m-dist", mo.distance + "px"); v.setProperty("--m-ease", mo.easing); v.setProperty("--m-loop", Math.max(mo.duration * 4, 800) + "ms");
     var fo = s.found.focus.v; v.setProperty("--focus-w", fo.width + "px"); v.setProperty("--focus-o", fo.offset + "px"); v.setProperty("--focus-c", fo.role === "text" ? "var(--m-text)" : "var(--m-" + fo.role + ")");
+    v.setProperty("--focus-c-on-accent", fo["on-accent-role"] ? "var(--m-" + fo["on-accent-role"] + ")" : "var(--focus-c)");
     v.setProperty("--target", s.found.target.v + "px"); v.setProperty("--target-touch", s.found["target-touch"].v + "px");
     d.roleNames.forEach(function (r) { if (s.faces[r]) { v.setProperty("--f-" + r, stack(s.faces[r])); } });
     d.roleNames.forEach(function (r) { var w = weightsOf(r); v.setProperty("--weight-" + r, w.weight); v.setProperty("--weight-" + r + "-strong", w.strong); });
@@ -340,10 +351,14 @@ def current_value(tokens, fid):
     typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
     scale = typepage.scale_values(typ.get("scale"))
     motion = tokens.get("motion") or {}
+    focus = tokens.get("focus") if isinstance(tokens.get("focus"), dict) else {}
+    # candidate matching reads role/width/offset; an on-accent-role rides along in the page's settings and
+    # export, but a value that differs from a candidate only by it is that candidate, not a second "yours"
+    focus_cur = {k: focus.get(k) for k in ("role", "width", "offset")} if focus else None
     return {"base": scale["base"], "ratio": scale["ratio"], "leading": scale["leading"],
             "space": tokens.get("space"), "radius": tokens.get("radius"), "elevation": tokens.get("elevation"),
             "motion": {k: motion.get(k) for k in ("duration", "easing", "distance")} if motion else None,
-            "focus": tokens.get("focus"), "target": tokens.get("target"), "target-touch": tokens.get("target-touch"),
+            "focus": focus_cur, "target": tokens.get("target"), "target-touch": tokens.get("target-touch"),
             "breakpoints": tokens.get("breakpoints")}.get(fid)
 
 

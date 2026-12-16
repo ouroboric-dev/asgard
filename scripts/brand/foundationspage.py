@@ -43,6 +43,7 @@ CSS = """
 .sample .btn { background: var(--p-accent); color: var(--p-on-accent); border: 0; border-radius: var(--r-button); min-height: var(--target-touch); padding: 0 var(--s4); font: 600 var(--fs-small) system-ui, sans-serif; width: max-content; }
 .sample .ptr { display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); min-height: var(--target); border: 1px solid var(--p-border); border-radius: var(--r-sm); background: var(--p-surface); color: var(--p-text); font-size: var(--fs-small); vertical-align: middle; }
 .sample .btn.focused, .sample .field.focused { outline: var(--focus-w) solid var(--focus-c); outline-offset: var(--focus-o); }
+.sample .btn.focused { outline-color: var(--focus-c-on-accent, var(--focus-c)); }
 .sample .field { min-height: var(--target-touch); border: 1px solid var(--p-border); border-radius: var(--r-md); background: var(--p-bg); color: var(--p-muted); display: flex; align-items: center; padding: 0 var(--s3); font-size: var(--fs-small); }
 .sample .overlay { background: var(--p-surface); border-radius: var(--r-lg); padding: var(--s3) var(--s4); box-shadow: var(--sh-overlay); width: max-content; font-size: var(--fs-small); }
 .motion { display: grid; gap: 6px; }
@@ -90,8 +91,9 @@ JS = """
   function values() {
     var base = cand("base").v, r = cand("ratio").v, lead = cand("leading").v;
     function step(n) { return Math.round(base * Math.pow(r, n) * 10) / 10; }
-    var sizes = { small: Math.max(14, step(-1)), body: base, h3: step(1), h2: step(2), h1: step(3), display: step(4) };
+    var sizes = { small: Math.max(14, step(-1)), body: base, h3: step(1), h2: step(2), h1: step(3), display: step(4), "display-xl": step(5) };
     var mo = cand("motion").v, fo = cand("focus").v, bp = cand("breakpoints");
+    if (d.focusOnAccent && !fo["on-accent-role"]) { fo = Object.assign({}, fo, { "on-accent-role": d.focusOnAccent }); }
     return { sizes: sizes, leading: lead, space: cand("space").v, radius: cand("radius").v, elevation: cand("elevation").v,
              motion: { distance: mo.distance, duration: mo.duration, easing: mo.easing, reduced: "none" }, focus: fo,
              target: cand("target").v, touch: cand("target-touch").v, breakpoints: bp.v, cols: bp.cols, base: base, ratio: r };
@@ -103,7 +105,7 @@ JS = """
   }
   function render() {
     var v = values(), s = document.getElementById("stage").style;
-    ["small", "body", "h3", "h2", "h1", "display"].forEach(function (k) { s.setProperty("--fs-" + k, px(v.sizes[k])); });
+    ["small", "body", "h3", "h2", "h1", "display", "display-xl"].forEach(function (k) { s.setProperty("--fs-" + k, px(v.sizes[k])); });
     s.setProperty("--lh-body", v.leading); s.setProperty("--lh-heading", 1.25); s.setProperty("--lh-display", 1.1);
     v.space.forEach(function (n, i) { s.setProperty("--s" + (i + 1), px(n)); });
     ["sm", "md", "lg", "button"].forEach(function (k) { s.setProperty("--r-" + k, px(v.radius[k])); });
@@ -111,6 +113,7 @@ JS = """
     s.setProperty("--m-dist", px(v.motion.distance)); s.setProperty("--m-ease", v.motion.easing); s.setProperty("--m-loop", Math.max(v.motion.duration * 4, 800) + "ms");
     s.setProperty("--focus-w", px(v.focus.width)); s.setProperty("--focus-o", px(v.focus.offset));
     s.setProperty("--focus-c", v.focus.role === "text" ? "var(--p-text)" : "var(--p-" + v.focus.role + ")");
+    s.setProperty("--focus-c-on-accent", v.focus["on-accent-role"] ? "var(--p-" + v.focus["on-accent-role"] + ")" : "var(--focus-c)");
     s.setProperty("--target", px(v.target)); s.setProperty("--target-touch", px(v.touch));
     document.getElementById("motion-words").textContent = "An entrance moves " + v.motion.distance + " px over " + v.motion.duration + " ms, easing " + v.motion.easing + ". Where the device asks for reduced motion, nothing moves.";
     document.getElementById("curve-path").setAttribute("d", curve(v.motion.easing));
@@ -151,10 +154,12 @@ JS = """
     if (v.target < d.min.target) { add("target", v.target, "The pointer target is " + v.target + " px, under the minimum " + d.min.target + " px."); }
     if (v.touch < d.min.touch) { add("target-touch", v.touch, "The touch target is " + v.touch + " px, under the minimum " + d.min.touch + " px."); }
     ["light", "dark"].forEach(function (mode) {
-      var p = d.palette[mode], fg = v.focus.role === "text" ? p.text : p[v.focus.role];
+      var p = d.palette[mode];
       ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
+        var fr = fill === "accent" && v.focus["on-accent-role"] ? v.focus["on-accent-role"] : v.focus.role;
+        var fg = fr === "text" ? p.text : p[fr];
         var r = ratio(fg, p[fill]);
-        if (r < d.min.contrast) { add("focus:" + mode + ":" + fill, fg.toUpperCase() + "/" + p[fill].toUpperCase(), mode + ": the focus colour " + v.focus.role + " on " + fill + " is " + (Math.floor(r * 100) / 100).toFixed(2) + ":1, under the minimum " + d.min.contrast + ":1, so the focus ring is hard to see."); }
+        if (r < d.min.contrast) { add("focus:" + mode + ":" + fill, fg.toUpperCase() + "/" + p[fill].toUpperCase(), mode + ": the focus colour " + fr + " on " + fill + " is " + (Math.floor(r * 100) / 100).toFixed(2) + ":1, under the minimum " + d.min.contrast + ":1, so the focus ring is hard to see."); }
       });
     });
   }
@@ -264,7 +269,9 @@ def build(company, candidates):
               '<p class="small">Screen widths and where the layout changes:</p><div class="ruler" id="ruler"></div>'
               '<label class="small">Width <input type="range" id="width-slider" min="320" max="1600" value="820"></label><p class="small" id="width-words"></p>'
               '<div class="cells" id="cells"></div></div>')
+    focus_on_accent = (tokens.get("focus") or {}).get("on-accent-role") if isinstance(tokens.get("focus"), dict) else None
     data = {"foundations": spec["foundations"], "looks": looks, "devices": DEVICES, "palette": colours,
+            "focusOnAccent": focus_on_accent if focus_on_accent in brand.COLOURS else None,
             "min": {"body": brand.MIN_BODY, "leading": brand.MIN_LEADING, "focus": brand.MIN_FOCUS, "target": brand.MIN_TARGET,
                     "touch": brand.MIN_TOUCH_TARGET, "contrast": brand.MIN_FOCUS_CONTRAST}}
     body = (f'<div class="stage" id="stage" data-preview>{sample}<p class="progress" id="progress"></p>' + "".join(cards) +

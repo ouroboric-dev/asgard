@@ -165,8 +165,9 @@ def foundations_md(tokens, pal, out, resvg, work):
                                f"easing `{motion.get('easing')}`; where the device asks for reduced motion: "
                                f"{motion.get('reduced', 'none')}"))
     if focus:
+        on_accent = f"; on an accent fill, the {focus['on-accent-role']} colour" if focus.get("on-accent-role") else ""
         rows.append(("Focus", f"a {n(focus.get('width', 0))} px ring in the {focus.get('role')} colour, "
-                              f"{n(focus.get('offset', 0))} px from the element"))
+                              f"{n(focus.get('offset', 0))} px from the element{on_accent}"))
     if tokens.get("target") is not None:
         rows.append(("Pointer target", f"at least {n(tokens['target'])} px"))
     if tokens.get("target-touch") is not None:

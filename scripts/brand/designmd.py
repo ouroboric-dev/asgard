@@ -22,7 +22,7 @@ SCALE_FOR = {"wordmark": ("display", "display"), "display": ("display", "display
              "dropcap": ("display", "display"), "ornament": ("display", "display")}
 RADIUS = ("sm", "md", "lg", "button")
 ELEVATION = ("card", "overlay")
-SIZES = ("small", "body", "h2", "display")
+SIZES = ("small", "body", "h2", "display", "display-xl")
 LEADING = ("body", "heading", "display")
 
 

@@ -2033,6 +2033,7 @@ json.dump({"step": "type-depth", "choice": {}, "reason": "", "result": {"favouri
 json.dump({"step": "type", "choice": {}, "reason": "", "result": {"fonts": fonts, "kept": []}}, open(ch + "/type.json", "w"))
 t = json.load(open(tk)); t["type"]["fonts"]["signature"] = {"family": "Pen Face", "fallback": "cursive", "weights": [400]}
 t["type"]["scale"]["display-xl"] = {"size": "3.5rem", "leading": 1.05, "role": "display"}
+t["focus"]["on-accent-role"] = "on-accent"
 json.dump(t, open(tk, "w"), indent=2)
 PY
 play "$C"
@@ -2058,7 +2059,7 @@ check "it opens on the founder's saved choices: the palette is the saved one" \
 check "and the saved typefaces: the body is the one the founder chose" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.fonts.body.family === "Slant Face" && window.__choiceResult().tokens.type.fonts.wordmark.family === "Pen Face"'
 check "mono and the saved optional roles are exported, and a role of the brand's own passes through verbatim" \
-  fx browse "$PGP" '(() => { const t = window.__choiceResult().tokens; return t.type.fonts.mono.family === "Slant Face" && t.type.fonts.dropcap.family === "Slant Face" && t.type.fonts.ornament.family === "Pen Face" && t.type.fonts.signature.family === "Pen Face" && t.type.fonts.signature.fallback === "cursive" && !("files" in t.type.fonts.signature) && t.type.scale["display-xl"].size === "3.5rem" && t.type.scale["display-xl"].role === "display"; })()'
+  fx browse "$PGP" '(() => { const t = window.__choiceResult().tokens; return t.type.fonts.mono.family === "Slant Face" && t.type.fonts.dropcap.family === "Slant Face" && t.type.fonts.ornament.family === "Pen Face" && t.type.fonts.signature.family === "Pen Face" && t.type.fonts.signature.fallback === "cursive" && !("files" in t.type.fonts.signature) && t.type.scale["display-xl"].size === "3.5rem" && t.type.scale["display-xl"].role === "display" && t.focus["on-accent-role"] === "on-accent" && t.type.scale.sizes["display-xl"] > t.type.scale.sizes.display; })()'
 check "the export carries each role's regular and strong weights, both among those it ships" \
   fx browse "$PGP" 'Object.entries(window.__choiceResult().tokens.type.fonts).filter(([k]) => k !== "signature").map(([, f]) => f).every(f => Number.isInteger(f.weight) && Number.isInteger(f.strong) && f.weights.includes(f.weight) && f.weights.includes(f.strong))'
 check "the weights saved on the roles page are the playground's: a body strong of 600, not the default 700" \
