@@ -1853,8 +1853,8 @@ check "the page names it without a face" \
 C="$TP_C"; CH="$TP_CH"
 # A brand font the library cannot provide (type-brand-T003): the family the brand names but the listing does not hold
 # is shown on the taste card as a name-only specimen with a note, never dropped in silence, and it is no face: no
-# @font-face, no facts, and it does not count toward the "no faces to show" refusal. Each works in its own fresh copy;
-# $C and $CH go back to the typography company so the checks below run on it.
+# @font-face, no facts. Each works in its own fresh copy; $C and $CH go back to the typography company so the checks
+# below run on it.
 TP_C="$C"; TP_CH="$CH"
 use branddefer
 python3 - "$C/$ID_REL/tokens.json" <<'PY'
@@ -1944,7 +1944,7 @@ import json, sys
 p = sys.argv[1]
 d = json.load(open(p))
 d["type"]["fonts"]["display"]["family"] = "Fjalla One"
-d["type"]["fonts"]["body"]["family"] = "Plain Face"
+d["type"]["fonts"]["body"]["family"] = "Round Face"
 d["type"]["fonts"]["wordmark"]["family"] = "Heavy One"
 json.dump(d, open(p, "w"), indent=2)
 PY
@@ -1954,9 +1954,9 @@ check "the roles page builds with the brand's fonts in its tokens" tpcode 0
 check "each role offers the brand's current font, preselected" \
   fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "fjallaone" && r.fonts.display.family === "Fjalla One"; })()'
 check "and it is offered first, for every role the tokens name one" \
-  fx page "$R5" '[f["id"] for f in d["roleFaces"]["display"]][0] == "fjallaone" and [f["id"] for f in d["roleFaces"]["body"]][0] == "plain" and [f["id"] for f in d["roleFaces"]["wordmark"]][0] == "heavyone"'
-check "the body role starts on the brand's font too" \
-  fx browse "$R5" 'window.__choiceResult().fonts.body.family === "Plain Face"'
+  fx page "$R5" '[f["id"] for f in d["roleFaces"]["display"]][0] == "fjallaone" and [f["id"] for f in d["roleFaces"]["body"]][0] == "round" and [f["id"] for f in d["roleFaces"]["wordmark"]][0] == "heavyone"'
+check "the body role starts on the brand's font too — a face the pool would not offer first on its own, so the check proves the brand font leads" \
+  fx browse "$R5" 'window.__choiceResult().fonts.body.family === "Round Face"'
 check "a role whose brand font the library cannot offer shows it by name only, with the note and no invented facts" \
   fx page "$R5" 'any(f["id"] == "heavyone" and f["family"] == "Heavy One" and f["files"] == [] and f["weights"] == [] and f["licence"] == "unknown" and f["source"] is None and "too heavy for a face" in f["note"] for f in d["faces"]) and "too heavy for a face" in html'
 check "and its record in the result has no facts invented for it" \
