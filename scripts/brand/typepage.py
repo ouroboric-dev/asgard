@@ -7,6 +7,7 @@ saved in the company's docs/7-branding/identity/choices/:
 
 - taste: one card for each style direction (geometric sans, old-style serif, a formal script, ...), with the two faces
   that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
+  The brand's own fonts, when the brand names any in its tokens.json, are always there first, marked as the brand's current fonts.
 - depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
 - roles: a card for each role (wordmark, display, heading, body, interface, mono, and the optional dropcap and
   ornament), offering the founder's favourites that suit it.
@@ -267,6 +268,28 @@ def pick_stage(company, wanted):
     return "depth" if saved("type-taste") else "taste"
 
 
+def brand_fonts(company):
+    """The families the brand names for its own type roles, in ROLES order, each once. A role the tokens do not name,
+    a null family and a family that is not text are skipped; a company without readable tokens has no brand fonts."""
+    path = os.path.join(company, "docs", "7-branding", "identity", "tokens.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            tokens = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    typ = tokens.get("type") if isinstance(tokens, dict) else None
+    fonts = typ.get("fonts") if isinstance(typ, dict) else None
+    if not isinstance(fonts, dict):
+        return []
+    out = []
+    for r in ROLES:
+        entry = fonts.get(r)
+        fam = entry.get("family") if isinstance(entry, dict) else None
+        if isinstance(fam, str) and fam.strip() and fam not in out:
+            out.append(fam)
+    return out
+
+
 def gather(brand, ids, by_id, ref, base, root, languages, keep, work):
     """Facts read from the files of the faces, and the @font-face rules that embed them."""
     rows, embeds = [], []
@@ -336,10 +359,18 @@ def build(company, candidates, wanted):
                 f'<p class="ab" style="{fam}">{e(sample["about"])}</p></div>')
 
     cards, data, ids = [], {"mode": stage, "fallback": FALLBACK}, []
+    brand_ids = []
     extra_body = ""
     if stage == "taste":
         shown = [d for d in directions if start[d["id"]]]
         ids = [i for d in shown for i in start[d["id"]]]
+        for fam in brand_fonts(company):
+            for f in pool["faces"]:
+                if f["family"] == fam and f["id"] not in brand_ids:
+                    brand_ids.append(f["id"])
+                    break
+        if brand_ids:
+            ids = list(dict.fromkeys(brand_ids + ids))
     elif stage == "depth":
         if not taste:
             raise Refused("the depth page needs the taste saved first: build and save the taste page (brand.sh type-page DIR CANDIDATES), "
@@ -366,6 +397,10 @@ def build(company, candidates, wanted):
     row = {r["id"]: r for r in rows}
     if stage == "taste":
         data["directions"] = [{"id": d["id"], "start": start[d["id"]]} for d in shown]
+        if brand_ids:
+            cards.append(f'<section class="card" data-card="brand" hidden><h2>The brand\'s own fonts</h2>'
+                         f'<p>These are the fonts the brand uses today, shown beside the styles to choose from.</p>'
+                         f'<div class="specimens">{"".join(specimen(row[i], " (the brand\'s current font)") for i in brand_ids)}</div></section>')
         for d in shown:
             faces = [row[i] for i in start[d["id"]]]
             cur = choice.get("like-" + d["id"], "neither")

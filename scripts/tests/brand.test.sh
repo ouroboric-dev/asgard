@@ -1633,6 +1633,32 @@ check "what the founder likes is gathered as the founder chooses" \
 check "and shown in a strip that is always on the page" \
   fx browse "$TASTE" '(() => { document.querySelector("input[name=like-pen][value=ink]").click(); return document.getElementById("favs").textContent.includes("Ink Face"); })()'
 check "nothing liked gives an empty result" fx browse "$TASTE" 'window.__choiceResult().likes.length === 0'
+# The brand's own fonts on the taste page (type-brand-T001): every family the brand names in its tokens.json is shown
+# there, marked as the brand's current font; a company with no fonts of its own is unchanged. Each works in its own
+# fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandfonts
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["wordmark"]["family"] = "Soft Face"
+d["type"]["fonts"]["display"]["family"] = "Plain Face"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TBF="$C/$ID_REL/choices/type-taste.html"
+check "with the brand's fonts in its tokens the taste page builds" tpcode 0
+check "the brand's own fonts are always on the taste page, marked" \
+  fx page "$TBF" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 2 and html.index('data-card=\"brand\"') < html.index('data-card=\"like-')"
+check "a deeper pool font the brand uses appears too" \
+  fx page "$TBF" "\"soft\" in [f[\"id\"] for f in d[\"faces\"]]"
+check "and the taste page still passes the page check" check_page "$TBF"
+use brandnone
+typage "$C" "$T/type-cands.json"
+check "a company with no fonts of its own is unchanged" \
+  fx page "$C/$ID_REL/choices/type-taste.html" "\"The brand's own fonts\" not in html and sorted(f[\"id\"] for f in d[\"faces\"]) == [\"bold\", \"ink\", \"pen\", \"plain\", \"round\", \"slant\"]"
+C="$TP_C"; CH="$TP_CH"
 typage "$C" "$T/type-cands.json" --stage depth
 check "the depth page needs the taste saved first" tpcode 2
 check "and says what to do" says "$C.tp.out" "taste"
