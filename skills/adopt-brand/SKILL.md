@@ -58,7 +58,7 @@ Name these sets explicitly whenever a row is missing or extra:
   A `COLOURS` role missing from `light.*` or `dark.*` becomes a question row;
   never invent a colour for it.
 - Flat type sizes `SIZES` (template `brand.py` lines 396-397): `small`, `body`,
-  `h3`, `h2`, `h1`, `display`.
+  `h3`, `h2`, `h1`, `display`, `display-xl`.
 - Flat leadings `LEADINGS` (template `brand.py` lines 396-397): `body`,
   `heading`, `display`.
 
@@ -83,10 +83,17 @@ One row per decision:
 | --- | --- | --- | --- | --- |
 | e.g. `light.bg` | `tokens.json` `light.bg` | the exact value in the file | verbatim | `verbatim` |
 
-Status is one of `verbatim`, `derived`, or `question`. Every decision gets a
-row, including the ones that become questions — a question row still shows
-its source path and source value verbatim, with the proposed value `null`
-where no value can be derived.
+Status is one of `verbatim`, `derived`, `structural`, or `question`. Every
+decision gets a row, including the ones that become questions — a question row
+still shows its source path and source value verbatim, with the proposed
+value `null` where no value can be derived, or the candidate proposal where
+one exists (see Derivation rules). `structural` is a template-required key
+with no source value, filled with its neutral template default: the proposed
+value is that default, the derivation rule names the template and any
+evidence (for `languages`, the language of the brand's own docs), and it is
+never presented to the founder as a design question. `accepted` is always
+structural `[]` — an absent list means no exceptions, and none are ever
+written in the founder's name by this skill.
 
 ### Derivation rules
 
@@ -102,14 +109,58 @@ where no value can be derived.
   - `sizes[step]` = px(size), only for steps in `SIZES` (source:
     `type.scale.<step>.size`); a source step outside `SIZES` is preserved
     verbatim beside the flat scale, in the staging tokens and through apply.
+    Propose, do not null, where a name-matched source exists: `sizes.small`
+    has no source step named `small`, so propose px(`ui`) where a `ui` step
+    exists, status `question` — the founder confirms or changes it on the
+    foundations page; it is never adopted silently. A flat key with no
+    analogue at all (no source `h1` step, whatever the prose calls its
+    titles) stays `null`, status `question`.
   - `lineHeight.body` = `scale.body.leading` (source:
     `type.scale.body.leading`).
+  - `lineHeight.display` = `scale.display.leading` (source:
+    `type.scale.display.leading`), status `derived`: the name-matched step
+    feeds it; a larger sibling step (`display-xl`) does not compete.
+  - `lineHeight.heading` has no flat source key: propose
+    `scale.h2.leading` where an `h2` step exists, status `question` — the
+    flat heading leading is the h2 leading in Asgard's recipes, and the
+    founder confirms it on the foundations page.
 - Same-named foundation keys (`space`, `radius`, `elevation`, `motion`,
-  `focus`, `target`, `target-touch`, `breakpoints`) and palette values are
+  `focus` — including the optional `focus.on-accent-role` where the source
+  sets one — `target`, `target-touch`, `breakpoints`) and palette values are
   `verbatim`.
+- Template-required keys with no source value (`accepted`, `languages`,
+  `type.scale.minimum`, and any `components` choice the source does not
+  name) are `structural`: propose the template tokens' own neutral default,
+  naming it in the derivation rule. They appear in staging so the checks can
+  run; the founder reselects what has a page (components, scale) there.
 - Ambiguity is always a question, not a default: icon-name mismatches the
   source set's `names` map does not settle, `em` sizes, and extra keys with
   no Asgard field all become question rows.
+
+### Verify the mapping against the pages
+
+A mapping row is not finished when its value is proposed; it is finished when
+you have checked that the flow can actually carry it:
+
+- **Candidates:** check each proposed foundation value against
+  `scripts/brand/foundations.json` and note the exact candidate it matches
+  (`space` comfortable, `radius` sharp…). A value no candidate matches (a
+  focus of role `text` at width 3, where the candidates are text/2,
+  accent/2 and accent/3) keeps its `verbatim`/`derived` status but gains an
+  explicit note: no exact candidate — the page offers the nearest only, and
+  the founder decides between the nearest and keeping the failure with a
+  reason on the page. Never relabel such a value to the nearest candidate
+  yourself.
+- **Icons:** check held stems against the template check's role-named files
+  as well as the `minimum` list, using the source set's `names` map from
+  `icon-sets.json` to settle renames before calling a stem missing.
+- **CSS contract:** locate the brand's own generated CSS (`tokens.css` or
+  its source) and list every variable whose name the Asgard-generated CSS
+  would change or drop (a brand's `--accent` becomes `--color-accent`;
+  global `--weight-strong` and per-role `-minor` weights have no generated
+  equivalent; em sizes become px). These lines are the keep/revert cost of
+  the adopted format: report them with the mapping, grouped, before staging
+  any defaults.
 
 ## Guardrails
 

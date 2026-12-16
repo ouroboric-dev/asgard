@@ -404,7 +404,7 @@ def fonts(as_json=False):
 
 
 MIN_BODY, MIN_LEADING, MIN_FOCUS, MIN_FOCUS_CONTRAST, MIN_TARGET, MIN_TOUCH_TARGET = 16, 1.5, 2, 3.0, 24, 44
-SIZES = ("small", "body", "h3", "h2", "h1", "display")
+SIZES = ("small", "body", "h3", "h2", "h1", "display", "display-xl")
 LEADINGS = ("body", "heading", "display")
 RADII = ("sm", "md", "lg", "button")
 ELEVATIONS = ("card", "overlay")
@@ -454,6 +454,8 @@ def missing_foundations(tokens):
         need("focus.role", focus.get("role") in COLOURS)
         need("focus.width", is_number(focus.get("width")))
         need("focus.offset", is_number(focus.get("offset")))
+        if "on-accent-role" in focus:  # optional: the ring colour on accent fills, where the brand sets one
+            need("focus.on-accent-role", focus.get("on-accent-role") in COLOURS)
     need("target", is_number(tokens.get("target")))
     need("target-touch", is_number(tokens.get("target-touch")))
     need("breakpoints", numbers(tokens.get("breakpoints")))
@@ -490,18 +492,21 @@ def foundations():
     minimum("target-touch", tokens.get("target-touch"), MIN_TOUCH_TARGET,
             f"the touch target is {tokens.get('target-touch', 0):g} px, under the minimum {MIN_TOUCH_TARGET} px")
     role = focus.get("role")
+    on_accent = focus.get("on-accent-role") if focus.get("on-accent-role") in COLOURS else role
     if role in COLOURS:
         for mode in ("light", "dark"):
             palette = tokens.get(mode) or {}
-            fg = palette.get(role)
             for fill in ("bg", "surface", "accent", "on-accent", "ok", "warn", "crit"):
-                other = palette.get(fill)
+                # on an accent fill the ring takes the on-accent-role colour where the brand sets one;
+                # everywhere else it takes the focus role's colour
+                fg_role = on_accent if fill == "accent" else role
+                fg, other = palette.get(fg_role), palette.get(fill)
                 if not all(isinstance(v, str) and HEX.match(v) for v in (fg, other)):
                     continue
                 r = ratio(fg, other)
                 if r < MIN_FOCUS_CONTRAST:
                     judge(tokens, f"focus:{mode}:{fill}", f"{fg.upper()}/{other.upper()}",
-                          f"{mode}: the focus colour {role} on {fill} is {shown(r)}, under the minimum "
+                          f"{mode}: the focus colour {fg_role} on {fill} is {shown(r)}, under the minimum "
                           f"{MIN_FOCUS_CONTRAST:g}:1", findings, report)
     for line in report:
         print(line)
@@ -805,6 +810,8 @@ def foundation_declarations(tokens):
     focus = tokens.get("focus") or {}
     if focus.get("role") in COLOURS:
         add("focus-color", f"var(--color-{focus['role']})")
+    if focus.get("on-accent-role") in COLOURS:
+        add("focus-color-on-accent", f"var(--color-{focus['on-accent-role']})")
     add("focus-width", px(focus.get("width")))
     add("focus-offset", px(focus.get("offset")))
     add("target", px(tokens.get("target")))

@@ -467,6 +467,14 @@ check "and says so" says "$T/out" "tokens.json: the pointer target is 20 px, und
 fresh; tweak "t['target-touch'] = 36"; brand foundations
 check "a touch target under 44 px fails" code 1
 check "and says so" says "$T/out" "tokens.json: the touch target is 36 px, under the minimum 44 px"
+fresh; tweak "t['focus']['on-accent-role'] = 'nosuch'"; brand foundations
+check "a focus on-accent-role that is no palette colour fails" code 1
+check "and names it" says "$T/out" "tokens.json: focus.on-accent-role is missing"
+fresh; palette "${GOOD[@]}" light.ok=null light.warn=null light.crit=null dark.ok=null dark.warn=null dark.crit=null
+tweak "t['focus']['role'] = 'accent'; t['focus']['on-accent-role'] = 'on-accent'"; brand foundations
+check "the on-accent focus colour carries the ring on accent fills, where the role colour itself would vanish" code 0
+brand tokens --write
+check "and its variable is generated" says "$CSS" "--focus-color-on-accent: var(--color-on-accent);"
 palette "${GOOD[@]}"; brand foundations
 check "a focus colour that passes bg and surface still fails on the accent fill (B-464)" code 1
 check "and names the failing pair" says "$T/out" "tokens.json: light: the focus colour accent on accent is 1.00:1, under the minimum 3:1"
