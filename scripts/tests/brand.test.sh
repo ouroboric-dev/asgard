@@ -1700,6 +1700,8 @@ use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"
 check "and says so" says "$C.cp.out" "reopens on the saved choice"
+printf '{"step": "type", "choice": {"type-body": "slant", "type-ui": "slant", "type-mono": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
+check "the roles page with a multi-weight face for interface and mono passes the page check" check_page "$CH/type.html"
 
 # The pin script (design system tasks DS-T15): the curated list is made from a source list by fetching and hashing the files.
 python3 - "$T/pin-source.json" "$T/pin-listing.json" "$TLIB" <<'PY'
