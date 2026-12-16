@@ -274,8 +274,9 @@ def pick_stage(company, wanted):
 
 
 def role_families(company):
-    """The family each role's tokens.json names, in ROLES order: {role: family}. A role the tokens do not name, a null
-    family and a family that is not text are skipped; a company without readable tokens has none."""
+    """The family each role's tokens.json names, in ROLES order: {role: family}, each stripped of surrounding
+    whitespace. A role the tokens do not name, a null family and a family that is not text are skipped; a company
+    without readable tokens has none."""
     path = os.path.join(company, "docs", "7-branding", "identity", "tokens.json")
     try:
         with open(path, encoding="utf-8") as fh:
@@ -291,7 +292,7 @@ def role_families(company):
         entry = fonts.get(r)
         fam = entry.get("family") if isinstance(entry, dict) else None
         if isinstance(fam, str) and fam.strip():
-            out[r] = fam
+            out[r] = fam.strip()
     return out
 
 
@@ -343,19 +344,24 @@ def listing_from_api(ref):
 _LISTINGS = {}  # the API listing, fetched once per build and ref
 
 
-def resolve(family, by_id, ref, base):
+def resolve(family, by_id, ref, base, pool_dirs=None):
     """A brand family the curated pool does not hold, as (candidate, None) with its files as the library lists them and no
     pinned hashes, or (None, reason) after a NOTE line when the library cannot offer it. The reason says why, and the
     taste page shows such a family by name only, with NAME_ONLY_NOTE — unless the reason is LEFT_OUT, which are left out
     of the page. The listing is ASGARD_FONTS_LISTING when it is set, else the library's API at the pool's ref; a local
     library without a listing never calls the API, so an offline build stays offline. A folder of more than four font
-    files is not a face either, and the variable files of a family are the ones the face is built from."""
+    files is not a face either, and the variable files of a family are the ones the face is built from. pool_dirs maps
+    the pool faces' library folders to their ids, so a family whose folder is a pool face's folder is left out too."""
     folder = folder_of(family)
     if not folder:
         note(f"{family}: its name gives no library folder; the family is left out of the page")
         return None, LEFT_OUT
     if folder in by_id:
         note(f"{family}: its library folder {folder} is already a face on the page; the family is left out")
+        return None, LEFT_OUT
+    if pool_dirs and folder in pool_dirs:
+        note(f"{family}: its library folder {folder} is the folder of {pool_dirs[folder]}, a face already on the page; "
+             "the family is left out")
         return None, LEFT_OUT
     path = os.environ.get("ASGARD_FONTS_LISTING")
     if path:
@@ -432,6 +438,7 @@ def build(company, candidates, wanted):
     ref = pool.get("ref", "")
     directions = [d for d in pool["directions"] if not spec.get("directions") or d["id"] in spec["directions"]]
     by_id = {f["id"]: f for f in pool["faces"]}
+    pool_dirs = {f["dir"]: f["id"] for f in pool["faces"] if isinstance(f.get("dir"), str)}
     languages = [str(x) for x in spec.get("languages") or []] or ["en"]
     sample = {"name": "Your company name", "tagline": "What you do, in a line",
               "about": "A short paragraph about the company, in the words its clients read.", **(spec.get("sample") or {})}
@@ -466,12 +473,12 @@ def build(company, candidates, wanted):
         shown = [d for d in directions if start[d["id"]]]
         ids = [i for d in shown for i in start[d["id"]]]
         for fam in brand_fonts(company):
-            hit = next((f["id"] for f in pool["faces"] if f["family"] == fam), None)
+            hit = next((f["id"] for f in pool["faces"] if f["family"].lower() == fam.strip().lower()), None)
             if hit:
                 if hit not in brand_ids:
                     brand_ids.append(hit)
                 continue
-            cand, why = resolve(fam, by_id, ref, base)  # a family the pool does not hold: its library folder, if the library has one
+            cand, why = resolve(fam, by_id, ref, base, pool_dirs)  # a family the pool does not hold: its library folder, if the library has one
             if cand:
                 by_id[cand["id"]] = cand
                 brand_ids.append(cand["id"])
@@ -494,7 +501,7 @@ def build(company, candidates, wanted):
         for fam in brand_fonts(company):
             if fam in pool_fams or folder_of(fam) not in likes:
                 continue
-            cand, _ = resolve(fam, by_id, ref, base)  # a liked family the library offers: its face joins the map
+            cand, _ = resolve(fam, by_id, ref, base, pool_dirs)  # a liked family the library offers: its face joins the map
             if cand and cand["id"] not in by_id:
                 by_id[cand["id"]] = cand
         ids = list(dict.fromkeys([i for i in likes if i in by_id] + [i for d in shown for i in deeper[d["id"]]]))
@@ -512,12 +519,12 @@ def build(company, candidates, wanted):
             if fam in seen:
                 brand_of[r] = seen[fam]
                 continue
-            hit = next((f["id"] for f in pool["faces"] if f["family"] == fam), None)
+            hit = next((f["id"] for f in pool["faces"] if f["family"].lower() == fam.strip().lower()), None)
             if hit:
                 seen[fam] = hit
                 brand_of[r] = hit
                 continue
-            cand, why = resolve(fam, by_id, ref, base)
+            cand, why = resolve(fam, by_id, ref, base, pool_dirs)
             if cand and cand["id"] not in taken:
                 by_id[cand["id"]] = cand
                 seen[fam] = cand["id"]

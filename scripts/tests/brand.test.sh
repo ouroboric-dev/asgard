@@ -1659,6 +1659,43 @@ typage "$C" "$T/type-cands.json"
 check "a company with no fonts of its own is unchanged" \
   fx page "$C/$ID_REL/choices/type-taste.html" "\"The brand's own fonts\" not in html and sorted(f[\"id\"] for f in d[\"faces\"]) == [\"bold\", \"ink\", \"pen\", \"plain\", \"round\", \"slant\"]"
 C="$TP_C"; CH="$TP_CH"
+# Round-1 fixes (spec-1, quality-3): a brand family that differs from a pool family only in case or spacing still
+# matches the pool face, and a brand family whose library folder is a pool face's folder is left out, not fetched and
+# shown a second time. Each works in its own fresh copy; $C and $CH go back to the typography company.
+TP_C="$C"; TP_CH="$CH"
+use brandcase
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "  PLAIN FACE  "
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TCF="$C/$ID_REL/choices/type-taste.html"
+check "a brand family that differs from a pool family only in case and spacing matches the pool face" tpcode 0
+check "and is shown as the brand's current font, not fetched and shown a second time under its folder" \
+  fx page "$TCF" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 1 and \"plain\" in [f[\"id\"] for f in d[\"faces\"]] and not any(f[\"id\"] == \"plainface\" for f in d[\"faces\"])"
+check "and no NOTE is said about it" lacks_text "$C.tp.out" "PLAIN FACE"
+check "and the taste page still passes the page check" check_page "$TCF"
+typage "$C" "$T/type-cands.json" --stage roles
+check "the roles page matches it too, and offers the pool face to its role first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["display"]][0] == "plain" and not any(f["id"] == "plainface" for f in d["faces"])'
+use brandcollision
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Plainface"
+json.dump(d, open(p, "w"), indent=2)
+PY
+typage "$C" "$T/type-cands.json"
+TCO="$C/$ID_REL/choices/type-taste.html"
+check "a brand family whose library folder is a pool face's folder is left out, not fetched and shown under a second id" \
+  fx page "$TCO" '"Plainface" not in html and not any(f["id"] == "plainface" for f in d["faces"])'
+check "and the note says the folder is already a face on the page, naming the face it belongs to" \
+  says "$C.tp.out" "is the folder of plain"
+C="$TP_C"; CH="$TP_CH"
 typage "$C" "$T/type-cands.json" --stage depth
 check "the depth page needs the taste saved first" tpcode 2
 check "and says what to do" says "$C.tp.out" "taste"
