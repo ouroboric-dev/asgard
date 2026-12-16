@@ -480,6 +480,17 @@ def build(company, candidates, wanted):
             raise Refused("the depth page needs the taste saved first: build and save the taste page (brand.sh type-page DIR CANDIDATES), "
                           "then run this again")
         shown = [d for d in directions if d["id"] in liked_dirs]
+        # A brand font liked on taste carries into depth: the brand's families are resolved again here, from the
+        # same listing the taste page used, so a liked brand face joins the map and shows with facts read from its
+        # files, like any liked face. A family the library cannot offer was never loadable, so it carries nothing
+        # and no facts are invented for it.
+        pool_fams = {f["family"] for f in pool["faces"]}
+        for fam in brand_fonts(company):
+            if fam in pool_fams or folder_of(fam) not in likes:
+                continue
+            cand, _ = resolve(fam, by_id, ref, base)  # a liked family the library offers: its face joins the map
+            if cand and cand["id"] not in by_id:
+                by_id[cand["id"]] = cand
         ids = list(dict.fromkeys([i for i in likes if i in by_id] + [i for d in shown for i in deeper[d["id"]]]))
     else:
         favourites = (depth.get("result") or {}).get("favourites") or likes

@@ -1810,6 +1810,37 @@ check "with no listing set it is shown name-only too, and the page still builds"
 check "and the page still names it with the note" \
   fx page "$TNF" '"Nope Sans" in html and "not available in the library" in html'
 C="$TP_C"; CH="$TP_CH"
+# A brand font liked on taste carries into depth (type-brand-T004): the depth stage resolves the brand's families
+# again, as the taste stage did, so a liked brand font — the brand's own pool face or one fetched from the library —
+# shows on the depth page with facts read from its files, like any liked face. A family the library cannot offer was
+# never loadable, so it carries nothing and no facts are invented for it. It works in its own fresh copy; $C and $CH
+# go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandcarry
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+fonts = d.setdefault("type", {}).setdefault("fonts", {})
+if isinstance(fonts.get("display"), dict):
+    fonts["display"]["family"] = "Fjalla One"
+else:
+    fonts["display"] = {"family": "Fjalla One"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+printf '{"step": "type-taste", "choice": {"like-clean": "plain"}, "reason": "Calm and warm", "result": {"likes": ["plain", "fjallaone"], "directions": ["clean"]}}' >"$C/$ID_REL/choices/type-taste.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+BCD="$C/$ID_REL/choices/type-depth.html"
+check "with the taste saved, the depth page builds" tpcode 0
+check "a brand font liked on taste carries into depth" \
+  fx page "$BCD" '"fjallaone" in [f["id"] for f in d["faces"]]'
+check "with facts read from its fetched files, like any face" \
+  fx page "$BCD" 'any(f["id"] == "fjallaone" and f["family"] == "Fjalla One" and f["weights"] == [{"min": 400, "max": 400}] and f["italic"] is False for f in d["faces"])'
+check "and it counts among the founder's liked faces" \
+  fx page "$BCD" '"fjallaone" in d["likes"] and "Fjalla One" in html'
+check "the depth page passes the page check" check_page "$BCD"
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"
