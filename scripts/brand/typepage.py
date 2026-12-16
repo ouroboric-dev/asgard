@@ -503,6 +503,10 @@ def build(company, candidates, wanted):
         ids = [i for d in shown for i in start[d["id"]]]
         for fam in brand_fonts(company):
             hit = next((f["id"] for f in pool["faces"] if f["family"].lower() == fam.strip().lower()), None)
+            if not hit:
+                # A family whose letters spell a pool face's library folder is that face: shown as it, marked as the
+                # brand's — never left out of the page, never fetched a second time under its folder.
+                hit = pool_dirs.get(folder_of(fam))
             if hit:
                 if hit not in brand_ids:
                     brand_ids.append(hit)
@@ -549,6 +553,10 @@ def build(company, candidates, wanted):
                 brand_of[r] = seen[fam]
                 continue
             hit = next((f["id"] for f in pool["faces"] if f["family"].lower() == fam.strip().lower()), None)
+            if not hit:
+                # A family whose letters spell a pool face's library folder is that face: offered as it, marked as the
+                # brand's — never left out, never fetched a second time under its folder.
+                hit = pool_dirs.get(folder_of(fam))
             if hit:
                 seen[fam] = hit
                 brand_of[r] = hit

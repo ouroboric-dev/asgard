@@ -1660,8 +1660,9 @@ check "a company with no fonts of its own is unchanged" \
   fx page "$C/$ID_REL/choices/type-taste.html" "\"The brand's own fonts\" not in html and sorted(f[\"id\"] for f in d[\"faces\"]) == [\"bold\", \"ink\", \"pen\", \"plain\", \"round\", \"slant\"]"
 C="$TP_C"; CH="$TP_CH"
 # Round-1 fixes (spec-1, quality-3): a brand family that differs from a pool family only in case or spacing still
-# matches the pool face, and a brand family whose library folder is a pool face's folder is left out, not fetched and
-# shown a second time. Each works in its own fresh copy; $C and $CH go back to the typography company.
+# matches the pool face. Round-2 (spec-6): a brand family whose library folder is a pool face's folder is shown as that
+# pool face, marked as the brand's current font — never left out, never fetched and shown under a second id. Each works
+# in its own fresh copy; $C and $CH go back to the typography company.
 TP_C="$C"; TP_CH="$CH"
 use brandcase
 python3 - "$C/$ID_REL/tokens.json" <<'PY'
@@ -1691,10 +1692,12 @@ json.dump(d, open(p, "w"), indent=2)
 PY
 typage "$C" "$T/type-cands.json"
 TCO="$C/$ID_REL/choices/type-taste.html"
-check "a brand family whose library folder is a pool face's folder is left out, not fetched and shown under a second id" \
-  fx page "$TCO" '"Plainface" not in html and not any(f["id"] == "plainface" for f in d["faces"])'
-check "and the note says the folder is already a face on the page, naming the face it belongs to" \
-  says "$C.tp.out" "is the folder of plain"
+check "a brand family whose library folder is a pool face's folder is shown as that pool face, marked as the brand's current font, and never fetched under a second id" \
+  fx page "$TCO" "\"The brand's own fonts\" in html and html.count(\"the brand's current font\") == 1 and \"plain\" in [f[\"id\"] for f in d[\"faces\"]] and \"Plainface\" not in html and not any(f[\"id\"] == \"plainface\" for f in d[\"faces\"])"
+check "and no note is said about it, the pool face standing in for the family" lacks_text "$C.tp.out" "Plainface"
+typage "$C" "$T/type-cands.json" --stage roles
+check "and the roles page offers the pool face to its role first" \
+  fx page "$C/$ID_REL/choices/type.html" '[f["id"] for f in d["roleFaces"]["display"]][0] == "plain" and not any(f["id"] == "plainface" for f in d["faces"])'
 C="$TP_C"; CH="$TP_CH"
 typage "$C" "$T/type-cands.json" --stage depth
 check "the depth page needs the taste saved first" tpcode 2
