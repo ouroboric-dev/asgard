@@ -1759,6 +1759,16 @@ PY
 ASGARD_FACES="$T/faces-bad.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$T/typedl2" "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
 check "a face whose file does not match its pinned hash is refused" tpcode 2
 check "and named" says "$C.tp.out" "Plain Face"
+# Round-1 fix (quality-5): a curated pool face whose file has no pinned hash is refused by name, not built unverified:
+# gather()'s pin filter must not turn a missing pin — a hand-edited faces.json — into a silent unverified fetch.
+python3 - "$T/faces.json" "$T/faces-nopin.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); del d["faces"][0]["files"][0]["sha256"]; json.dump(d, open(sys.argv[2], "w"))
+PY
+ASGARD_FACES="$T/faces-nopin.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a curated face whose file has no pinned hash is refused" tpcode 2
+check "and the face is named in the refusal" says "$C.tp.out" "Plain Face"
 # The brand's fonts the curated pool does not hold (type-brand-T002): a family the brand names in its tokens.json but
 # the pool has not reviewed is fetched from the library through a listing (ASGARD_FONTS_LISTING) and shown on the taste
 # page with facts read from its files; a family the library cannot offer is shown by name only with a note, and said so.
