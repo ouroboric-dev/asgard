@@ -1941,6 +1941,26 @@ check "a saved choice still overrides it" \
   fx browse "$R5" '(() => { const d = JSON.parse(document.getElementById("data").textContent); const el = document.querySelector("input[name=type-display]:checked"); const r = window.__choiceResult(); return d.roleFaces.display.map(f => f.id).includes("fjallaone") && el && el.value === "slant" && r.fonts.display.family === "Slant Face"; })()'
 check "and the page still passes the page check" check_page "$R5"
 C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-2): a face the founder liked on taste that is not a pool face — one the library fetched for a
+# brand family — is not dropped from the roles page: the favourites filter runs after the brand loop has resolved the
+# brand's families, so a liked fetched face joins the offering of every role it suits. It works in its own fresh
+# copy; $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use brandfav
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+mkdir -p "$C/$ID_REL/choices"
+printf '{"step": "type-taste", "choice": {"like-clean": "plain"}, "reason": "Calm", "result": {"likes": ["plain", "fjallaone"], "directions": ["clean"]}}' >"$C/$ID_REL/choices/type-taste.json"
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --stage roles
+check "a face the founder liked on taste, fetched from the library for a brand family, is offered on the roles page" tpcode 0
+check "and it joins the body role's offering, not only the role the tokens name a family for" \
+  fx page "$C/$ID_REL/choices/type.html" '"fjallaone" in [f["id"] for f in d["roleFaces"]["body"]]'
+C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
 check "a saved final choice is restored on the roles page" check_page "$CH/type.html"

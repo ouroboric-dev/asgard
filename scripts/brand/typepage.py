@@ -513,7 +513,6 @@ def build(company, candidates, wanted):
         ids = list(dict.fromkeys([i for i in likes if i in by_id] + [i for d in shown for i in deeper[d["id"]]]))
     else:
         favourites = (depth.get("result") or {}).get("favourites") or likes
-        favourites = [i for i in dict.fromkeys(favourites) if i in by_id]
         allstart = [f["id"] for f in pool["faces"] if f.get("tier") == "start"]
         # The roles page offers the brand's current fonts (type-brand-T005): every role whose tokens.json names a family
         # offers that face first, and starts on it, unless a saved choice names the role. The family resolves as the
@@ -543,9 +542,15 @@ def build(company, candidates, wanted):
                 brand_of[r] = folder_of(fam)
                 deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": NAME_ONLY_NOTE,
                                  "glyphs": {}, "weights": [], "files": [], "licence": "unknown", "source": None})
+        # The filter runs after the brand loop, not before: a face the founder liked on taste that is not a pool face
+        # — one the loop fetched from the library for a brand family — is not dropped for being unknown to the pool
+        # when the loop resolved it, and joins the offering of every role it suits.
+        favourites = [i for i in dict.fromkeys(favourites) if i in by_id]
         offered, fallback = {}, {}
         for r in ROLES:
-            mine = [i for i in favourites if r in by_id[i].get("suits", [])]
+            # A face the library fetched for a brand family carries no curated suits, and suits every role as gather()
+            # already defaults it; a pool face keeps its own suits.
+            mine = [i for i in favourites if r in by_id[i].get("suits", list(ROLES))]
             head = brand_of.get(r)
             if head and head not in mine:
                 mine.insert(0, head)
