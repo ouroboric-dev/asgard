@@ -268,6 +268,17 @@ def curated():
             if "sha256" not in file:
                 raise Refused(f"the curated pool is not fully pinned: {f.get('family') or f['id']} ({f['id']}) "
                               f"has file {file['name']} with no sha256; regenerate faces.json with pin_faces.py")
+    # Two faces whose family names differ only in case would be matched arbitrarily by every case-insensitive family
+    # match, so the pool is refused: faces.json is curated, and a collision is a defect in the file.
+    by_family = {}
+    for f in pool["faces"]:
+        key = f["family"].strip().lower()
+        if key in by_family:
+            other = by_family[key]
+            raise Refused(f"the curated pool has two faces with the family name {f['family']}: "
+                          f"{other.get('family') or other['id']} ({other['id']}) and "
+                          f"{f.get('family') or f['id']} ({f['id']}); regenerate faces.json with pin_faces.py")
+        by_family[key] = f
     return pool
 
 

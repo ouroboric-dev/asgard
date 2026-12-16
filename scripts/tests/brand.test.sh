@@ -1772,6 +1772,16 @@ ASGARD_FACES="$T/faces-nopin.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS
   "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
 check "a curated face whose file has no pinned hash is refused" tpcode 2
 check "and the face is named in the refusal" says "$C.tp.out" "Plain Face"
+# Round-2 fix (quality-9): a curated pool whose two faces share a family name apart from case is refused, not matched
+# arbitrarily — the case-insensitive family match would silently pick one of them at every stage.
+python3 - "$T/faces.json" "$T/faces-dupfam.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["faces"][1]["family"] = "plain face"; json.dump(d, open(sys.argv[2], "w"))
+PY
+ASGARD_FACES="$T/faces-dupfam.json" ASGARD_FONTS_BASE="file://$TLIB" ASGARD_FONTS_DIR="$TDL" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" --stage taste >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a curated pool whose two faces share a family name apart from case is refused" tpcode 2
+check "and both faces are named in the refusal" says_all "$C.tp.out" "Plain Face" "(round)"
 # The brand's fonts the curated pool does not hold (type-brand-T002): a family the brand names in its tokens.json but
 # the pool has not reviewed is fetched from the library through a listing (ASGARD_FONTS_LISTING) and shown on the taste
 # page with facts read from its files; a family the library cannot offer is shown by name only with a note, and said so.
