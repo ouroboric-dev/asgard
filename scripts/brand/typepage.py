@@ -393,13 +393,18 @@ def resolve(family, by_id, ref, base, pool_dirs=None):
             note(f"{family}: the listing {path} cannot be read ({e}); the family is shown by name only on the page")
             return None, "the listing cannot be read"
     elif base.startswith("https://"):
+        # A failed fetch is cached per ref like a successful one, as the reason it failed: the API is not retried per
+        # family, and the reason is said on stderr once, when the fetch fails; the families after it are shown by name
+        # only with no second line, the page's note saying why for each.
         if ref not in _LISTINGS:
             try:
                 _LISTINGS[ref] = listing_from_api(ref)
             except (OSError, ValueError, KeyError, StopIteration) as e:
+                _LISTINGS[ref] = str(e)
                 note(f"{family}: the library's listing could not be fetched ({e}); "
                      "the family is shown by name only on the page")
-                return None, "the listing could not be fetched"
+        if isinstance(_LISTINGS[ref], str):
+            return None, "the listing could not be fetched"
         listing = _LISTINGS[ref]
     else:
         note(f"{family}: no listing is set (ASGARD_FONTS_LISTING) and the library is local ({base}); "

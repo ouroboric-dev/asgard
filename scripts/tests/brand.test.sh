@@ -1854,6 +1854,29 @@ check "the page names it without a face" \
   fx page "$C/$ID_REL/choices/type-taste.html" \
   'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
 C="$TP_C"; CH="$TP_CH"
+# Round-2 fix (quality-8): a failed listing fetch is cached per ref like a successful one — the API is not retried
+# per family, and the reason is said on stderr once; every such family is still shown by name only. The dead port
+# fails at once, so the count of the reason lines is what the check reads.
+TP_C="$C"; TP_CH="$CH"
+use brandapifail
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+d["type"]["fonts"]["body"]["family"] = "Nope Sans"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="https://127.0.0.1:1/" ASGARD_FONTS_DIR="$TDL" \
+  https_proxy="http://127.0.0.1:1/" http_proxy="http://127.0.0.1:1/" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "two brand families the API cannot give a listing for still build the page" tpcode 0
+check "the failed listing is not retried per family: the reason is said once on stderr" \
+  [ "$(grep -c 'could not be fetched' "$C.tp.out")" = 1 ]
+check "and every such family is still shown by name only on the page" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  '{"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"] and {"id": "nopesans", "family": "Nope Sans", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"]'
+C="$TP_C"; CH="$TP_CH"
 # A brand font the library cannot provide (type-brand-T003): the family the brand names but the listing does not hold
 # is shown on the taste card as a name-only specimen with a note, never dropped in silence, and it is no face: no
 # @font-face, no facts. Each works in its own fresh copy; $C and $CH go back to the typography company so the checks
