@@ -114,11 +114,11 @@ CSS = """
 .panel .head { font-family: var(--f-heading); font-size: 1.25rem; font-weight: var(--w-heading-strong, 600); margin: 0; }
 .panel .body { font-weight: var(--w-body, 400); font-family: var(--f-body); margin: 0; }
 .panel .body strong { font-weight: var(--w-body-strong, 700); }
-.panel .btn { font-weight: var(--w-ui-strong, 600); }
 .panel .ui { font-weight: var(--w-ui, 500); font-family: var(--f-ui); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.panel .btn { background: var(--p-accent); color: var(--p-on-accent); border-radius: 6px; padding: 6px 14px; font-weight: 600; }
+.panel .btn { background: var(--p-accent); color: var(--p-on-accent); border-radius: 6px; padding: 6px 14px; font-weight: var(--w-ui-strong, 600); }
 .panel .small { color: var(--p-muted); font-size: .8rem; margin: 0; }
 .panel .mono { font-family: var(--f-mono); font-weight: var(--w-mono, 400); font-size: .9rem; margin: 0; }
+.panel .mono strong { font-weight: var(--w-mono-strong, 600); }
 .panel .lede { margin: 0; }
 .panel .drop { font-family: var(--f-dropcap); font-weight: var(--w-dropcap, 700); font-size: 2.4rem; line-height: .8; margin-right: .35rem; }
 .panel .ornline { margin: 0; text-align: center; }
@@ -461,7 +461,7 @@ def build(company, candidates, wanted):
                               f'<p class="disp">{e(sample["tagline"])}</p><p class="head">About us</p>'
                               f'<p class="body">{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
                               f'<div class="ui"><span class="btn">Get in touch</span><span>Work</span><span>About</span><span>Contact</span></div>'
-                              f'<p class="mono">run 4217 · 0123456789</p>'
+                              f'<p class="mono"><strong>run 4217</strong> · 0123456789</p>'
                                f'<p class="lede"><span class="drop">A</span>A short opening, in the way long writing begins.</p>'
                                f'<p class="ornline"><span class="orn">✦ ✦ ✦</span></p>'
                                f'<p class="small">{mode.capitalize()}</p></div>')
