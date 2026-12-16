@@ -167,10 +167,11 @@ the trace and exports the favicons and icons; a trace that is not faithful is sh
 **Write** a round of two to four named presets, each seeded from something the founder said or brought, each with a light and a dark
 palette, and candidate values for single colours.
 
-**Run** `brand.sh palette DIR ROUND.json`: it checks every preset with the company's own contrast rules before it is shown,
-and refuses a failing one with the failing pairs named. Then `brand.sh palette-page DIR` builds the page: one palette at a
-time, then one colour role at a time, with the logo recoloured live. After three rounds without a choice, ask what is missing
-instead of offering a fourth.
+**Run** `brand.sh palette DIR ROUND.json`: it checks every preset with the company's own contrast rules before it is shown.
+A preset that fails is shown too, with the failing pairs named — the founder decides on the page, and a kept failure is
+recorded as an accepted exception; no colour is changed to silence a warning. Then `brand.sh palette-page DIR` builds the
+page: one palette at a time, then one colour role at a time, with the logo recoloured live. After three rounds without a
+choice, ask what is missing instead of offering a fourth.
 
 **Approve** a palette; the founder may change any colour on the page, and the final palette is saved with the founder's reason.
 

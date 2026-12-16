@@ -1029,15 +1029,17 @@ paletteround() { "$BRAND" palette "$C" "$ROUND" >"$C.round.out" 2>&1; echo $? >"
 # shellcheck disable=SC2329
 rcode() { [ "$(cat "$C.round.code")" = "$1" ]; }
 # shellcheck disable=SC2329
-blames_only_pale() { ! grep -q "calm\|bold" "$C.round.out"; }
+blames_only_pale() { ! grep "^  warning:" "$C.round.out" | grep -q "calm\|bold"; }
 fx round "$ROUND" light-fail; paletteround
-check "a round with one failing preset is refused, with code 2" rcode 2
+check "a round with one failing preset is written, not refused" rcode 0
 check "the failing preset is named" says "$C.round.out" "pale"
 check "with the mode, the pair, the ratio and the minimum" says "$C.round.out" "light: muted on bg is 2.84:1, under the minimum 4.5:1"
 check "the passing presets are not blamed" blames_only_pale
-check "nothing is written for a refused round" test ! -f "$RF"
+check "and the round is written where the page reads it" test -f "$RF"
+check "the failing preset carries its result in words" fx json "$RF" 'any(p["result"] == "fails" for p in d["presets"])'
+check "the run says the founder decides, as an accepted exception" says "$C.round.out" "accepted exception"
 fx round "$ROUND" dark-fail; paletteround
-check "a preset that fails only in dark mode is refused too" rcode 2
+check "a preset that fails only in dark mode is written too" rcode 0
 check "and says dark" says "$C.round.out" "dark: muted on bg"
 fx round "$ROUND" ok; paletteround
 check "a round whose presets all pass is accepted" rcode 0
