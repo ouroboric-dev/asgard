@@ -86,6 +86,7 @@ CSS = r"""
 #site p { margin: 0; max-width: 62ch; }
 #site .small { font-size: var(--fs-small); color: var(--c-muted); }
 #site .mono { font: var(--weight-mono, 400) var(--fs-small)/1.5 var(--f-mono); margin: 0; }
+#site .ptr { display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); min-height: var(--target); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); margin-left: var(--s2); vertical-align: middle; }
 #site .drop { font: var(--weight-dropcap, 700) 2.4em/0.8 var(--f-dropcap); float: left; margin-right: .35rem; }
 #site .orn { font: var(--weight-ornament, 400) 1.4rem var(--f-ornament); color: var(--c-accent-text); text-align: center; margin: 0; }
 #site .ds-btn.focused, #site .ds-field input.focused { outline: var(--focus-w) solid var(--focus-c); outline-offset: var(--focus-o); }
@@ -166,9 +167,10 @@ JS = r"""
     });
     add("type:body:size", s.base, s.base >= d.min.body, "The body text is " + s.base + " px, the minimum is " + d.min.body + " px.");
     add("type:body:leading", s.leading, s.leading >= d.min.leading, "The body line height is " + s.leading + ", the minimum is " + d.min.leading + ".");
-    var fo = s.found.focus.v, target = s.found.target.v;
+    var fo = s.found.focus.v, target = s.found.target.v, touch = s.found["target-touch"].v;
     add("focus:width", fo.width, fo.width >= d.min.focus, "The focus indicator is " + fo.width + " px thick, the minimum is " + d.min.focus + " px.");
-    add("target", target, target >= d.min.target, "The touch target is " + target + " px, the minimum is " + d.min.target + " px.");
+    add("target", target, target >= d.min.target, "The pointer target is " + target + " px, the minimum is " + d.min.target + " px.");
+    add("target-touch", touch, touch >= d.min.touch, "The touch target is " + touch + " px, the minimum is " + d.min.touch + " px.");
     ["light", "dark"].forEach(function (mode) {
       var p = s.pal[mode], fg = fo.role === "text" ? p.text : p[fo.role];
       ["bg", "surface", "accent", "on-accent"].forEach(function (fill) { var r = ratio(fg, p[fill]); add("focus:" + mode + ":" + fill, (fg + "/" + p[fill]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fo.role + " on " + fill + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1."); });
@@ -203,7 +205,7 @@ JS = r"""
     v.setProperty("--sh-card", s.found.elevation.v.card); v.setProperty("--sh-overlay", s.found.elevation.v.overlay);
     var mo = s.found.motion.v; v.setProperty("--m-dist", mo.distance + "px"); v.setProperty("--m-ease", mo.easing); v.setProperty("--m-loop", Math.max(mo.duration * 4, 800) + "ms");
     var fo = s.found.focus.v; v.setProperty("--focus-w", fo.width + "px"); v.setProperty("--focus-o", fo.offset + "px"); v.setProperty("--focus-c", fo.role === "text" ? "var(--m-text)" : "var(--m-" + fo.role + ")");
-    v.setProperty("--target", s.found.target.v + "px");
+    v.setProperty("--target", s.found.target.v + "px"); v.setProperty("--target-touch", s.found["target-touch"].v + "px");
     d.roleNames.forEach(function (r) { if (s.faces[r]) { v.setProperty("--f-" + r, stack(s.faces[r])); } });
     d.roleNames.forEach(function (r) { var w = weightsOf(r); v.setProperty("--weight-" + r, w.weight); v.setProperty("--weight-" + r + "-strong", w.strong); });
     var parts = { button: ".ds-btn", link: ".ds-link", card: ".ds-card", message: ".ds-message", nav: ".ds-nav", image: ".ds-image", icons: ".ds-icon" };
@@ -220,6 +222,11 @@ JS = r"""
     var t = JSON.parse(JSON.stringify(d.tokens));
     ["light", "dark"].forEach(function (m) { Object.keys(s.pal[m]).forEach(function (k) { t[m][k] = s.pal[m][k]; }); });
     t.type = { fonts: {}, scale: { base: s.base, ratio: s.ratio, minimum: d.min.body, sizes: s.sizes, lineHeight: { body: s.leading, heading: 1.25, display: 1.1 } } };
+    // scale steps beyond the flat shape (a display-xl, an h4) are the brand's own steps: they pass through
+    // verbatim beside the flat scale, never silently dropped; the checks read only the flat keys
+    Object.keys(((d.tokens.type || {}).scale) || {}).forEach(function (k) {
+      if (!(k in t.type.scale)) { t.type.scale[k] = JSON.parse(JSON.stringify(d.tokens.type.scale[k])); }
+    });
     d.roleNames.forEach(function (r) { var f = s.faces[r]; if (f) { t.type.fonts[r] = { family: f.family, fallback: d.fallback[f.kind], weights: shipped(r), weight: weightsOf(r).weight, strong: weightsOf(r).strong, files: "fonts/" + f.dir, licence: f.licence, source: f.source }; } });
     // a font role Asgard does not know is the brand's own: it passes through verbatim, never silently dropped;
     // the known optional roles follow the saved choice above, so one the founder declined stays declined
@@ -228,7 +235,8 @@ JS = r"""
     });
     t.space = s.found.space.v; t.radius = s.found.radius.v; t.elevation = s.found.elevation.v;
     t.motion = { distance: s.found.motion.v.distance, duration: s.found.motion.v.duration, easing: s.found.motion.v.easing, reduced: "none" };
-    t.focus = s.found.focus.v; t.target = s.found.target.v; t.breakpoints = s.found.breakpoints.v; t.components = s.comps; t.accepted = [];
+    t.focus = s.found.focus.v; t.target = s.found.target.v; t["target-touch"] = s.found["target-touch"].v;
+    t.breakpoints = s.found.breakpoints.v; t.components = s.comps; t.accepted = [];
     return t;
   }
   var NEEDS = d.needs;
@@ -335,7 +343,8 @@ def current_value(tokens, fid):
     return {"base": scale["base"], "ratio": scale["ratio"], "leading": scale["leading"],
             "space": tokens.get("space"), "radius": tokens.get("radius"), "elevation": tokens.get("elevation"),
             "motion": {k: motion.get(k) for k in ("duration", "easing", "distance")} if motion else None,
-            "focus": tokens.get("focus"), "target": tokens.get("target"), "breakpoints": tokens.get("breakpoints")}.get(fid)
+            "focus": tokens.get("focus"), "target": tokens.get("target"), "target-touch": tokens.get("target-touch"),
+            "breakpoints": tokens.get("breakpoints")}.get(fid)
 
 
 def build(company, candidates):
@@ -475,7 +484,7 @@ def build(company, candidates):
             f'<i style="background: var(--logo-{i}); -webkit-mask-image: url({l}); mask-image: url({l})"></i>' for i, l in enumerate(layers["layers"])) + "</span>"
     links = f'<span class="links"><a href="#a">Work</a><a href="#a">About</a><a href="#a">Contact</a>{ic("menu")}</span>'
     site = (f'<div id="site" data-width="desktop"><nav class="ds-nav" id="site-nav"><span class="logo">{logo}<span class="wm">{e(sample["name"])}</span></span>{links}</nav>'
-            f'<section id="site-hero"><p class="display">{e(sample["tagline"])}</p><p>{e(sample["about"])}</p><p class="mono">run 4217 · 0123456789</p>'
+            f'<section id="site-hero"><p class="display">{e(sample["tagline"])}</p><p>{e(sample["about"])}</p><p class="mono">run 4217 · 0123456789<span class="ptr" aria-hidden="true">›</span></p>'
             f'<a class="ds-btn" href="#a">Get in touch{ic("chevron-right")}</a></section>'
             '<section id="site-grid"><div class="grid"><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div><div class="ds-image ph"></div></div></section>'
             f'<section id="site-about"><h2>About us</h2><p><span class="drop">A</span>{e(sample["about"])} <strong>Bold for emphasis,</strong> <em>italic for a title.</em></p>'
@@ -499,7 +508,8 @@ def build(company, candidates):
             "accepted": [a for a in tokens.get("accepted") or [] if isinstance(a, dict)],
             "pairs": [{"fgs": list(f), "bgs": list(b), "kind": k, "minimum": m} for f, b, k, m in brand.PAIRS],
             "expected": [r for r in expected], "min": {"body": brand.MIN_BODY, "leading": brand.MIN_LEADING, "focus": brand.MIN_FOCUS,
-                                                         "target": brand.MIN_TARGET, "contrast": brand.MIN_FOCUS_CONTRAST}}
+                                                         "target": brand.MIN_TARGET, "touch": brand.MIN_TOUCH_TARGET,
+                                                         "contrast": brand.MIN_FOCUS_CONTRAST}}
     body = (f'<div class="pg" id="stage" data-preview><div><div class="tabs-nav">{nav}</div><div class="controls">{panels}</div></div>'
             '<div><div class="sitebar"><button type="button" data-width-button="phone" aria-pressed="false">Phone</button>'
             '<button type="button" data-width-button="tablet" aria-pressed="false">Tablet</button>'

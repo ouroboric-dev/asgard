@@ -168,7 +168,9 @@ def foundations_md(tokens, pal, out, resvg, work):
         rows.append(("Focus", f"a {n(focus.get('width', 0))} px ring in the {focus.get('role')} colour, "
                               f"{n(focus.get('offset', 0))} px from the element"))
     if tokens.get("target") is not None:
-        rows.append(("Touch target", f"at least {n(tokens['target'])} px"))
+        rows.append(("Pointer target", f"at least {n(tokens['target'])} px"))
+    if tokens.get("target-touch") is not None:
+        rows.append(("Touch target", f"at least {n(tokens['target-touch'])} px"))
     if bps:
         rows.append(("Breakpoints", ", ".join(f"{n(v)} px" for v in bps)))
     md += ["| Foundation | Value |", "| --- | --- |", *[f"| {a} | {md_cell(b)} |" for a, b in rows], ""]
@@ -187,14 +189,14 @@ def foundations_md(tokens, pal, out, resvg, work):
 # Components.
 
 COMMON = {
-    "button": "radius-button, height at least target, label in the ui face at text-small, weight 600",
+    "button": "radius-button, height at least the touch target, label in the ui face at text-small, weight 600",
     "link": "text in accent-text",
-    "field": "label in the ui face at text-small; control on surface, 1 px border, radius-md, height at least target, "
+    "field": "label in the ui face at text-small; control on surface, 1 px border, radius-md, height at least the touch target, "
              "focus ring from the focus tokens",
     "card": "padding space-3, heading in the heading face at text-h3",
     "message": "padding space-2 and space-3, radius-md, text at text-small",
     "navigation": "padding space-3 and space-4, 1 px bottom border, links in the ui face at text-small, "
-                  "each at least target high",
+                  "each at least the touch target high",
     "image": "a placeholder tone of accent over surface",
     "icon": "22 px, accent-text",
 }
@@ -261,7 +263,7 @@ def component_sheet(tokens, pal, mode, resvg, work, args):
     space = tokens.get("space") if isinstance(tokens.get("space"), list) and tokens.get("space") else [8, 12, 16, 24]
     radius = tokens.get("radius") if isinstance(tokens.get("radius"), dict) else {}
     focus = tokens.get("focus") if isinstance(tokens.get("focus"), dict) else {}
-    target = tokens.get("target") if isinstance(tokens.get("target"), (int, float)) else 44
+    target = tokens.get("target-touch") if isinstance(tokens.get("target-touch"), (int, float)) else tokens.get("target") if isinstance(tokens.get("target"), (int, float)) else 44
     elevation = tokens.get("elevation") if isinstance(tokens.get("elevation"), dict) else {}
     s = lambda i: space[min(i - 1, len(space) - 1)]  # noqa: E731 - space-1 .. space-n
     fam = lambda role: esc(((fonts.get(role) or {}).get("family")) or "sans-serif") + ", sans-serif"  # noqa: E731

@@ -36,24 +36,26 @@
      "cands": [{"id": "accent", "name": "Accent ring", "note": "2 px in the accent colour.", "v": {"role": "accent", "width": 2, "offset": 2}},
                {"id": "text", "name": "Text ring", "note": "2 px in the text colour: the strongest contrast.", "v": {"role": "text", "width": 2, "offset": 2}},
                {"id": "strong", "name": "Strong ring", "note": "3 px in the accent colour, easier to see.", "v": {"role": "accent", "width": 3, "offset": 2}}]},
-    {"id": "target", "name": "Touch size", "why": "The smallest height of a button or link to tap. The guidelines ask for at least 24 px; 44 px is easier.",
-     "cands": [{"id": "36", "name": "36 px", "note": "Compact controls.", "v": 36},
-               {"id": "44", "name": "44 px", "note": "Comfortable on phones.", "v": 44},
+    {"id": "target", "name": "Pointer size", "why": "The smallest height of a button or link a pointer user aims at. The guidelines ask for at least 24 px.",
+     "cands": [{"id": "24", "name": "24 px", "note": "The floor: value buttons, and the densest desktop tools.", "v": 24},
+               {"id": "32", "name": "32 px", "note": "A control in a dense desktop tool, as a graph editor has.", "v": 32},
+               {"id": "44", "name": "44 px", "note": "Roomy for a pointer, too.", "v": 44}]},
+    {"id": "target-touch", "name": "Touch size", "why": "The smallest height of a button or link to tap with a finger. 44 px is easier, and the touch minimum here is 44 px.",
+     "cands": [{"id": "44", "name": "44 px", "note": "Comfortable on phones.", "v": 44},
                {"id": "48", "name": "48 px", "note": "Large: easiest to tap.", "v": 48},
-               {"id": "24", "name": "24 px", "note": "The floor: value buttons, and the densest desktop tools.", "v": 24},
-               {"id": "32", "name": "32 px", "note": "A control in a dense desktop tool, as a graph editor has.", "v": 32}]},
+               {"id": "36", "name": "36 px", "note": "Compact controls; under the touch minimum, kept only with a reason.", "v": 36}]},
     {"id": "breakpoints", "name": "Breakpoints", "why": "Where the layout changes from phone to tablet to wide screen.",
      "cands": [{"id": "standard", "name": "Standard", "note": "640, 960, 1280 px.", "v": [640, 960, 1280], "cols": [1, 2, 3, 4]},
                {"id": "fine", "name": "Finer steps", "note": "480, 768, 1120, 1440 px: more steps, more columns.", "v": [480, 768, 1120, 1440], "cols": [1, 2, 3, 4, 5]}]}
   ],
   "looks": [
     {"id": "airy", "name": "Light and airy", "note": "Generous size and space, round and gentle.",
-     "pick": {"base": "18", "ratio": "1.25", "leading": "1.7", "space": "roomy", "radius": "round", "elevation": "flat", "motion": "gentle", "focus": "text", "target": "48", "breakpoints": "fine"}},
+     "pick": {"base": "18", "ratio": "1.25", "leading": "1.7", "space": "roomy", "radius": "round", "elevation": "flat", "motion": "gentle", "focus": "text", "target": "32", "target-touch": "48", "breakpoints": "fine"}},
     {"id": "warm", "name": "Warm and soft", "note": "Comfortable everywhere, soft corners and a faint lift.",
-     "pick": {"base": "17", "ratio": "1.25", "leading": "1.6", "space": "comfortable", "radius": "soft", "elevation": "soft", "motion": "gentle", "focus": "accent", "target": "44", "breakpoints": "standard"}},
+     "pick": {"base": "17", "ratio": "1.25", "leading": "1.6", "space": "comfortable", "radius": "soft", "elevation": "soft", "motion": "gentle", "focus": "accent", "target": "32", "target-touch": "44", "breakpoints": "standard"}},
     {"id": "playful", "name": "Playful", "note": "Pills, bigger headlines and a bounce.",
-     "pick": {"base": "17", "ratio": "1.333", "leading": "1.6", "space": "comfortable", "radius": "round", "elevation": "lifted", "motion": "lively", "focus": "strong", "target": "44", "breakpoints": "standard"}},
+     "pick": {"base": "17", "ratio": "1.333", "leading": "1.6", "space": "comfortable", "radius": "round", "elevation": "lifted", "motion": "lively", "focus": "strong", "target": "32", "target-touch": "44", "breakpoints": "standard"}},
     {"id": "tool", "name": "Tool", "note": "Dense and exact: small text, tight space, square corners, no depth.",
-     "pick": {"base": "16", "ratio": "1.2", "leading": "1.5", "space": "compact", "radius": "sharp", "elevation": "hairline", "motion": "precise", "focus": "text", "target": "32", "breakpoints": "standard"}}
+     "pick": {"base": "16", "ratio": "1.2", "leading": "1.5", "space": "compact", "radius": "sharp", "elevation": "hairline", "motion": "precise", "focus": "text", "target": "24", "target-touch": "44", "breakpoints": "standard"}}
   ]
 }

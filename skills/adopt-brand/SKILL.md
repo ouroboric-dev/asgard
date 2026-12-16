@@ -44,8 +44,8 @@ Read the brand as it is. Do not write to it while inventorying.
 | Font families and weights | `type.fonts.<role>` |
 | Font licence | `type.licence` |
 | Type sizes and leading | `type.scale.<step>.size\|leading\|role\|weight` |
-| Space, radius, elevation, motion, focus, target, breakpoints | The same-named keys in `tokens.json`, verbatim |
-| Icons held | The located icon folder's `*.svg` stems vs `scripts/brand/icon-sets.json` `minimum`; also the tokens `icons` entry and `icon-sizes`, wherever the tokens file was found |
+| Space, radius, elevation, motion, focus, target, target-touch, breakpoints | The same-named keys in `tokens.json`, verbatim (`target` is the pointer size, `target-touch` the touch size) |
+| Icons held | The located icon folder's `*.svg` stems vs `scripts/brand/icon-sets.json` `minimum`, reading the source set's own `names` map in that file first (a held stem that is the set's name for a minimum role satisfies the role by a rename copy); also the tokens `icons` entry and `icon-sizes`, wherever the tokens file was found |
 | Logo | The located logo files, plus the Files table in the logo README/docs that name them |
 | Readiness | Read-only `brand.py readiness\|foundations\|icons\|contrast` run against the brand — never `tokens --write` |
 
@@ -62,9 +62,10 @@ Name these sets explicitly whenever a row is missing or extra:
 - Flat leadings `LEADINGS` (template `brand.py` lines 396-397): `body`,
   `heading`, `display`.
 
-Source steps not in `SIZES` and flat keys with no source step become question
-rows. Extra font roles and missing palette roles become questions too, never
-silently dropped. The expected core font roles are `wordmark`, `display`,
+Source steps not in `SIZES` are preserved rows: the source record verbatim,
+kept beside the flat scale in the staging tokens (the checks read only the
+flat keys). Flat keys with no source step become question rows. Extra font
+roles and missing palette roles become questions too, never silently dropped. The expected core font roles are `wordmark`, `display`,
 `heading`, `body`, `ui`, `mono` (from `type.fonts.<role>`), every one of them
 required. `dropcap` and `ornament` are expected optional roles: present only
 where the brand uses one, absent where it does not. A source role named
@@ -99,14 +100,16 @@ where no value can be derived.
     on the page.
   - `ratio` = null for role-shaped scales.
   - `sizes[step]` = px(size), only for steps in `SIZES` (source:
-    `type.scale.<step>.size`).
+    `type.scale.<step>.size`); a source step outside `SIZES` is preserved
+    verbatim beside the flat scale, in the staging tokens and through apply.
   - `lineHeight.body` = `scale.body.leading` (source:
     `type.scale.body.leading`).
 - Same-named foundation keys (`space`, `radius`, `elevation`, `motion`,
-  `focus`, `target`, `breakpoints`) and palette values are `verbatim`.
-- Ambiguity is always a question, not a default: icon-name mismatches between
-  the held icon stems and the `minimum` list, `em` sizes,
-  and extra keys such as `target-touch` all become question rows.
+  `focus`, `target`, `target-touch`, `breakpoints`) and palette values are
+  `verbatim`.
+- Ambiguity is always a question, not a default: icon-name mismatches the
+  source set's `names` map does not settle, `em` sizes, and extra keys with
+  no Asgard field all become question rows.
 
 ## Guardrails
 

@@ -404,6 +404,11 @@
           "gloock",
           "Gloock",
           "Sturdy, with a high-contrast feel."
+        ],
+        [
+          "cinzel",
+          "Cinzel",
+          "Carved Roman capitals: the wordmark and the drop cap."
         ]
       ]
     },
@@ -529,6 +534,11 @@
           "alexbrush",
           "Alex Brush",
           "A brush-pen script."
+        ],
+        [
+          "notosansrunic",
+          "Noto Sans Runic",
+          "Elder Futhark runes: ornament only, never meaning alone."
         ]
       ]
     },
