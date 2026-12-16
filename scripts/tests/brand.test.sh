@@ -1818,6 +1818,29 @@ check "with no listing set and a local library, the family is shown name-only, a
 check "and the page names it without a face" \
   fx page "$TDF" 'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
 C="$TP_C"; CH="$TP_CH"
+# Round-1 fix (quality-1): when the library's API cannot be reached — offline, rate-limited, an error body — the
+# build does not die with a traceback: it says so on stderr and shows the family name-only, as the listing file's
+# failure does. The proxy points at a dead port, so the call fails at once without touching the network.
+TP_C="$C"; TP_CH="$CH"
+use brandapi
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["type"]["fonts"]["display"]["family"] = "Fjalla One"
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FACES="$T/faces.json" ASGARD_FONTS_BASE="https://127.0.0.1:1/" ASGARD_FONTS_DIR="$TDL" \
+  https_proxy="http://127.0.0.1:1/" http_proxy="http://127.0.0.1:1/" \
+  "$BRAND" type-page "$C" "$T/type-cands.json" >"$C.tp.out" 2>&1; echo $? >"$C.tp.code"
+check "a brand family whose listing the API cannot give still builds the page" tpcode 0
+check "no traceback is said" lacks_text "$C.tp.out" "Traceback"
+check "and the family is said on stderr, and shown name-only on the page" \
+  says_all "$C.tp.out" "Fjalla One" "could not be fetched"
+check "the page names it without a face" \
+  fx page "$C/$ID_REL/choices/type-taste.html" \
+  'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
+C="$TP_C"; CH="$TP_CH"
 # A brand font the library cannot provide (type-brand-T003): the family the brand names but the listing does not hold
 # is shown on the taste card as a name-only specimen with a note, never dropped in silence, and it is no face: no
 # @font-face, no facts, and it does not count toward the "no faces to show" refusal. Each works in its own fresh copy;

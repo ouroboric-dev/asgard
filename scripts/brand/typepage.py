@@ -349,9 +349,10 @@ def resolve(family, by_id, ref, base, pool_dirs=None):
     pinned hashes, or (None, reason) after a NOTE line when the library cannot offer it. The reason says why, and the
     taste page shows such a family by name only, with NAME_ONLY_NOTE — unless the reason is LEFT_OUT, which are left out
     of the page. The listing is ASGARD_FONTS_LISTING when it is set, else the library's API at the pool's ref; a local
-    library without a listing never calls the API, so an offline build stays offline. A folder of more than four font
-    files is not a face either, and the variable files of a family are the ones the face is built from. pool_dirs maps
-    the pool faces' library folders to their ids, so a family whose folder is a pool face's folder is left out too."""
+    library without a listing never calls the API. A listing the API cannot give — offline, rate-limited, an error body
+    — is said on stderr and the family is shown by name only. A folder of more than four font files is not a face
+    either, and the variable files of a family are the ones the face is built from. pool_dirs maps the pool faces'
+    library folders to their ids, so a family whose folder is a pool face's folder is left out too."""
     folder = folder_of(family)
     if not folder:
         note(f"{family}: its name gives no library folder; the family is left out of the page")
@@ -373,7 +374,12 @@ def resolve(family, by_id, ref, base, pool_dirs=None):
             return None, "the listing cannot be read"
     elif base.startswith("https://"):
         if ref not in _LISTINGS:
-            _LISTINGS[ref] = listing_from_api(ref)
+            try:
+                _LISTINGS[ref] = listing_from_api(ref)
+            except (OSError, ValueError, KeyError, StopIteration) as e:
+                note(f"{family}: the library's listing could not be fetched ({e}); "
+                     "the family is shown by name only on the page")
+                return None, "the listing could not be fetched"
         listing = _LISTINGS[ref]
     else:
         note(f"{family}: no listing is set (ASGARD_FONTS_LISTING) and the library is local ({base}); "
