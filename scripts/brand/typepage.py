@@ -9,7 +9,8 @@ saved in the company's docs/7-branding/identity/choices/:
   that start it, in the founder's own words. The founder says which the founder likes. Width: every direction, two faces each.
   The brand's own fonts, when the brand names any in its tokens.json, are always there first, marked as the brand's current fonts.
   A family it names that the curated list does not hold is fetched from the library's listing (ASGARD_FONTS_LISTING when it is set,
-  else the library's API at the pool's ref); a family the library cannot offer is left out, and the reason is said on stderr.
+  else the library's API at the pool's ref); a family the library cannot offer is shown by name only, with a note that the page
+  cannot preview it, and the reason is said on stderr.
 - depth: only the directions the founder liked, with the faces held back there. The founder picks the ones that go further.
 - roles: a card for each role (wordmark, display, heading, body, interface, mono, and the optional dropcap and
   ornament), offering the founder's favourites that suit it.
@@ -294,8 +295,22 @@ def brand_fonts(company):
 
 
 def note(text):
-    """A line on stderr about a family the page does not show: the build carries on without it."""
+    """A line on stderr about a family the library cannot offer as a face: the build carries on, and the page shows the
+    family by name only (NAME_ONLY_NOTE) unless resolve says it is LEFT_OUT."""
     print(f"NOTE: {text}", file=sys.stderr)
+
+
+# The note a name-only specimen carries: a family the library cannot offer is still named on the page, never dropped
+# in silence, but the page has no file to preview it with, and the brand keeps the family as it is.
+NAME_ONLY_NOTE = "not available in the library — the page cannot preview it; it stays as the brand has it"
+# resolve's reason when a family cannot be shown by name either: its name gives no library folder, or the folder is
+# already a face on the page, where a second card under the same id would say nothing.
+LEFT_OUT = "left out"
+
+
+def folder_of(family):
+    """The library folder a family name gives: its letters and digits, lowercased."""
+    return re.sub(r"[^a-z0-9]", "", family.lower())
 
 
 def listing_from_api(ref):
@@ -323,44 +338,45 @@ _LISTINGS = {}  # the API listing, fetched once per build and ref
 
 
 def resolve(family, by_id, ref, base):
-    """A brand family the curated pool does not hold, as a candidate with its files as the library lists them and no
-    pinned hashes, or None after a NOTE line when the family cannot be offered. The listing is ASGARD_FONTS_LISTING
-    when it is set, else the library's API at the pool's ref; a local library without a listing is left out, so an
-    offline build never calls the API. A folder of more than four font files is left out too, and the variable files
-    of a family are the ones the face is built from."""
-    folder = re.sub(r"[^a-z0-9]", "", family.lower())
+    """A brand family the curated pool does not hold, as (candidate, None) with its files as the library lists them and no
+    pinned hashes, or (None, reason) after a NOTE line when the library cannot offer it. The reason says why, and the
+    taste page shows such a family by name only, with NAME_ONLY_NOTE — unless the reason is LEFT_OUT, which are left out
+    of the page. The listing is ASGARD_FONTS_LISTING when it is set, else the library's API at the pool's ref; a local
+    library without a listing never calls the API, so an offline build stays offline. A folder of more than four font
+    files is not a face either, and the variable files of a family are the ones the face is built from."""
+    folder = folder_of(family)
     if not folder:
         note(f"{family}: its name gives no library folder; the family is left out of the page")
-        return None
+        return None, LEFT_OUT
     if folder in by_id:
         note(f"{family}: its library folder {folder} is already a face on the page; the family is left out")
-        return None
+        return None, LEFT_OUT
     path = os.environ.get("ASGARD_FONTS_LISTING")
     if path:
         try:
             with open(path, encoding="utf-8") as fh:
                 listing = json.load(fh)
         except (OSError, ValueError) as e:
-            note(f"{family}: the listing {path} cannot be read ({e}); the family is left out of the page")
-            return None
+            note(f"{family}: the listing {path} cannot be read ({e}); the family is shown by name only on the page")
+            return None, "the listing cannot be read"
     elif base.startswith("https://"):
         if ref not in _LISTINGS:
             _LISTINGS[ref] = listing_from_api(ref)
         listing = _LISTINGS[ref]
     else:
         note(f"{family}: no listing is set (ASGARD_FONTS_LISTING) and the library is local ({base}); "
-             "the family is left out of the page")
-        return None
+             "the family is shown by name only on the page")
+        return None, "no listing is set and the library is local"
     names = sorted(n for n, _ in listing.get(folder, []) if isinstance(n, str) and n.endswith(".ttf"))
     if not names:
-        note(f"{family}: the library has no {folder} folder with font files; the family is left out of the page")
-        return None
+        note(f"{family}: the library has no {folder} folder with font files; the family is shown by name only on the page")
+        return None, "the library has no folder with font files"
     if len(names) > 4:
         note(f"{family}: its library folder holds {len(names)} font files, more than the 4 a face takes; "
-             "the family is left out of the page")
-        return None
+             "the family is shown by name only on the page")
+        return None, "the folder holds more font files than a face takes"
     names = [n for n in names if "[wght]" in n] or names
-    return {"id": folder, "family": family, "dir": folder, "files": [{"name": n} for n in names]}
+    return {"id": folder, "family": family, "dir": folder, "files": [{"name": n} for n in names]}, None
 
 
 def gather(brand, ids, by_id, ref, base, root, languages, keep, work):
@@ -431,8 +447,14 @@ def build(company, candidates, wanted):
                 f'<p class="nm" style="{fam}">{e(sample["name"])}</p><p class="tg" style="{fam}">{e(sample["tagline"])}</p>'
                 f'<p class="ab" style="{fam}">{e(sample["about"])}</p></div>')
 
+    def name_only(f):
+        # A brand family the library cannot offer: its name and the note, no preview — there is no file to set it in,
+        # so the card sets no font-family and registers no font.
+        return (f'<div class="spec" data-face="{e(f["id"])}"><p class="tag">{e(f["family"])} (the brand\'s current font)</p>'
+                f'<p class="ab">{e(f["note"])}</p></div>')
+
     cards, data, ids = [], {"mode": stage, "fallback": FALLBACK}, []
-    brand_ids = []
+    brand_ids, deferred = [], []  # deferred: brand families the library cannot offer, shown by name only
     extra_body = ""
     if stage == "taste":
         shown = [d for d in directions if start[d["id"]]]
@@ -443,10 +465,14 @@ def build(company, candidates, wanted):
                 if hit not in brand_ids:
                     brand_ids.append(hit)
                 continue
-            cand = resolve(fam, by_id, ref, base)  # a family the pool does not hold: its library folder, if the library has one
+            cand, why = resolve(fam, by_id, ref, base)  # a family the pool does not hold: its library folder, if the library has one
             if cand:
                 by_id[cand["id"]] = cand
                 brand_ids.append(cand["id"])
+            elif why != LEFT_OUT:
+                # No face for it, but never dropped in silence: the page names it with the note, as no face — it has
+                # no facts, no files and no @font-face, and gather() and the refusal below never see it.
+                deferred.append({"id": folder_of(fam), "family": fam, "kind": "sans", "note": NAME_ONLY_NOTE})
         if brand_ids:
             ids = list(dict.fromkeys(brand_ids + ids))
     elif stage == "depth":
@@ -475,10 +501,12 @@ def build(company, candidates, wanted):
     row = {r["id"]: r for r in rows}
     if stage == "taste":
         data["directions"] = [{"id": d["id"], "start": start[d["id"]]} for d in shown]
-        if brand_ids:
+        if brand_ids or deferred:
             cards.append(f'<section class="card" data-card="brand" hidden><h2>The brand\'s own fonts</h2>'
-                         f'<p>These are the fonts the brand uses today, shown beside the styles to choose from.</p>'
-                         f'<div class="specimens">{"".join(specimen(row[i], " (the brand\'s current font)") for i in brand_ids)}</div></section>')
+                         f'<p>These are the fonts the brand uses today, shown beside the styles to choose from. '
+                         f'The ones the library cannot offer are shown by name only, without a preview.</p>'
+                         f'<div class="specimens">{"".join(specimen(row[i], " (the brand\'s current font)") for i in brand_ids)}'
+                         f'{"".join(name_only(f) for f in deferred)}</div></section>')
         for d in shown:
             faces = [row[i] for i in start[d["id"]]]
             cur = choice.get("like-" + d["id"], "neither")
@@ -559,7 +587,7 @@ def build(company, candidates, wanted):
         intro = "Choose how the company sounds on the page, one role at a time, from the faces you liked."
         title = "Your typefaces"
         step = "type"
-    data["faces"] = rows
+    data["faces"] = rows + deferred  # the deferred entries are name-only: four keys, no facts, no files, fetched by no one
     palette = ((choicepage.saved_choice(company, "palette") or {}).get("result") or {})
     colours = {m: {**NEUTRAL[m], **{k: v for k, v in (palette.get(m) or {}).items() if k in NEUTRAL[m]}} for m in ("light", "dark")}
     style = ""

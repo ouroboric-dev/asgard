@@ -1724,8 +1724,8 @@ check "a face whose file does not match its pinned hash is refused" tpcode 2
 check "and named" says "$C.tp.out" "Plain Face"
 # The brand's fonts the curated pool does not hold (type-brand-T002): a family the brand names in its tokens.json but
 # the pool has not reviewed is fetched from the library through a listing (ASGARD_FONTS_LISTING) and shown on the taste
-# page with facts read from its files; a family the library cannot offer is left out, and said so. Each works in its
-# own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
+# page with facts read from its files; a family the library cannot offer is shown by name only with a note, and said so.
+# Each works in its own fresh copy; $C and $CH go back to the typography company so the checks below run on it.
 TP_C="$C"; TP_CH="$CH"
 fx face "$TLIB/fjallaone" "Fjalla One" "FjallaOne-Regular.ttf" "$ALL" 400 0 - ofl
 fx face "$TLIB/heavyone" "Heavy One" "HeavyOne-Regular.ttf" "$ALL" 400 0 - ofl
@@ -1765,7 +1765,9 @@ json.dump(d, open(p, "w"), indent=2)
 PY
 ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
 check "the listing caps a heavy family" says_all "$C.tp.out" "Heavy One" "font files"
-check "and leaves it out of a page that still builds" check_page "$TDF"
+check "and shows it name-only on a page that still builds" \
+  fx page "$TDF" 'any(f == {"id": "heavyone", "family": "Heavy One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Heavy One" in html'
+check "and the name-only card registers no font" check_page "$TDF"
 python3 - "$C/$ID_REL/tokens.json" <<'PY'
 import json, sys
 p = sys.argv[1]
@@ -1774,9 +1776,39 @@ d["type"]["fonts"]["display"]["family"] = "Fjalla One"
 json.dump(d, open(p, "w"), indent=2)
 PY
 typage "$C" "$T/type-cands.json"
-check "with no listing set and a local library, the family is left out, and said so" \
+check "with no listing set and a local library, the family is shown name-only, and said so" \
   says_all "$C.tp.out" "Fjalla One" "listing"
-check "and the page builds without it" fx page "$TDF" '"fjallaone" not in [f["id"] for f in d["faces"]]'
+check "and the page names it without a face" \
+  fx page "$TDF" 'any(f == {"id": "fjallaone", "family": "Fjalla One", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} for f in d["faces"]) and "Fjalla One" in html'
+C="$TP_C"; CH="$TP_CH"
+# A brand font the library cannot provide (type-brand-T003): the family the brand names but the listing does not hold
+# is shown on the taste card as a name-only specimen with a note, never dropped in silence, and it is no face: no
+# @font-face, no facts, and it does not count toward the "no faces to show" refusal. Each works in its own fresh copy;
+# $C and $CH go back to the typography company so the checks below run on it.
+TP_C="$C"; TP_CH="$CH"
+use branddefer
+python3 - "$C/$ID_REL/tokens.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+fonts = d.setdefault("type", {}).setdefault("fonts", {})
+if isinstance(fonts.get("body"), dict):
+    fonts["body"]["family"] = "Nope Sans"
+else:
+    fonts["body"] = {"family": "Nope Sans"}
+json.dump(d, open(p, "w"), indent=2)
+PY
+ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json"
+TNF="$C/$ID_REL/choices/type-taste.html"
+check "a brand font the library cannot provide is shown with a note, not dropped" tpcode 0
+check "the page names it with the note, as a name-only entry of the brand's fonts and no face" \
+  fx page "$TNF" '"Nope Sans" in html and "not available in the library — the page cannot preview it; it stays as the brand has it" in html and {"id": "nopesans", "family": "Nope Sans", "kind": "sans", "note": "not available in the library — the page cannot preview it; it stays as the brand has it"} in d["faces"] and not any(f["id"] == "nopesans" and "weights" in f for f in d["faces"])'
+check "the name-only card registers no font: the page still passes the page check" check_page "$TNF"
+check "and the build says why on stderr, naming the family and its folder" says_all "$C.tp.out" "Nope Sans" "nopesans"
+typage "$C" "$T/type-cands.json"
+check "with no listing set it is shown name-only too, and the page still builds" tpcode 0
+check "and the page still names it with the note" \
+  fx page "$TNF" '"Nope Sans" in html and "not available in the library" in html'
 C="$TP_C"; CH="$TP_CH"
 use typage2; CH="$C/$ID_REL/choices"; mkdir -p "$CH"
 printf '{"step": "type", "choice": {"type-body": "slant"}, "reason": "Warm", "result": {"fonts": {}}}' >"$CH/type.json"; typage "$C" "$T/type-cands.json" --stage roles
