@@ -149,7 +149,8 @@ JS = r"""
     var base = found.base.v, rt = found.ratio.v;
     function step(n) { return Math.round(base * Math.pow(rt, n) * 10) / 10; }
     var sizes = { small: Math.max(14, step(-1)), body: base, h3: step(1), h2: step(2), h1: step(3), display: step(4), "display-xl": step(5) };
-    return { pal: pal, preset: preset, found: found, comps: comps, faces: faces, sizes: sizes, base: base, ratio: rt, leading: found.leading.v };
+    return { pal: pal, preset: preset, found: found, comps: comps, faces: faces, sizes: sizes, base: base, ratio: rt, leading: found.leading.v,
+             lhHeading: (d.leadings || {}).heading || 1.25, lhDisplay: (d.leadings || {}).display || 1.1 };
   }
   function checks(s) {
     var out = [];
@@ -209,7 +210,7 @@ JS = r"""
     v.setProperty("--c-tint", mix(p.accent, p.bg, 16));
     v.setProperty("--logo-0", p.text); v.setProperty("--logo-1", p.accent); v.setProperty("--logo-2", p.muted);
     ["small", "body", "h3", "h2", "h1", "display", "display-xl"].forEach(function (k) { v.setProperty("--fs-" + k, s.sizes[k] + "px"); });
-    v.setProperty("--lh-body", s.leading); v.setProperty("--lh-heading", 1.25); v.setProperty("--lh-display", 1.1);
+    v.setProperty("--lh-body", s.leading); v.setProperty("--lh-heading", s.lhHeading); v.setProperty("--lh-display", s.lhDisplay);
     s.found.space.v.forEach(function (n, i) { v.setProperty("--s" + (i + 1), n + "px"); });
     ["sm", "md", "lg", "button"].forEach(function (k) { v.setProperty("--r-" + k, s.found.radius.v[k] + "px"); });
     v.setProperty("--sh-card", s.found.elevation.v.card); v.setProperty("--sh-overlay", s.found.elevation.v.overlay);
@@ -232,7 +233,7 @@ JS = r"""
   function exportTokens(s) {
     var t = JSON.parse(JSON.stringify(d.tokens));
     ["light", "dark"].forEach(function (m) { Object.keys(s.pal[m]).forEach(function (k) { t[m][k] = s.pal[m][k]; }); });
-    t.type = { fonts: {}, scale: { base: s.base, ratio: s.ratio, minimum: d.min.body, sizes: s.sizes, lineHeight: { body: s.leading, heading: 1.25, display: 1.1 } } };
+    t.type = { fonts: {}, scale: { base: s.base, ratio: s.ratio, minimum: d.min.body, sizes: s.sizes, lineHeight: { body: s.leading, heading: s.lhHeading, display: s.lhDisplay } } };
     // scale steps beyond the flat shape (a display-xl, an h4) are the brand's own steps: they pass through
     // verbatim beside the flat scale, never silently dropped; the checks read only the flat keys
     Object.keys(((d.tokens.type || {}).scale) || {}).forEach(function (k) {
@@ -518,7 +519,28 @@ def build(company, candidates):
     nav = "".join(f'<button type="button" data-tab-button="{k}" aria-selected="{"true" if k == "palette" else "false"}">{n}'
                   f'{"<span class=n id=open-count></span>" if k == "checks" else ""}</button>' for k, n, _ in tabs)
     panels = "".join(f'<div class="tabbody" data-tab="{k}"{"" if k == "palette" else " hidden"}>{h}</div>' for k, _, h in tabs)
-    data = {"presets": presets, "roles": roles, "roleKeys": list(ROLE_KEYS), "foundations": foundations, "components": components, "faces": rows,
+    # heading/display leadings have no card here either: seed from the saved foundations result, else the
+    # tokens' flat lineHeight, else a role-shaped source step's leading (h2 / display), else the defaults
+    def _is_number(value):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    def _lh(saved, key, step_key, default):
+        if _is_number(saved.get(key)):
+            return saved[key]
+        typ = tokens.get("type") if isinstance(tokens.get("type"), dict) else {}
+        scale = typ.get("scale") if isinstance(typ.get("scale"), dict) else {}
+        flat = scale.get("lineHeight") if isinstance(scale.get("lineHeight"), dict) else {}
+        if _is_number(flat.get(key)):
+            return flat[key]
+        step = scale.get(step_key) if isinstance(scale.get(step_key), dict) else {}
+        return step["leading"] if _is_number(step.get("leading")) else default
+
+    _saved_type = (((choicepage.saved_choice(company, "foundations") or {}).get("result") or {}).get("type") or {})
+    _saved_scale = _saved_type.get("scale") if isinstance(_saved_type, dict) else {}
+    _saved_lh = _saved_scale.get("lineHeight") if isinstance(_saved_scale, dict) else {}
+    _saved_lh = _saved_lh if isinstance(_saved_lh, dict) else {}
+    leadings = {"heading": _lh(_saved_lh, "heading", "h2", 1.25), "display": _lh(_saved_lh, "display", "display", 1.1)}
+    data = {"presets": presets, "roles": roles, "roleKeys": list(ROLE_KEYS), "foundations": foundations, "components": components, "faces": rows, "leadings": leadings,
             "icons": icon_set, "roleNames": role_names, "fallback": typepage.FALLBACK, "needs": NEEDS, "weights": typepage.WEIGHTS, "savedWeights": saved_weights, "palette": yours, "tokens": tokens,
             "accepted": [a for a in tokens.get("accepted") or [] if isinstance(a, dict)],
             "pairs": [{"fgs": list(f), "bgs": list(b), "kind": k, "minimum": m} for f, b, k, m in brand.PAIRS],

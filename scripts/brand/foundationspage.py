@@ -3,8 +3,9 @@ described.
 
     foundationspage.py DIR [CANDIDATES.json]
 
-A card for each foundation (body size, type scale, line height, spacing, corners, depth, motion, focus, touch size,
-breakpoints), each with a few candidates; a look sets them all at once. One live sample shows every choice together: text
+A card for each foundation (body size, type scale, line height, spacing, corners, depth, motion, focus, pointer size,
+touch size, breakpoints), each with a few candidates; a look sets them all at once. A saved choice, else the
+candidate the tokens already hold, opens checked. One live sample shows every choice together: text
 at its sizes, a card with a button and a field, depth, motion played on a loop and still where the device asks for reduced
 motion, and a ruler of screen widths with the usual devices and a width slider. The company's rules are checked as the founder
 chooses, in words (the same minimums as brand.py, and the focus colour against the founder's saved palette). The founder's choice and the
@@ -96,7 +97,8 @@ JS = """
     if (d.focusOnAccent && !fo["on-accent-role"]) { fo = Object.assign({}, fo, { "on-accent-role": d.focusOnAccent }); }
     return { sizes: sizes, leading: lead, space: cand("space").v, radius: cand("radius").v, elevation: cand("elevation").v,
              motion: { distance: mo.distance, duration: mo.duration, easing: mo.easing, reduced: "none" }, focus: fo,
-             target: cand("target").v, touch: cand("target-touch").v, breakpoints: bp.v, cols: bp.cols, base: base, ratio: r };
+             target: cand("target").v, touch: cand("target-touch").v, breakpoints: bp.v, cols: bp.cols, base: base, ratio: r,
+             lhHeading: (d.leadings || {}).heading || 1.25, lhDisplay: (d.leadings || {}).display || 1.1 };
   }
   function curve(easing) {
     var m = /cubic-bezier\\(([^)]+)\\)/.exec(easing);
@@ -106,7 +108,7 @@ JS = """
   function render() {
     var v = values(), s = document.getElementById("stage").style;
     ["small", "body", "h3", "h2", "h1", "display", "display-xl"].forEach(function (k) { s.setProperty("--fs-" + k, px(v.sizes[k])); });
-    s.setProperty("--lh-body", v.leading); s.setProperty("--lh-heading", 1.25); s.setProperty("--lh-display", 1.1);
+    s.setProperty("--lh-body", v.leading); s.setProperty("--lh-heading", v.lhHeading); s.setProperty("--lh-display", v.lhDisplay);
     v.space.forEach(function (n, i) { s.setProperty("--s" + (i + 1), px(n)); });
     ["sm", "md", "lg", "button"].forEach(function (k) { s.setProperty("--r-" + k, px(v.radius[k])); });
     s.setProperty("--sh-card", v.elevation.card); s.setProperty("--sh-overlay", v.elevation.overlay);
@@ -165,7 +167,7 @@ JS = """
   }
   window.__choiceResult = function () {
     var v = values();
-    return { type: { scale: { base: v.base, ratio: v.ratio, minimum: d.min.body, sizes: v.sizes, lineHeight: { body: v.leading, heading: 1.25, display: 1.1 } } },
+    return { type: { scale: { base: v.base, ratio: v.ratio, minimum: d.min.body, sizes: v.sizes, lineHeight: { body: v.leading, heading: v.lhHeading, display: v.lhDisplay } } },
              space: v.space, radius: v.radius, elevation: v.elevation, motion: v.motion,
              focus: v.focus, target: v.target, "target-touch": v.touch, breakpoints: v.breakpoints, kept: Object.keys(kept).filter(function (k) { return kept[k]; }) };
   };
@@ -237,11 +239,37 @@ def build(company, candidates):
     e = htmllib.escape
     looks = [l for l in spec.get("looks", []) if all(any(str(c["id"]) == str(v) for c in next(f for f in spec["foundations"] if f["id"] == k)["cands"])
                                                      for k, v in l["pick"].items() if any(f["id"] == k for f in spec["foundations"]))]
+    # preselection: a saved choice wins; else the candidate the tokens already hold opens checked (an adopted
+    # brand's staged values are proposals to confirm, not invisible), else the first candidate
+    def same(a, b):
+        return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+    tscale = ((tokens.get("type") or {}).get("scale") or {}) if isinstance(tokens.get("type"), dict) else {}
+    tmotion = tokens.get("motion") if isinstance(tokens.get("motion"), dict) else {}
+    tfocus = tokens.get("focus") if isinstance(tokens.get("focus"), dict) else {}
+    currents = {"base": tscale.get("base"), "ratio": tscale.get("ratio"),
+                "leading": (tscale.get("lineHeight") or {}).get("body") if isinstance(tscale.get("lineHeight"), dict) else None,
+                "space": tokens.get("space"), "radius": tokens.get("radius"), "elevation": tokens.get("elevation"),
+                "motion": {k: tmotion.get(k) for k in ("duration", "easing", "distance")} if tmotion else None,
+                "focus": {k: tfocus.get(k) for k in ("role", "width", "offset")} if tfocus else None,
+                "target": tokens.get("target"), "target-touch": tokens.get("target-touch"), "breakpoints": tokens.get("breakpoints")}
+
+    def matches(cand_v, cur, fid):
+        if cur is None or same(cand_v, cur):
+            return cur is not None and same(cand_v, cur)
+        if fid == "focus" and isinstance(cand_v, dict) and "on-accent-role" not in cand_v:
+            return same(cand_v, cur)
+        return False
+
     start = {}
     for f in spec["foundations"]:
         ids = [str(c["id"]) for c in f["cands"]]
         want = str(choice.get("f-" + f["id"], ""))
-        start[f["id"]] = want if want in ids else ids[0]
+        if want in ids:
+            start[f["id"]] = want
+        else:
+            hit = next((str(c["id"]) for c in f["cands"] if matches(c["v"], currents.get(f["id"]), f["id"])), None)
+            start[f["id"]] = hit if hit is not None else ids[0]
     match = next((l["id"] for l in looks if all(start.get(k) == str(v) for k, v in l["pick"].items())), None)
     cards = []
     if looks:
@@ -270,8 +298,22 @@ def build(company, candidates):
               '<label class="small">Width <input type="range" id="width-slider" min="320" max="1600" value="820"></label><p class="small" id="width-words"></p>'
               '<div class="cells" id="cells"></div></div>')
     focus_on_accent = (tokens.get("focus") or {}).get("on-accent-role") if isinstance(tokens.get("focus"), dict) else None
+    # heading/display leadings have no card: seed them from the saved foundations result, else the tokens'
+    # flat lineHeight, else the standing defaults (1.25 / 1.1) — never silently reset a staged proposal
+    saved_lh = (((saved or {}).get("result") or {}).get("type") or {}).get("scale", {})
+    saved_lh = saved_lh.get("lineHeight") if isinstance(saved_lh, dict) else {}
+    token_lh = tscale.get("lineHeight") if isinstance(tscale.get("lineHeight"), dict) else {}
+
+    def seeded_leading(key, default):
+        for source in (saved_lh if isinstance(saved_lh, dict) else {}, token_lh):
+            value = source.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return value
+        return default
+
+    leadings = {"heading": seeded_leading("heading", 1.25), "display": seeded_leading("display", 1.1)}
     data = {"foundations": spec["foundations"], "looks": looks, "devices": DEVICES, "palette": colours,
-            "focusOnAccent": focus_on_accent if focus_on_accent in brand.COLOURS else None,
+            "focusOnAccent": focus_on_accent if focus_on_accent in brand.COLOURS else None, "leadings": leadings,
             "min": {"body": brand.MIN_BODY, "leading": brand.MIN_LEADING, "focus": brand.MIN_FOCUS, "target": brand.MIN_TARGET,
                     "touch": brand.MIN_TOUCH_TARGET, "contrast": brand.MIN_FOCUS_CONTRAST}}
     body = (f'<div class="stage" id="stage" data-preview>{sample}<p class="progress" id="progress"></p>' + "".join(cards) +

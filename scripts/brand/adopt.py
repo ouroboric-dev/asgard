@@ -72,7 +72,8 @@ def main(argv):
     if nameless:
         missing.append("no font family chosen for " + ", ".join(nameless))
     scale = typ.get("scale") if typ else None
-    if isinstance(scale, dict) and any(isinstance(v, dict) and "size" in v for v in scale.values()):
+    # only a scale with no flat shape is the per-role shape; step records preserved beside a flat scale are fine
+    if isinstance(scale, dict) and "sizes" not in scale and any(isinstance(v, dict) and "size" in v for v in scale.values()):
         missing.append("the type scale is in the per-role shape; the checks read the flat shape "
                        "(type.scale.base, type.scale.ratio, type.scale.minimum, type.scale.sizes, type.scale.lineHeight)")
     light = tokens.get("light")
