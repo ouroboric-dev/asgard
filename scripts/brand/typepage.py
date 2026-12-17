@@ -600,7 +600,8 @@ def build(company, candidates, wanted):
             # already defaults it; a pool face keeps its own suits.
             liked = [i for i in favourites if r in by_id[i].get("suits", list(ROLES))]
             head = brand_of.get(r)
-            mine = ([head] if head else []) + liked
+            # The brand's face for a role and one the founder liked can be the same face: offered once, the brand's first.
+            mine = list(dict.fromkeys(([head] if head else []) + liked))
             if not liked:
                 # No liked face suits this role, so the start-tier faces that do are offered — even when the role has a
                 # brand face: the offering gains the brand face, it does not replace the rest.

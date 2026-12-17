@@ -2026,6 +2026,9 @@ ASGARD_FONTS_LISTING="$T/brand-listing.json" typage "$C" "$T/type-cands.json" --
 check "a face the founder liked on taste, fetched from the library for a brand family, is offered on the roles page" tpcode 0
 check "and it joins the body role's offering, not only the role the tokens name a family for" \
   fx page "$C/$ID_REL/choices/type.html" '"fjallaone" in [f["id"] for f in d["roleFaces"]["body"]]'
+# The brand's face for a role and one the founder liked are the same face: offered once, the brand's first, never twice.
+check "no role offers the same face twice when the brand's face is also one the founder liked" \
+  fx page "$C/$ID_REL/choices/type.html" 'all(len(ids) == len(set(ids)) for ids in ([f["id"] for f in d["roleFaces"][r]] for r in d["roles"]))'
 C="$TP_C"; CH="$TP_CH"
 # Round-2 fix (spec-5): a role the tokens name a brand face for, and none of the founder's favourites suit, is still
 # offered the start-tier faces that do — the offering gains the brand face, it does not replace the rest (plan T005).
