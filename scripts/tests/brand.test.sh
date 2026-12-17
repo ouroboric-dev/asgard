@@ -2666,6 +2666,38 @@ PY
 play "$C"
 check "the playground opens on a folder whose tokens carry a font family as the type, not a scale" plcode 0
 
+# An adopted brand: the palette round is the brand's own palette copied as-is and the founder keeps it, so a
+# round preset and the saved palette are the same colours. The playground offers that palette once, as the
+# company's own — twice under two names is one option that changes nothing, and the page check refuses it.
+use playdup; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"
+cp -R "$T/play/$ID_REL/choices/." "$CH/"
+fx draw mark "$SRC/logo.png"
+python3 - "$CH" <<'PY'
+import json, sys
+ch = sys.argv[1]
+pal = json.load(open(ch + "/palette.json"))["result"]
+rnd = {"round": 1, "presets": [{"id": "ouroboric", "name": "Ouroboric brand", "light": pal["light"], "dark": pal["dark"]}]}
+json.dump(rnd, open(ch + "/palette-round-1.json", "w"))
+PY
+play "$C"
+check "the playground is built when the round's only preset is the saved palette itself" plcode 0
+check "and that palette is offered once, not twice" \
+  fx page "$PGP" '[p["id"] for p in d["presets"]] == ["yours"]'
+check "and the page passes the page check" check_page "$PGP"
+python3 - "$CH" <<'PY'
+import json, sys
+ch = sys.argv[1]
+pal = json.load(open(ch + "/palette.json"))["result"]
+other = {"light": {**pal["light"], "accent": "#FF4F00"}, "dark": {**pal["dark"], "accent": "#FF4F00"}}
+rnd = {"round": 1, "presets": [{"id": "ouroboric", "name": "Ouroboric brand", "light": pal["light"], "dark": pal["dark"]},
+                                {"id": "ember", "name": "Ember", **other}]}
+json.dump(rnd, open(ch + "/palette-round-1.json", "w"))
+PY
+play "$C"
+check "a round preset of different colours is still offered, after the company's own" \
+  fx page "$PGP" '[p["id"] for p in d["presets"]] == ["yours", "ember"]'
+check "and the page still passes the page check" check_page "$PGP"
+
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329
 tools_use_no_trade_words() { ! grep -rniE "book a date|photograph|price card|social post|portrait|wedding|gallery cover" "$HERE/../brand" --include=*.py --include=*.json --include=*.sh | grep -v "faces-source.json\|faces.json" | grep -q .; }

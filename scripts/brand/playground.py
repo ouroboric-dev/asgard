@@ -397,6 +397,14 @@ def build(company, candidates):
         for mode in ("light", "dark"):
             for k in MESSAGE_KEYS:
                 p[mode].setdefault(k, yours[mode].get(k, "#000000"))
+    # A round preset can be the saved palette itself — an adopted brand's round is its own palette copied as-is,
+    # kept verbatim: offered once, as the company's own, never twice under two names.
+    distinct = []
+    for p in presets:
+        if any(p["light"] == q["light"] and p["dark"] == q["dark"] for q in distinct):
+            continue
+        distinct.append(p)
+    presets = distinct
     roles = {}
     for role, cands in (rnd.get("roles") or {}).items():
         mine = [{k: (v.upper() if k in ("light", "dark") else v) for k, v in c.items()} for c in cands
