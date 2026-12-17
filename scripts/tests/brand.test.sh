@@ -1596,6 +1596,10 @@ check "a candidate colour that breaks a rule shows a warning in words" \
   fx browse "$PG" '(() => { document.querySelector("input[name=role-muted][value=fainter]").click(); return document.getElementById("warnings").textContent.includes("muted on bg"); })()'
 check "the final palette is what the agent reads: a result with both modes" \
   fx browse "$PG" 'window.__choiceResult && window.__choiceResult().light.bg && window.__choiceResult().dark.bg'
+check "each message colour has its own card and its own value to set, like every other colour" \
+  fx page "$PG" 'all(k in d["keys"] for k in ("ok", "warn", "crit")) and "data-choice-field=\"custom-warn\"" in html and "data-option-group=\"role-ok\"" in html'
+check "and a message colour set by hand lands in the palette it hands back" \
+  fx browse "$PG" '(() => { const f = document.querySelector("input[data-choice-field=custom-warn]"); f.value = "#916100 | #D29922"; f.dispatchEvent(new Event("input", {bubbles: true})); return window.__choiceResult().light.warn === "#916100" && window.__choiceResult().dark.warn === "#D29922"; })()'
 check "the page builds strictly with the choices in the docs" builds "$C"
 check "the names check passes" names_pass "$C"
 fx round "$ROUNDF" ok; "$BRAND" palette "$C" "$ROUNDF" >/dev/null 2>&1; palpage
@@ -2778,6 +2782,19 @@ check "and the saved scale and leading" \
 check "and the saved pointer size" says "$PGP" 'name="f-target" value="44" checked'
 check "and the result it hands back carries the saved scale" \
   fx browse "$PGP" 'window.__choiceResult().tokens.type.scale.base === 18 && window.__choiceResult().tokens.type.scale.ratio === 1.333 && window.__choiceResult().tokens.target === 44'
+check "and the page passes the page check" check_page "$PGP"
+
+# The message colours are graded like every other colour — as text on the background, on a surface and on their
+# own tints — so the playground offers a value of their own for them too, not only inside the preset.
+use playmsg; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"
+cp -R "$T/play/$ID_REL/choices/." "$CH/"
+fx draw mark "$SRC/logo.png"
+play "$C"
+check "the playground is built with the message colours in the saved palette" plcode 0
+check "and it offers a value of their own for the message colours" \
+  fx browse "$PGP" '["ok", "warn", "crit"].every(k => document.querySelector("input[data-choice-field=custom-" + k + "]"))'
+check "and a warn set too light there opens its contrast check, and a readable one closes it" \
+  fx browse "$PGP" '(() => { const f = document.querySelector("input[data-choice-field=custom-warn]"); f.value = "#BBBBBB | #666666"; f.dispatchEvent(new Event("input", {bubbles: true})); const open = window.__checks().some(c => c.id === "contrast:light:warn/surface" && !c.pass); f.value = "#8A5A00 | #666666"; f.dispatchEvent(new Event("input", {bubbles: true})); const shut = window.__checks().some(c => c.id === "contrast:light:warn/surface" && c.pass); return open && shut; })()'
 check "and the page passes the page check" check_page "$PGP"
 
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
