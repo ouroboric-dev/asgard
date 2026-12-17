@@ -2698,6 +2698,40 @@ check "a round preset of different colours is still offered, after the company's
   fx page "$PGP" '[p["id"] for p in d["presets"]] == ["yours", "ember"]'
 check "and the page still passes the page check" check_page "$PGP"
 
+# The founder chose the foundations on their own page; the playground is where they change anything once more,
+# so it starts from those choices, not from the tokens they have not been applied to yet.
+use playseed; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; PGP="$CH/playground.html"; mkdir -p "$CH"
+cp -R "$T/play/$ID_REL/choices/." "$CH/"
+fx draw mark "$SRC/logo.png"
+python3 - "$CH" "$TK" <<'PY'
+import json, sys
+ch, tk = sys.argv[1], sys.argv[2]
+t = json.load(open(tk))
+t["type"]["scale"].update({"base": 16, "ratio": 1.2})
+t["type"]["scale"].setdefault("lineHeight", {})["body"] = 1.6
+t["target"] = 24
+json.dump(t, open(tk, "w"), indent=2)
+saved = {"type": {"scale": {"base": 18, "ratio": 1.333, "minimum": 16,
+                            "sizes": {"small": 14, "body": 18, "h3": 24, "h2": 32, "h1": 42.6, "display": 56.8, "display-xl": 75.8},
+                            "lineHeight": {"body": 1.5, "heading": 1.2, "display": 1.1}}},
+         "space": [8, 12, 16, 24, 32, 48, 64], "radius": {"sm": 2, "md": 4, "lg": 6, "button": 4},
+         "elevation": {"card": "0 2px 4px rgba(0, 0, 0, .08), 0 10px 28px rgba(0, 0, 0, .12)", "overlay": "0 16px 48px rgba(0, 0, 0, .24)"},
+         "motion": {"duration": 150, "easing": "cubic-bezier(.2, 0, 0, 1)", "distance": 4, "reduced": "none"},
+         "focus": {"role": "accent", "width": 3, "offset": 2, "on-accent-role": "on-accent"},
+         "target": 44, "target-touch": 44, "breakpoints": [640, 960, 1280], "kept": []}
+json.dump({"step": "foundations", "choice": {}, "reason": "", "result": saved}, open(ch + "/foundations.json", "w"))
+PY
+play "$C"
+check "the playground is built with a saved foundations choice in the folder" plcode 0
+check "and it opens on the founder's saved foundations, not the tokens': body size 18 where the tokens hold 16" \
+  says "$PGP" 'name="f-base" value="18" checked'
+check "and the saved scale and leading" \
+  fx page "$PGP" '"name=\"f-ratio\" value=\"1.333\" checked" in html and "name=\"f-leading\" value=\"1.5\" checked" in html'
+check "and the saved pointer size" says "$PGP" 'name="f-target" value="44" checked'
+check "and the result it hands back carries the saved scale" \
+  fx browse "$PGP" 'window.__choiceResult().tokens.type.scale.base === 18 && window.__choiceResult().tokens.type.scale.ratio === 1.333 && window.__choiceResult().tokens.target === 44'
+check "and the page passes the page check" check_page "$PGP"
+
 # The tools are generic: the words of one trade, and the habits of one company's rehearsal, do not belong in them.
 # shellcheck disable=SC2329
 tools_use_no_trade_words() { ! grep -rniE "book a date|photograph|price card|social post|portrait|wedding|gallery cover" "$HERE/../brand" --include=*.py --include=*.json --include=*.sh | grep -v "faces-source.json\|faces.json" | grep -q .; }
