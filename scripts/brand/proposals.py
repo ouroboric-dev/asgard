@@ -418,7 +418,7 @@ def run(company, candidates, resvg, choose):
         html = choicepage.skeleton("logo", f"Logo proposals for {name}",
                                    "Each proposal is shown in the same order and parts: the logo at 16, 24, 32 and 48 pixels, "
                                    "then the mark at 16, 32 and 64 pixels with an enlarged 16, each in a light and a dark row. "
-                                   "Choose one proposal and one lettering.", body, data, saved, css=CSS, js=JS)
+                                   "Choose one proposal and one lettering.", body, data, saved, css=CSS, js=JS, company=company)
         out = os.path.join(company, CHOICES)
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "logo-proposals.html"), "w", encoding="utf-8") as fh:

@@ -14,16 +14,21 @@ inside `[data-preview]`. Font names inside inline `style` attributes are single-
 import hashlib
 import json
 import os
+import re
 
 CHOICES = "docs/7-branding/identity/choices"
 STEPS = ("logo", "palette", "fonts", "type-taste", "type-depth", "type", "foundations", "icons-taste", "icons", "components",
          "playground")
 TOKEN_PLACEHOLDER = "__CHOICE_TOKEN__"
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+CHROME_KEYS = ("accent", "accent-text", "on-accent")
+CHROME_DEFAULTS = {"light": {"accent": "#0b5fcc", "accent-text": "#0b5fcc", "on-accent": "#fff"},
+                   "dark": {"accent": "#6ea8fe", "accent-text": "#6ea8fe", "on-accent": "#121212"}}
 
 CSS = """
-:root { --bg: #fff; --surface: #f4f4f4; --text: #1a1a1a; --muted: #555; --line: #d8d8d8; --accent: #0b5fcc; --on-accent: #fff; --warn-bg: #fdf0d8; --warn: #6b3d08; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: #6ea8fe; --on-accent: #121212; --warn-bg: #3a2a16; --warn: #f3d3a8; } }
-:root[data-theme="dark"] { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: #6ea8fe; --on-accent: #121212; --warn-bg: #3a2a16; --warn: #f3d3a8; }
+:root { --bg: #fff; --surface: #f4f4f4; --text: #1a1a1a; --muted: #555; --line: #d8d8d8; --accent: __ACCENT_LIGHT__; --accent-text: __ACCENT_TEXT_LIGHT__; --on-accent: __ON_ACCENT_LIGHT__; --warn-bg: #fdf0d8; --warn: #6b3d08; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: __ACCENT_DARK__; --accent-text: __ACCENT_TEXT_DARK__; --on-accent: __ON_ACCENT_DARK__; --warn-bg: #3a2a16; --warn: #f3d3a8; } }
+:root[data-theme="dark"] { --bg: #121212; --surface: #1e1e1e; --text: #ededed; --muted: #b0b0b0; --line: #333; --accent: __ACCENT_DARK__; --accent-text: __ACCENT_TEXT_DARK__; --on-accent: __ON_ACCENT_DARK__; --warn-bg: #3a2a16; --warn: #f3d3a8; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.1rem; margin: 0 0 4px; } h3 { font-size: .95rem; margin: 16px 0 4px; }
@@ -33,12 +38,14 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .save { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 32px; display: grid; gap: 8px; max-width: 70ch; }
 .save textarea { width: 100%; box-sizing: border-box; font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
 .save button { font: inherit; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
-.save button.plain { background: transparent; color: var(--accent); }
+.save button.plain { background: transparent; color: var(--accent-text); }
 .save button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent-text); }
+input[type="radio"], input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
 #status { color: var(--muted); }
 .theme-switch { display: flex; gap: 6px; margin: 0 0 16px; }
 .theme-switch button { font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--surface); color: var(--text); cursor: pointer; }
-.theme-switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.theme-switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .theme-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 """
 
@@ -136,6 +143,35 @@ def saved_choice(company, step):
     return data if isinstance(data, dict) else None
 
 
+def chrome_palette(company):
+    """The company's palette colours the page chrome is set from: {mode: {accent, accent-text, on-accent}}, each a
+    valid hex value or absent. Per mode, the saved palette (choices/palette.json's result) wins, else the tokens'
+    palette — the precedence the playground uses for its own palette. A palette that names an accent but no
+    accent-text uses the accent for text too. No company, no readable tokens and no saved palette give no colours,
+    and the skeleton keeps its defaults."""
+    if not company:
+        return {}
+    saved = (saved_choice(company, "palette") or {}).get("result")
+    saved = saved if isinstance(saved, dict) else {}
+    try:
+        with open(os.path.join(company, "docs/7-branding/identity/tokens.json"), encoding="utf-8") as fh:
+            tokens = json.load(fh)
+    except (OSError, ValueError):
+        tokens = {}
+    tokens = tokens if isinstance(tokens, dict) else {}
+    out = {}
+    for mode in ("light", "dark"):
+        source = saved.get(mode)
+        if not isinstance(source, dict):
+            source = tokens.get(mode) if isinstance(tokens.get(mode), dict) else {}
+        colours = {k: source[k].upper() for k in CHROME_KEYS
+                   if isinstance(source.get(k), str) and HEX.match(source[k])}
+        if "accent" in colours and "accent-text" not in colours:
+            colours["accent-text"] = colours["accent"]
+        out[mode] = colours
+    return out
+
+
 def facts_of(path):
     """A font file's facts, read from the file now: its weights, whether it has an italic, its family and its hash."""
     from fontTools.ttLib import TTFont
@@ -159,11 +195,19 @@ def script_json(value):
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
 
 
-def skeleton(step, title, lead, body, data, saved, css="", js="", restore=True):
+def skeleton(step, title, lead, body, data, saved, css="", js="", restore=True, company=None):
     """One choice page. `body` holds the options (radio groups in `[data-option-group]`) and the preview
-    (`[data-preview]`); `data` is the page's own data, `saved` the founder's saved choice or None."""
+    (`[data-preview]`); `data` is the page's own data, `saved` the founder's saved choice or None. `company`, when
+    given, sets the chrome's accent colours from the company's palette (see chrome_palette); without a palette the
+    defaults stand."""
     if step not in STEPS:
         raise ValueError(f"{step} is not one of the design's steps")
+    palette = chrome_palette(company)
+    base_css = CSS
+    for mode, suffix in (("light", "LIGHT"), ("dark", "DARK")):
+        for key, token in (("accent", "ACCENT"), ("accent-text", "ACCENT_TEXT"), ("on-accent", "ON_ACCENT")):
+            base_css = base_css.replace(f"__{token}_{suffix}__",
+                                        palette.get(mode, {}).get(key) or CHROME_DEFAULTS[mode][key])
     code = JS.replace("STEP_JSON", json.dumps(step)).replace("RESTORE", RESTORE if restore else "")
     return f"""<!doctype html>
 <html lang="en">
@@ -172,7 +216,7 @@ def skeleton(step, title, lead, body, data, saved, css="", js="", restore=True):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 {THEME_HEAD}
-<style>{CSS}{css}</style>
+<style>{base_css}{css}</style>
 </head>
 <body>
 <main>

@@ -2164,6 +2164,50 @@ check "choosing dark forces the attribute and keeps the choice in the browser; s
   fx browse "$FP" '(() => { const q = s => document.querySelector("[data-theme-choice=" + s + "]"); q("dark").click(); const a = document.documentElement.getAttribute("data-theme") === "dark" && localStorage.getItem("brand-theme") === "dark" && q("dark").getAttribute("aria-pressed") === "true"; q("system").click(); return a && document.documentElement.getAttribute("data-theme") === null && localStorage.getItem("brand-theme") === "system" && q("system").getAttribute("aria-pressed") === "true"; })()'
 check "the sample colours carry a forced-dark rule, as a product's tokens.css does" fx page "$FP" '":root[data-theme=\"dark\"]" in html'
 
+# The page chrome takes the company's palette (the founder's report, running the adopt-brand flow on a brand whose
+# accent is orange): the shared skeleton's focus ring, mode switch, save button, checked dot and selected states were
+# the tool's blue on every choice page, whatever palette the company had saved. The saved palette wins over the tokens
+# palette, as the playground's own palette does; with no palette anywhere the tool's default look stays.
+use chromepal; CH="$C/$ID_REL/choices"; TK="$C/$ID_REL/tokens.json"; FP="$CH/foundations.html"; mkdir -p "$CH"
+python3 - "$CH" "$TK" <<'PY'
+import json, sys
+ch, tk = sys.argv[1], sys.argv[2]
+t = json.load(open(tk))
+t["light"].update({"accent": "#1240FF", "accent-text": "#0B2FBF", "on-accent": "#FFFFFF"})
+t["dark"].update({"accent": "#3D7BFF", "accent-text": "#7AA5FF", "on-accent": "#000000"})
+json.dump(t, open(tk, "w"), indent=2)
+good = {"light": {"bg": "#FFFFFF", "surface": "#F5F5F5", "border": "#DDDDDD", "text": "#1A1A1A", "muted": "#555555", "accent": "#FF4F00", "accent-text": "#B33A00", "on-accent": "#FFFFFF", "ok": "#1B6E20", "warn": "#8A5A00", "crit": "#B00020"},
+        "dark": {"bg": "#121212", "surface": "#1E1E1E", "border": "#333333", "text": "#EDEDED", "muted": "#B0B0B0", "accent": "#FF7A33", "accent-text": "#FFA366", "on-accent": "#121212", "ok": "#81C784", "warn": "#FFB74D", "crit": "#EF9A9A"}}
+json.dump({"step": "palette", "choice": {"preset": "calm"}, "reason": "Calm", "result": {"preset": "calm", **good, "kept": []}}, open(ch + "/palette.json", "w"))
+PY
+foundpage "$C"
+check "foundations-page builds for a company with a saved palette" fpcode 0
+check "the chrome variables carry the saved palette in both modes, and the tool's blue is gone from the page" \
+  fx page "$FP" '"--accent: #FF4F00" in html and "--accent: #FF7A33" in html and "--accent-text: #B33A00" in html and "#0b5fcc" not in html.lower() and "#6ea8fe" not in html.lower()'
+check "the focus ring, the mode switch, the save button, the nav buttons and the checked dot are the saved accent in light, and the dark saved accent in dark" \
+  fx browse "$FP" '(() => { const a = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(); document.querySelector("[data-theme-choice=light]").click(); const save = document.querySelector("#save"); save.focus(); const light = a() === "#FF4F00" && getComputedStyle(save).backgroundColor === "rgb(255, 79, 0)" && getComputedStyle(save).outlineColor === "rgb(255, 79, 0)" && getComputedStyle(document.querySelector("[data-theme-choice=light]")).borderTopColor === "rgb(255, 79, 0)" && getComputedStyle(document.querySelector("[data-theme-choice=light]")).color === "rgb(179, 58, 0)" && getComputedStyle(document.querySelector("#next")).color === "rgb(179, 58, 0)" && getComputedStyle(document.querySelector("#next")).borderTopColor === "rgb(255, 79, 0)" && getComputedStyle(document.querySelector("input[type=radio]")).accentColor === "rgb(255, 79, 0)"; document.querySelector("[data-theme-choice=dark]").click(); const dark = a() === "#FF7A33" && getComputedStyle(save).backgroundColor === "rgb(255, 122, 51)" && getComputedStyle(document.querySelector("input[type=radio]")).accentColor === "rgb(255, 122, 51)"; return light && dark; })()'
+typage "$C" "$T/type-cands.json"
+check "type-page builds for the same company" tpcode 0
+TF="$CH/type-taste.html"
+check "its chrome is the saved palette too: the checked dot and a liked face's selected outline are the saved accent" \
+  fx browse "$TF" '(() => { document.querySelector("[data-theme-choice=light]").click(); document.querySelector("input[name=like-clean][value=plain]").click(); const spec = document.querySelector(".spec[data-face=plain]"); return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#FF4F00" && spec.classList.contains("liked") && getComputedStyle(spec).borderTopColor === "rgb(255, 79, 0)" && getComputedStyle(document.querySelector("input[type=radio]")).accentColor === "rgb(255, 79, 0)"; })()'
+check "the foundations page still passes the page check with the palette chrome" check_page "$FP"
+check "and the type page does too" check_page "$TF"
+rm "$CH/palette.json"; foundpage "$C"
+check "with no saved palette, the chrome takes the tokens palette" \
+  fx browse "$FP" '(() => { const a = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(); document.querySelector("[data-theme-choice=light]").click(); const light = a() === "#1240FF" && getComputedStyle(document.querySelector("#save")).backgroundColor === "rgb(18, 64, 255)"; document.querySelector("[data-theme-choice=dark]").click(); return light && a() === "#3D7BFF"; })()'
+python3 - "$TK" <<'PY'
+import json, sys
+p = sys.argv[1]; t = json.load(open(p))
+for m in ("light", "dark"):
+    for k in ("accent", "accent-text", "on-accent"):
+        t[m][k] = None
+json.dump(t, open(p, "w"), indent=2)
+PY
+foundpage "$C"
+check "with no palette anywhere, the chrome keeps the tool's default look" \
+  fx browse "$FP" '(() => { document.querySelector("[data-theme-choice=light]").click(); return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#0b5fcc" && getComputedStyle(document.querySelector("#save")).backgroundColor === "rgb(11, 95, 204)"; })()'
+
 fi
 if shard playground; then
 use ref; REFD="$C/$ID_REL/reference"; TK="$C/$ID_REL/tokens.json"; fx palette "$TK"; fx font "$TK" "$C/$ID_REL/fonts/test" "Test Serif" ttf; fx draw mark "$SRC/logo.png"
