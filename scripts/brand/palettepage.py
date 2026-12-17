@@ -21,7 +21,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import choicepage  # noqa: E402
 
-ROLES = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent")
+ROLES = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent", "ok", "warn", "crit")
 ROLE_TEXT = {
     "bg": ("Background", "The page background", "The colour behind everything, and the largest area of the site."),
     "surface": ("Surface", "A raised or inset area", "Cards, fields and the footer sit on it."),
@@ -31,6 +31,9 @@ ROLE_TEXT = {
     "accent": ("Accent", "The brand colour", "Buttons, the focus ring and the selected state. As a shape it needs at least 3:1 against the background."),
     "accent-text": ("Accent text", "The brand colour as text", "Links and outlined buttons. As text it needs at least 4.5:1 against the background."),
     "on-accent": ("Text on accent", "Text on a brand-colour fill", "The label inside a filled button. It needs at least 4.5:1 against the accent."),
+    "ok": ("Success colour", "Success messages", "A message that says something worked. As text it needs at least 4.5:1 on the background, on a surface, and on its own tint."),
+    "warn": ("Warning colour", "Warning messages", "A message that says look out. As text it needs at least 4.5:1 on the background, on a surface, and on its own tint."),
+    "crit": ("Error colour", "Error messages", "A message that says something failed. As text it needs at least 4.5:1 on the background, on a surface, and on its own tint."),
 }
 LABEL = {"bg": "background", "surface": "surface", "border": "border", "text": "text", "muted": "muted text",
          "accent": "accent", "accent-text": "accent text", "on-accent": "text on accent", "ok": "success colour",

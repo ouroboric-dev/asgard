@@ -34,8 +34,8 @@ import typepage  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDENTITY = "docs/7-branding/identity"
-ROLE_KEYS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent")
 MESSAGE_KEYS = ("ok", "warn", "crit")
+ROLE_KEYS = ("bg", "surface", "border", "text", "muted", "accent", "accent-text", "on-accent") + MESSAGE_KEYS
 # What a role needs from its face is what the recipes use, not any one company's choice.
 NEEDS = {"wordmark": [400], "display": [400], "heading": [600], "body": [400, 700], "ui": [400, 500, 600],
          "mono": [400, 600], "dropcap": [400], "ornament": [400]}
@@ -488,7 +488,8 @@ def build(company, candidates):
 
     pal_html = group("preset", "Palette", "Start from one of the palettes, then change a colour at a time.", presets, "yours")
     labels = {"bg": "Background", "surface": "Surface", "border": "Border", "text": "Text", "muted": "Muted text", "accent": "Accent",
-              "accent-text": "Accent text", "on-accent": "Text on accent"}
+              "accent-text": "Accent text", "on-accent": "Text on accent", "ok": "Success message", "warn": "Warning message",
+              "crit": "Error message"}
     for role in ROLE_KEYS:
         if role in roles:
             pal_html += group("p-" + role, labels[role], palettepage.ROLE_TEXT[role][2],
