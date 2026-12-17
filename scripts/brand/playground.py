@@ -277,8 +277,15 @@ JS = r"""
       var head = document.createElement("span"); head.textContent = (c.pass ? "passes: " : (c.kept ? "kept: " : "open: ")) + c.text; li.appendChild(head);
       var id = document.createElement("span"); id.className = "id"; id.textContent = c.id + (c.stale ? " (an exception for another value is out of date)" : ""); li.appendChild(id);
       if (!c.pass) {
-        var box = document.createElement("input"); box.type = "text"; box.placeholder = "Keep it anyway: why?"; box.value = c.reason || "";
-        box.addEventListener("change", function () { if (box.value.trim()) { kept[c.id + "=" + c.value] = { id: c.id, value: c.value, reason: box.value.trim() }; } else { delete kept[c.id + "=" + c.value]; } render(); });
+        var box = document.createElement("input"); box.type = "text"; box.placeholder = "Why? (optional)"; box.value = c.reason || "";
+        box.addEventListener("change", function () { var k = kept[c.id + "=" + c.value]; if (k) { k.reason = box.value.trim(); } render(); });
+        var toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = c.kept ? "Kept — undo" : "Keep it anyway";
+        toggle.addEventListener("click", function () {
+          var key = c.id + "=" + c.value;
+          if (kept[key]) { delete kept[key]; } else { kept[key] = { id: c.id, value: c.value, reason: box.value.trim() }; }
+          render();
+        });
+        li.appendChild(toggle);
         li.appendChild(box);
       }
       ul.appendChild(li);
@@ -568,7 +575,7 @@ def build(company, candidates):
             f'</div><div class="viewport">{site}</div></div></div>')
     page = choicepage.skeleton("playground", "Your design system, together",
                                "This is everything you chose, on a sample site. Change anything once more; the checks on the Checks tab say "
-                               "what each change costs, and you may keep a failure with your reason.", body, data, saved,
+                               "what each change costs, and you may keep a failure — with a reason if you like.", body, data, saved,
                                css=CSS + recipes.css().replace("INPUTS_HASH", "playground") + "".join(embeds), js=JS)
     out = os.path.join(company, choicepage.CHOICES)
     os.makedirs(out, exist_ok=True)
