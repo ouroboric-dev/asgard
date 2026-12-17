@@ -180,7 +180,8 @@ JS = r"""
     add("target-touch", touch, touch >= d.min.touch, "The touch target is " + touch + " px, the minimum is " + d.min.touch + " px.");
     ["light", "dark"].forEach(function (mode) {
       var p = s.pal[mode];
-      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
+      ["bg", "surface", "accent", "on-accent", "ok", "warn", "crit"].forEach(function (fill) {
+        if (!p[fill]) { return; }
         var fr = fill === "accent" && fo["on-accent-role"] ? fo["on-accent-role"] : fo.role;
         var fg = fr === "text" ? p.text : p[fr];
         var r = ratio(fg, p[fill]); add("focus:" + mode + ":" + fill, (fg + "/" + p[fill]).toUpperCase(), r >= d.min.contrast, mode + ": the focus colour " + fr + " on " + fill + " is " + shown(r) + ":1, the minimum is " + d.min.contrast + ":1.");
