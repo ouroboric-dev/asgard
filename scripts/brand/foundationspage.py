@@ -157,7 +157,8 @@ JS = """
     if (v.touch < d.min.touch) { add("target-touch", v.touch, "The touch target is " + v.touch + " px, under the minimum " + d.min.touch + " px."); }
     ["light", "dark"].forEach(function (mode) {
       var p = d.palette[mode];
-      ["bg", "surface", "accent", "on-accent"].forEach(function (fill) {
+      ["bg", "surface", "accent", "on-accent", "ok", "warn", "crit"].forEach(function (fill) {
+        if (!p[fill]) { return; }
         var fr = fill === "accent" && v.focus["on-accent-role"] ? v.focus["on-accent-role"] : v.focus.role;
         var fg = fr === "text" ? p.text : p[fr];
         var r = ratio(fg, p[fill]);
@@ -235,7 +236,7 @@ def build(company, candidates):
         source = palette.get(m) or tokens.get(m) or {}
         if not isinstance(source, dict):
             source = {}
-        colours[m] = {**NEUTRAL[m], **{k: v for k, v in source.items() if k in NEUTRAL[m] and isinstance(v, str)}}
+        colours[m] = {**NEUTRAL[m], **{k: v for k, v in source.items() if (k in NEUTRAL[m] or k in ("ok", "warn", "crit")) and isinstance(v, str)}}
     e = htmllib.escape
     looks = [l for l in spec.get("looks", []) if all(any(str(c["id"]) == str(v) for c in next(f for f in spec["foundations"] if f["id"] == k)["cands"])
                                                      for k, v in l["pick"].items() if any(f["id"] == k for f in spec["foundations"]))]
