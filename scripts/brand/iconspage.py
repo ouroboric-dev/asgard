@@ -35,7 +35,7 @@ CSS = """
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs label { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--bg); cursor: pointer; }
 .nav { display: flex; gap: 8px; }
-.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent-text); }
 .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .iset { border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); display: grid; gap: 8px; }
 .iset.liked { border-color: var(--accent); outline: 3px solid var(--accent); }
@@ -299,7 +299,7 @@ def build(company, wanted):
                 + '<span id="current-name"></span></div>')
     body = (f'<div class="stage" id="stage" data-preview>{live}<p class="progress" id="progress"></p>' + "".join(cards) +
             '<div class="nav"><button type="button" id="back">Back</button><button type="button" id="next">Next</button></div></div>')
-    page = choicepage.skeleton(step, title, intro, body, data, saved, css=CSS, js=JS)
+    page = choicepage.skeleton(step, title, intro, body, data, saved, css=CSS, js=JS, company=company)
     out = os.path.join(company, choicepage.CHOICES)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, f"{step}.html"), "w", encoding="utf-8") as fh:

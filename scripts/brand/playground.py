@@ -576,7 +576,7 @@ def build(company, candidates):
     page = choicepage.skeleton("playground", "Your design system, together",
                                "This is everything you chose, on a sample site. Change anything once more; the checks on the Checks tab say "
                                "what each change costs, and you may keep a failure — with a reason if you like.", body, data, saved,
-                               css=CSS + recipes.css().replace("INPUTS_HASH", "playground") + "".join(embeds), js=JS)
+                               css=CSS + recipes.css().replace("INPUTS_HASH", "playground") + "".join(embeds), js=JS, company=company)
     out = os.path.join(company, choicepage.CHOICES)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "playground.html"), "w", encoding="utf-8") as fh:

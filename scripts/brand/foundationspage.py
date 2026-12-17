@@ -65,7 +65,7 @@ CSS = """
 .tabs label { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--bg); cursor: pointer; }
 .note { color: var(--muted); font-size: .85rem; margin: 0; }
 .nav { display: flex; gap: 8px; }
-.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent-text); }
 #chosen { margin: 0 0 12px; padding-left: 1.2rem; display: grid; gap: 4px; }
 [data-card="summary"] { position: sticky; top: 12px; z-index: 1; }
 #warnings { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
@@ -324,7 +324,7 @@ def build(company, candidates):
             css = css.replace(f"__{prefix}{key}__", colours[mode][token])
     page = choicepage.skeleton("foundations", "Your foundations",
                                "Choose how the company feels beyond colour and type: the sizes, the space, the corners, the depth, the motion. "
-                               "One at a time; the sample changes with every option.", body, data, saved, css=css, js=JS)
+                               "One at a time; the sample changes with every option.", body, data, saved, css=css, js=JS, company=company)
     out = os.path.join(company, choicepage.CHOICES)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "foundations.html"), "w", encoding="utf-8") as fh:

@@ -59,7 +59,7 @@ CSS = """
 .options { display: grid; gap: 8px; }
 .options code { font-size: .85rem; }
 .nav { display: flex; gap: 8px; }
-.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.nav button { font: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent-text); }
 .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .words { margin: 0; padding-left: 1.2rem; font-size: .9rem; }
 #warnings { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
@@ -278,7 +278,7 @@ def build(company):
             '<div class="nav"><button type="button" id="back">Back</button><button type="button" id="next">Next</button></div></div>')
     page = choicepage.skeleton("palette", "Your palette",
                                "Choose the colours of the company, one decision at a time. Every colour is shown in light and in dark, "
-                               "and each rule is checked as you go.", body, data, saved, css=CSS, js=JS)
+                               "and each rule is checked as you go.", body, data, saved, css=CSS, js=JS, company=company)
     out = os.path.join(company, choicepage.CHOICES)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "palette.html"), "w", encoding="utf-8") as fh:
