@@ -411,16 +411,22 @@ def build(company, candidates):
                 if not (c["light"].upper() == yours["light"][role] and c["dark"].upper() == yours["dark"][role])]
         if mine:
             roles[role] = mine
-    # the foundations: the company's own values, then the default candidates
+    # the foundations: the company's own values, then the default candidates. The founder chose them on the
+    # foundations page and nothing has been applied to the tokens yet, so a saved foundations choice, where
+    # there is one, is the seed the page opens on — as the palette and the type already seed from theirs.
+    saved_found = (choicepage.saved_choice(company, "foundations") or {}).get("result") or {}
+    seed = {**tokens, **{k: v for k, v in saved_found.items() if k != "type"}}
+    if isinstance(saved_found.get("type"), dict):
+        seed = {**seed, "type": {**(tokens.get("type") or {}), **saved_found["type"]}}
     foundations = foundationspage.defaults()["foundations"]
     for f in foundations:
-        cur = current_value(tokens, f["id"])
+        cur = current_value(seed, f["id"])
         if cur is not None and not any(same(c["v"], cur) for c in f["cands"]):
             f["cands"] = [{"id": "yours", "name": "As you have it", "note": "The company's own value.", "v": cur,
                            **({"cols": [1, 2, 3, 4, 5, 6][:len(cur) + 1]} if f["id"] == "breakpoints" else {})}] + f["cands"]
     start_found = {}
     for f in foundations:
-        cur = current_value(tokens, f["id"])
+        cur = current_value(seed, f["id"])
         start_found[f["id"]] = next((str(c["id"]) for c in f["cands"] if cur is not None and same(c["v"], cur)), str(f["cands"][0]["id"]))
     components = components_defaults()
     chosen = tokens.get("components") if isinstance(tokens.get("components"), dict) else {}
