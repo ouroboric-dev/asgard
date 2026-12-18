@@ -80,25 +80,13 @@ needs an unwritten exception, and a reader of `choices/` gets a different brand 
 Fix direction: `playground-apply` updates the choice files it supersedes, or writes an override record beside them,
 so `choices/` stays the single source of truth.
 
-## 6. DESIGN.md drifts silently after adoption
-
-`DESIGN.md` is "written once, then edited by hand" — `design-md` refuses to rewrite an existing file. But the
-adoption changes the tokens underneath it, and nothing says the hand-edited content is now stale. This run's suite
-passed with a `DESIGN.md` whose front matter contradicts the applied tokens: display "Fjalla One" (tokens: Cinzel),
-wordmark weight 800 (tokens: 600), dark accent-text `#FF4F00` (tokens: `#F24B00`) — and whose prose still names
-Fjalla One for page titles. The front matter is the generated part; comparing it against the tokens is mechanical,
-and no check does.
-
-Fix direction: a freshness check that compares `DESIGN.md`'s front matter against `tokens.json` and ignores the
-hand-edited prose, or a `design-md` refresh mode that updates the generated part in place.
-
-## 7. The playground keep box says "Why? (optional)"; apply requires a reason
+## 6. The playground keep box says "Why? (optional)"; apply requires a reason
 
 The keep box on the playground labels the reason optional, but `playground-apply` refuses a keep without one.
 Filed as B-482 in the yggdrasil backlog (ouroboric-dev/yggdrasil#328, open); the fix direction there is that the
 page should require the reason.
 
-## 8. Ergonomics for the agent and for CI
+## 7. Ergonomics for the agent and for CI
 
 Three small ones from the run:
 
