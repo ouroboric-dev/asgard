@@ -22,6 +22,9 @@ check "it writes the core: voice guide" has "$T/a" docs/7-branding/voice/README.
 check "it writes the core: design tokens" has "$T/a" docs/7-branding/identity/tokens.json
 check "it writes the core: AGENTS.md" has "$T/a" AGENTS.md
 check "the Yggdrasil add-on is on by default" has "$T/a" .ouroboric/standards.yaml
+check "the standards link the docs standard where it lives" grep -q "^  docs-standard: standards/docs.md$" "$T/a/.ouroboric/standards.yaml"
+check "the standards link the writing styles where they live" grep -q "^  writing-styles: standards/writing.md$" "$T/a/.ouroboric/standards.yaml"
+check "the standards link no document that moved" none "$T/a/.ouroboric" "4-ways-of-working/\(docs-standard\|writing-styles\)"
 check "the open-source add-on is off by default" [ ! -e "$T/a/docs/1-company/legal/licences.md" ]
 check "one founder gets no founders' agreement" [ ! -e "$T/a/docs/1-company/founders-agreement.md" ]
 check "every placeholder is filled" none "$T/a" "{{"

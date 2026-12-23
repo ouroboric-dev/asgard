@@ -1,9 +1,9 @@
 # The standards this company follows, linked at a pinned version (docs/4-ways-of-working/README.md).
-# Ouroboric's ways of working.
+# Ouroboric's standards and ways of working.
 source: https://github.com/ouroboric-dev/ouroboric
-ref: bfeae79ce2de8f006c02914444d6bc4aa16cd9c7
+ref: 2be08e034f397d2fe5fde2dbb802687af11d8ff0
 standards:
   spec-driven-development: docs/4-ways-of-working/spec-driven-development.md
-  docs-standard: docs/4-ways-of-working/docs-standard.md
-  writing-styles: docs/4-ways-of-working/writing-styles.md
+  docs-standard: standards/docs.md
+  writing-styles: standards/writing.md
   diagrams: docs/4-ways-of-working/diagrams.md
