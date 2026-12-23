@@ -105,9 +105,14 @@ names_no_company() { [ -z "${ASGARD_PRIVATE_NAMES:-}" ] || [ ! -f "$ASGARD_PRIVA
 check "it names no company or person from the operator's private list (when there is one)" names_no_company
 check "it names no private path" quiet '/home/|~/|\.claude'
 check "it says nothing is final until the founder approves" says "approve"
+# B-586: the guide names only tools that exist. Asgard has no rename script and no check of the whole readiness list.
+check "it names no rename script" quiet 'the rename script'
+check "step 4 says the placeholder is renamed by hand" says "replaces each one by hand"
+check "it names no readiness check that does not exist" quiet 'the readiness check\b'
 # shellcheck disable=SC2329
 step9_says() { awk '/^## Step 9/{p=1; next} /^## /{p=0} p' "$GUIDE" | grep -q -- "$1"; }
 check "step 9 runs brand.py readiness" step9_says "brand.py readiness"
+check "step 9 says no tool checks the items that are not of the brand" step9_says "No tool checks the other items"
 check "and copies its lines into the assessment" step9_says "copies its lines"
 check "a company assessed before the design system reruns it and adds the rows it lacks" step9_says "adds the rows it lacks"
 # shellcheck disable=SC2329 # these run through check
