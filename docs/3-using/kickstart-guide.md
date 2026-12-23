@@ -77,7 +77,7 @@ source page and date it: a search summary can be wrong. Note tax and registratio
 
 **Ask** a few questions about style, delivery and what the founder will not do, then draft the whole charter and let the founder's edit it:
 vision, mission, principles, products, north star, boundaries. Write each principle into `AGENTS.md` as a rule: the first run
-forgot, and the readiness check caught it later.
+forgot, and the readiness assessment of step 9 caught it later.
 
 **Write** `docs/1-company/charter.md` and the principles in `AGENTS.md`. Correct the earlier documents when the founder's edit changes
 them, and say so in the dated notes.
@@ -95,7 +95,9 @@ to `accepted`. The founder's merge makes it true. Use one rolling branch for eac
 **Write** `docs/5-research/<date>-name-checks.md`: domains, the GitHub name's own rules (an organisation name cannot hold a
 dot), the handles the founder already holds, and trademarks, marked as not checked. The formal search is a level 2 item.
 
-**Run** the domain check through the registry's lookup. Rename the placeholder with the rename script when the name changed.
+**Run** the domain check through the registry's lookup. When the name changed, rename the placeholder: no script does
+this, so the agent searches the company's files for the placeholder name and replaces each one by hand, then runs the
+company's checks.
 
 **Approve** the name, in the decision log. Renaming is mechanical and does not reopen the charter.
 
@@ -301,10 +303,11 @@ document marked as a draft for a qualified person.
 **Write** a level 1 assessment from the readiness checklist, a table with the evidence of each item or "missing", and the
 accepted exceptions under their items. Products are `n/a` until each one's own kickstart.
 
-**Run** the readiness check on the company's files. For the brand items, the agent runs `brand.py readiness` (in
+**Run** the checks that exist. For the brand items, the agent runs `brand.py readiness` (in
 `.ouroboric/checks/`), which says whether RB-21 to RB-26 are met, missing or `n/a`, with the checks behind each and what
 a person still judges, and copies its lines into the assessment's brand rows as their evidence. An item not yet started
-is missing. A company assessed before the design system process reruns it and adds the rows it lacks. A level 1 company can
+is missing. No tool checks the other items: the agent goes through the checklist item by item against the company's
+files and writes the evidence it finds. A company assessed before the design system process reruns it and adds the rows it lacks. A level 1 company can
 build; a product needs its own charter and its design before its first spec.
 
 **Approve** the **readiness** stop. Then each product has its own kickstart: a product charter that conforms to the company's.
