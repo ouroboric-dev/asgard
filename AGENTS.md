@@ -1,8 +1,8 @@
 # AGENTS.md: Asgard
 
-Asgard is the company factory. It runs on Odin and turns an idea into a company that is ready to
-build. This umbrella holds docs and the templates Asgard copies into new companies. Start with
-`docs/1-product/charter.md`.
+Asgard is a product of its own, beside Yggdrasil. It helps a person turn an idea into a company or a product that is
+ready to build. This repository holds its docs, tools, skills and the templates Asgard copies into new companies.
+Start with `docs/1-product/charter.md`.
 
 ## Invariants
 
@@ -46,4 +46,4 @@ This repo obeys these standards, merged from the top down. A lower one may add o
   `docs/2-engineering/specs/2026-10-26-brand-tools.md`.
 - The kickstart guide, the journey as a procedure for the agent: `docs/3-using/kickstart-guide.md`, tested by `scripts/tests/guide.test.sh`
   (every command it names exists, every tool command is named in it and in the Map, and it names no company).
-- Standards: <https://github.com/ouroboric-dev/ouroboric/tree/main/docs/4-ways-of-working>
+- Standards: <https://github.com/ouroboric-dev/ouroboric/tree/main/standards>

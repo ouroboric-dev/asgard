@@ -1,9 +1,10 @@
 # Asgard
 
-Asgard is the kickstart realm of [Yggdrasil](https://github.com/ouroboric-dev/yggdrasil), the agentic
-factory by [Ouroboric](https://github.com/ouroboric-dev/ouroboric). It turns an intent into a
-ready-to-build company or product (charter, brand seed, legal basics, roadmap, first design doc). It
-proves readiness with an honest assessment.
+Asgard helps you define a company or a product before it is built. It is a product of
+[Ouroboric](https://github.com/ouroboric-dev/ouroboric), beside [Yggdrasil](https://github.com/ouroboric-dev/yggdrasil),
+the agentic factory. It turns an intent into a ready-to-build company or product (charter, brand, design system,
+legal basics, roadmap, first design doc), and proves readiness with an honest assessment. The factory reads what
+Asgard produces; each works without the other.
 
 - [Product charter](docs/1-product/charter.md)
 - [Readiness checklist](templates/readiness/checklist.md)
