@@ -25,6 +25,8 @@ check "the Yggdrasil add-on is on by default" has "$T/a" .ouroboric/standards.ya
 check "the standards link the docs standard where it lives" grep -q "^  docs-standard: standards/docs.md$" "$T/a/.ouroboric/standards.yaml"
 check "the standards link the writing styles where they live" grep -q "^  writing-styles: standards/writing.md$" "$T/a/.ouroboric/standards.yaml"
 check "the standards link no document that moved" none "$T/a/.ouroboric" "4-ways-of-working/\(docs-standard\|writing-styles\)"
+check "the tracker add-on is off by default: no task-tracker page" [ ! -e "$T/a/docs/4-ways-of-working/task-tracker.md" ]
+check "the tracker add-on is off by default: no task workflow" [ ! -e "$T/a/.github/workflows/task.yml" ]
 check "the open-source add-on is off by default" [ ! -e "$T/a/docs/1-company/legal/licences.md" ]
 check "one founder gets no founders' agreement" [ ! -e "$T/a/docs/1-company/founders-agreement.md" ]
 check "every placeholder is filled" none "$T/a" "{{"
@@ -64,6 +66,19 @@ check "the open-source add-on when turned on" has "$T/b" docs/1-company/legal/li
 check "two founders get a founders' agreement" has "$T/b" docs/1-company/founders-agreement.md
 check "the add-ons are recorded in order" grep -q "^addons: \[open-source, founders\]$" "$T/b/.ouroboric/company.yaml"
 check "no file outside .ouroboric/ names the factory (every add-on)" [ -z "$(leaks "$T/b")" ]
+
+# The tracker add-on, opt-in.
+"$NEW" --name "Tracker Co" --date 2026-10-26 --no-yggdrasil --tracker "$T/h" >"$T/h.out" 2>&1
+check "the --tracker scaffold succeeds" [ $? -eq 0 ]
+check "it writes the task-tracker page" has "$T/h" docs/4-ways-of-working/task-tracker.md
+check "it writes the task workflow" has "$T/h" .github/workflows/task.yml
+check "it replaces the rules placeholder with the lifecycle" has "$T/h" docs/4-ways-of-working/rules.md
+check "the tracker add-on is recorded" grep -q "^addons: \[tracker\]$" "$T/h/.ouroboric/company.yaml"
+check "the task workflow uses a prefix-agnostic id" grep -qF '([a-z]+)-[a-z0-9]{3,8}(\.[0-9]+)*' "$T/h/.github/workflows/task.yml"
+check "the tracker page leaves its specifics as placeholders" grep -q "{{TRACKER_REPO}}" "$T/h/docs/4-ways-of-working/task-tracker.md"
+check "the rules page carries the lifecycle stages" grep -q "review" "$T/h/docs/4-ways-of-working/rules.md"
+check "the tracker add-on ships no tracker script" [ ! -e "$T/h/scripts/beads.sh" ]
+check "no file outside .ouroboric/ names the factory (--tracker)" [ -z "$(leaks "$T/h")" ]
 
 # Refusals.
 mkdir -p "$T/c" && echo x >"$T/c/keep"

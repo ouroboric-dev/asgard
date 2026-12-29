@@ -29,6 +29,8 @@ This repo obeys these standards, merged from the top down. A lower one may add o
 ## Map
 
 - Direction: `docs/1-product/charter.md`.
+- Tasks: work starts with a tracker item. The lifecycle is in the umbrella's `docs/2-engineering/task-tracker.md`;
+  file and claim items with the `write-task` skill, through `scripts/beads.sh`.
 - Templates copied into new companies: `templates/` (MIT).
 - The company template: `templates/company/` (`core/` and one folder per add-on); scaffold it with
   `scripts/new-company.sh`, tested by `scripts/tests/new-company.test.sh`. Its docs render as pages on
