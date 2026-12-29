@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Scaffold a company umbrella from templates/company: step 1 of the company kickstart (Asgard v0 design §6, §7).
-#   new-company.sh --name NAME [--date YYYY-MM-DD] [--no-yggdrasil] [--open-source] [--founders N] DIR
+#   new-company.sh --name NAME [--date YYYY-MM-DD] [--no-yggdrasil] [--open-source] [--founders N] [--tracker] DIR
 # It copies templates/company/core, then each add-on that is on, into DIR, which must not exist or be empty:
 #   yggdrasil    on by default (--no-yggdrasil turns it off): the standards page and the factory's budget section
 #   open-source  off by default (--open-source turns it on): licences, contributions, trademarks
+#   tracker      off by default (--tracker turns it on): the task-tracker lifecycle and the task workflow
 #   founders     on when --founders is 2 or more (default 1): the founders' agreement
 # In every file it replaces {{COMPANY}} with NAME, {{DATE}} with the date (default: today, UTC) and {{TEMPLATE}} with
 # the version of Asgard it came from. NAME is the company's name, or a neutral placeholder before step 4 (Name).
@@ -15,7 +16,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TPL="$HERE/../templates/company"
 
-name="" date="" ygg=1 oss=0 founders=1 dir=""
+name="" date="" ygg=1 oss=0 tracker=0 founders=1 dir=""
 die() { echo "new-company: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -23,6 +24,7 @@ while [ $# -gt 0 ]; do
     --date) date="${2:-}"; shift 2 ;;
     --no-yggdrasil) ygg=0; shift ;;
     --open-source) oss=1; shift ;;
+    --tracker) tracker=1; shift ;;
     --founders) founders="${2:-}"; shift 2 ;;
     -*) die "unknown option $1" ;;
     *) [ -z "$dir" ] || die "one folder only"; dir="$1"; shift ;;
@@ -43,6 +45,7 @@ version="$(git -C "$HERE/.." describe --always --dirty --abbrev=12 2>/dev/null |
 addons=()
 [ "$ygg" -eq 1 ] && addons+=(yggdrasil)
 [ "$oss" -eq 1 ] && addons+=(open-source)
+[ "$tracker" -eq 1 ] && addons+=(tracker)
 [ "$founders" -ge 2 ] && addons+=(founders)
 
 mkdir -p "$dir"
