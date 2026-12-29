@@ -1,0 +1,23 @@
+# The required check "task". It checks the form of the pull request title only: it must hold a task id such
+# as the company's prefix followed by a short id, for example acme-abc.1. It does not look the id up in the
+# tracker. The prefix is not named here: the pattern matches any lower-case prefix, so no fill-in is needed.
+name: task
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  task:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: title carries a task id
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -Eq '([a-z]+)-[a-z0-9]{3,8}(\.[0-9]+)*' <<<"$PR_TITLE"; then
+            echo "The pull request title holds no task id." >&2
+            echo "Put one in the title: the company's prefix, a dash, and a short id." >&2
+            exit 1
+          fi
